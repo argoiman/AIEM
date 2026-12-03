@@ -16,12 +16,92 @@ class DivisionDraftInput {
   }) : modules = modules.toSet();
 }
 
+enum UniversalRequestType {
+  letterRequest,
+  rabProposal,
+  reimbursement,
+}
+
+extension UniversalRequestTypeExtension on UniversalRequestType {
+  String get label {
+    switch (this) {
+      case UniversalRequestType.letterRequest:
+        return 'Permintaan Surat';
+      case UniversalRequestType.rabProposal:
+        return 'Usulan RAB';
+      case UniversalRequestType.reimbursement:
+        return 'Reimbursement';
+    }
+  }
+
+  String get titleHint {
+    switch (this) {
+      case UniversalRequestType.letterRequest:
+        return 'Contoh: Surat Peminjaman Aula Gedung G';
+      case UniversalRequestType.rabProposal:
+        return 'Contoh: Sewa Sound System & Proyektor';
+      case UniversalRequestType.reimbursement:
+        return 'Contoh: Pembelian Baterai Mikrofon Cadangan';
+    }
+  }
+}
+
+class UniversalRequestItem {
+  final String id;
+  final String projectId;
+  final UniversalRequestType type;
+  final String title;
+  final String description;
+  final String divisionName;
+  final String submittedByName;
+  final int? amount;
+  final String statusLabel;
+  final DateTime createdAt;
+
+  const UniversalRequestItem({
+    required this.id,
+    required this.projectId,
+    required this.type,
+    required this.title,
+    required this.description,
+    required this.divisionName,
+    required this.submittedByName,
+    this.amount,
+    required this.statusLabel,
+    required this.createdAt,
+  });
+}
+
+class SimpleChatMessage {
+  final String id;
+  final String projectId;
+  final String roomId;
+  final String senderName;
+  final String senderRoleLabel;
+  final String text;
+  final DateTime sentAt;
+  final bool isEmergency;
+
+  const SimpleChatMessage({
+    required this.id,
+    required this.projectId,
+    required this.roomId,
+    required this.senderName,
+    required this.senderRoleLabel,
+    required this.text,
+    required this.sentAt,
+    this.isEmergency = false,
+  });
+}
+
 class AuthProjectController extends ChangeNotifier {
   UserProfile? _currentUser;
   final List<ProjectModel> _projects = [];
   final List<TaskItem> _tasks = [];
   final List<InviteTokenModel> _inviteTokens = [];
   final List<AuditLogEntry> _auditLogs = [];
+  final List<UniversalRequestItem> _universalRequests = [];
+  final List<SimpleChatMessage> _chatMessages = [];
 
   String? _activeProjectId;
   bool _isSimulationMode = false;
@@ -280,6 +360,7 @@ class AuthProjectController extends ChangeNotifier {
         assigneeName: 'Muhamad Argo Iman',
         status: TaskStatus.inProgress,
         source: TaskSource.meetingMinutes,
+        hasReminder: true,
         updatedBy: 'Nabila Putri',
         updatedAt: now.subtract(const Duration(hours: 6)),
       ),
@@ -324,6 +405,8 @@ class AuthProjectController extends ChangeNotifier {
         assigneeName: 'Hafiz Fayadh Ahmad',
         status: TaskStatus.todo,
         source: TaskSource.meetingMinutes,
+        hasReminder: true,
+        reminderForWholeDivision: true,
         updatedBy: 'Nabila Putri',
         updatedAt: now.subtract(const Duration(hours: 4)),
       ),
@@ -349,6 +432,64 @@ class AuthProjectController extends ChangeNotifier {
         divisionName: 'Logistik, Pubdok & Keamanan',
         invitedByName: 'Hafiz Fayadh Ahmad',
         expiresAt: now.subtract(const Duration(hours: 2)),
+      ),
+    ]);
+
+    _universalRequests.addAll([
+      UniversalRequestItem(
+        id: 'req-001',
+        projectId: 'proj-semnas-2026',
+        type: UniversalRequestType.letterRequest,
+        title: 'Surat Peminjaman Aula Gedung G',
+        description: 'Peminjaman ruang utama beserta kursi kapasitas 150 orang.',
+        divisionName: 'Logistik, Pubdok & Keamanan',
+        submittedByName: 'Hafiz Fayadh Ahmad',
+        statusLabel: 'Menunggu Draf Sekretaris',
+        createdAt: now.subtract(const Duration(hours: 5)),
+      ),
+      UniversalRequestItem(
+        id: 'req-002',
+        projectId: 'proj-semnas-2026',
+        type: UniversalRequestType.rabProposal,
+        title: 'Sewa Paket Sound System Aula',
+        description: '2 speaker aktif, mixer, dan 4 mikrofon nirkabel.',
+        divisionName: 'Logistik, Pubdok & Keamanan',
+        submittedByName: 'Hafiz Fayadh Ahmad',
+        amount: 750000,
+        statusLabel: 'Masuk Draft RAB Bendahara',
+        createdAt: now.subtract(const Duration(hours: 3)),
+      ),
+    ]);
+
+    _chatMessages.addAll([
+      SimpleChatMessage(
+        id: 'msg-001',
+        projectId: 'proj-semnas-2026',
+        roomId: 'room_all',
+        senderName: 'Muhamad Argo Iman',
+        senderRoleLabel: 'Ketua Pelaksana',
+        text:
+            'Seluruh divisi harap memeriksa checklist hasil rapat perdana di tab Divisi Saya.',
+        sentAt: now.subtract(const Duration(hours: 3)),
+      ),
+      SimpleChatMessage(
+        id: 'msg-002',
+        projectId: 'proj-semnas-2026',
+        roomId: 'room_bph',
+        senderName: 'Nabila Putri',
+        senderRoleLabel: 'Koordinator Divisi',
+        text:
+            'Draf surat peminjaman aula sudah siap diajukan untuk persetujuan Ketua.',
+        sentAt: now.subtract(const Duration(hours: 2)),
+      ),
+      SimpleChatMessage(
+        id: 'msg-003',
+        projectId: 'proj-semnas-2026',
+        roomId: 'room_division',
+        senderName: 'Hafiz Fayadh Ahmad',
+        senderRoleLabel: 'Koordinator Divisi',
+        text: 'Cek ulang daftar barang pinjaman fakultas sebelum H-7.',
+        sentAt: now.subtract(const Duration(hours: 1)),
       ),
     ]);
   }
@@ -502,7 +643,45 @@ class AuthProjectController extends ChangeNotifier {
     );
   }
 
-  void toggleTaskCompletion(String taskId) {
+  void addTask({
+    required String divisionId,
+    required String title,
+    String description = '',
+    required String assigneeName,
+    bool hasReminder = false,
+    bool reminderForWholeDivision = false,
+  }) {
+    final project = activeProject;
+    final user = _currentUser;
+    if (project == null || user == null) return;
+
+    final now = DateTime.now();
+    final newTask = TaskItem(
+      id: 'task-${now.microsecondsSinceEpoch}',
+      projectId: project.id,
+      divisionId: divisionId,
+      title: title.trim(),
+      description: description.trim(),
+      assigneeName: assigneeName.trim().isEmpty
+          ? user.name
+          : assigneeName.trim(),
+      status: TaskStatus.todo,
+      source: TaskSource.manual,
+      hasReminder: hasReminder,
+      reminderForWholeDivision: reminderForWholeDivision,
+      updatedBy: user.name,
+      updatedAt: now,
+    );
+
+    _tasks.insert(0, newTask);
+    _recordAudit(
+      projectId: project.id,
+      action: 'Menambahkan tugas "${newTask.title}"',
+    );
+    notifyListeners();
+  }
+
+  void updateTaskStatus(String taskId, TaskStatus newStatus) {
     final user = _currentUser;
     if (user == null) return;
 
@@ -510,11 +689,8 @@ class AuthProjectController extends ChangeNotifier {
     if (index == -1) return;
 
     final current = _tasks[index];
-    final nextStatus =
-        current.isCompleted ? TaskStatus.inProgress : TaskStatus.done;
-
     _tasks[index] = current.copyWith(
-      status: nextStatus,
+      status: newStatus,
       updatedBy: user.name,
       updatedAt: DateTime.now(),
     );
@@ -522,8 +698,105 @@ class AuthProjectController extends ChangeNotifier {
     _recordAudit(
       projectId: current.projectId,
       action:
-          'Mengubah status tugas "${current.title}" menjadi ${nextStatus.label}',
+          'Mengubah status tugas "${current.title}" menjadi ${newStatus.label}',
     );
+    notifyListeners();
+  }
+
+  void toggleTaskCompletion(String taskId) {
+    final index = _tasks.indexWhere((t) => t.id == taskId);
+    if (index == -1) return;
+    final current = _tasks[index];
+    updateTaskStatus(
+      taskId,
+      current.isCompleted ? TaskStatus.inProgress : TaskStatus.done,
+    );
+  }
+
+  List<UniversalRequestItem> requestsForProject(String projectId) {
+    return _universalRequests
+        .where((r) => r.projectId == projectId)
+        .toList(growable: false);
+  }
+
+  void submitUniversalRequest({
+    required UniversalRequestType type,
+    required String title,
+    required String description,
+    int? amount,
+  }) {
+    final project = activeProject;
+    final user = _currentUser;
+    if (project == null || user == null) return;
+
+    final divName = effectiveDivision?.name ?? 'Umum';
+    final status = switch (type) {
+      UniversalRequestType.letterRequest => 'Menunggu Draf Sekretaris',
+      UniversalRequestType.rabProposal => 'Masuk Antrean Konsolidasi RAB',
+      UniversalRequestType.reimbursement =>
+        (amount != null && amount > 250000)
+            ? 'Menunggu Persetujuan Koordinator Divisi'
+            : 'Menunggu Verifikasi Bendahara',
+    };
+
+    final item = UniversalRequestItem(
+      id: 'req-${DateTime.now().microsecondsSinceEpoch}',
+      projectId: project.id,
+      type: type,
+      title: title.trim(),
+      description: description.trim(),
+      divisionName: divName,
+      submittedByName: user.name,
+      amount: amount,
+      statusLabel: status,
+      createdAt: DateTime.now(),
+    );
+
+    _universalRequests.insert(0, item);
+    _recordAudit(
+      projectId: project.id,
+      action: 'Mengirim ${type.label}: "${item.title}"',
+    );
+    notifyListeners();
+  }
+
+  List<SimpleChatMessage> messagesForRoom(String roomId) {
+    final project = activeProject;
+    if (project == null) return const [];
+    return _chatMessages
+        .where((m) => m.projectId == project.id && m.roomId == roomId)
+        .toList(growable: false);
+  }
+
+  void sendChatMessage({
+    required String roomId,
+    required String text,
+    bool isEmergency = false,
+  }) {
+    final project = activeProject;
+    final user = _currentUser;
+    final cleaned = text.trim();
+    if (project == null || user == null || cleaned.isEmpty) return;
+
+    _chatMessages.add(
+      SimpleChatMessage(
+        id: 'msg-${DateTime.now().microsecondsSinceEpoch}',
+        projectId: project.id,
+        roomId: roomId,
+        senderName: user.name,
+        senderRoleLabel: effectiveRole.label,
+        text: cleaned,
+        sentAt: DateTime.now(),
+        isEmergency: isEmergency,
+      ),
+    );
+
+    if (isEmergency) {
+      _recordAudit(
+        projectId: project.id,
+        action: 'Mengirim siaran darurat: "$cleaned"',
+      );
+    }
     notifyListeners();
   }
 
