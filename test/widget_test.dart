@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aiem/app.dart';
 import 'package:aiem/models/task_timer_model.dart';
@@ -76,26 +77,59 @@ void main() {
     });
   });
 
-  group('AIEM Day 1 Flow Widget Tests', () {
-    testWidgets('Login flows to Project Switcher and opens active project', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(const AIEMApp());
+  group('AIEM Week 1 End-to-End UI Flow', () {
+    testWidgets(
+      'Navigates 5 main tabs and updates division progress on task completion',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(const AIEMApp());
 
-      expect(find.text('All In Event Management'), findsOneWidget);
-      expect(find.text('Masuk dengan Google'), findsOneWidget);
+        await tester.tap(find.text('Masuk dengan Google'));
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Masuk dengan Google'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Seminar Nasional Ilmu Komputer 2026'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Pilih Proyek Acara'), findsOneWidget);
-      expect(find.text('Seminar Nasional Ilmu Komputer 2026'), findsOneWidget);
+        // Tab 1: Beranda
+        expect(find.text('Progress Seluruh Divisi'), findsOneWidget);
 
-      await tester.tap(find.text('Seminar Nasional Ilmu Komputer 2026'));
-      await tester.pumpAndSettle();
+        // Pindah ke Tab 2: Divisi Saya
+        await tester.tap(find.text('Divisi Saya'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Mode Simulasi Peran'), findsOneWidget);
-      expect(find.text('Daftar Divisi, Modul Aktif & Progress'), findsOneWidget);
-    });
+        expect(find.text('Checklist Tugas Divisi'), findsOneWidget);
+
+        // Centang tugas yang belum selesai
+        final uncheckedBox = find.byWidgetPredicate(
+          (widget) => widget is Checkbox && widget.value == false,
+        );
+        expect(uncheckedBox, findsOneWidget);
+        await tester.tap(uncheckedBox);
+        await tester.pumpAndSettle();
+
+        // Kembali ke Tab 1: Beranda dan pastikan progress Inti menjadi 100%
+        await tester.tap(find.text('Beranda'));
+        await tester.pumpAndSettle();
+        expect(find.text('100%'), findsWidgets);
+
+        // Pindah ke Tab 3: Rundown
+        await tester.tap(find.text('Rundown'));
+        await tester.pumpAndSettle();
+        expect(find.text('Total Event Delta (F1 Timing)'), findsOneWidget);
+
+        // Pindah ke Tab 4: Komunikasi
+        await tester.tap(find.text('Komunikasi'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Ruang Komunikasi (5 Kanal Resmi AIEM)'),
+          findsOneWidget,
+        );
+
+        // Pindah ke Tab 5: AI & Dokumen
+        await tester.tap(find.text('AI & Dokumen'));
+        await tester.pumpAndSettle();
+        expect(find.text('Asisten AI Kontekstual'), findsOneWidget);
+        expect(find.text('Brankas Dokumen Proyek'), findsOneWidget);
+      },
+    );
   });
 }
