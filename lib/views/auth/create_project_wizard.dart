@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:aiem/config/app_constants.dart';
 import 'package:aiem/config/app_theme.dart';
+import 'package:aiem/config/formatters.dart';
+import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/controllers/auth_project_controller.dart';
 import 'package:aiem/models/user_project_model.dart';
+import 'package:aiem/views/widgets/module_style.dart';
+import 'package:aiem/views/widgets/pixel_ui.dart';
 
+/// Create Project Wizard: Info → Template → Divisi & Modul.
+/// Template hanya struktur awal; Ketua tetap bebas menambah, menghapus,
+/// mengganti nama divisi, dan mengaktifkan/menonaktifkan modul.
 class CreateProjectWizard extends StatefulWidget {
-  final AuthProjectController controller;
-
-  const CreateProjectWizard({
-    super.key,
-    required this.controller,
-  });
+  const CreateProjectWizard({super.key});
 
   @override
   State<CreateProjectWizard> createState() => _CreateProjectWizardState();
@@ -27,6 +29,8 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
 
   ProjectTemplatePreset _selectedTemplate = AppConstants.projectTemplates.first;
   late List<DivisionDraftInput> _divisionDrafts;
+
+  static const _stepTitles = ['Info Acara', 'Template', 'Divisi & Modul'];
 
   @override
   void initState() {
@@ -51,6 +55,7 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
             isCoreLeadership: seed.isCoreLeadership,
             defaultDeliverables: seed.defaultDeliverables,
             modules: seed.modules,
+            functionTags: seed.functionTags,
           ),
         )
         .toList();
@@ -63,102 +68,56 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
       firstDate: DateTime.now().subtract(const Duration(days: 1)),
       lastDate: DateTime.now().add(const Duration(days: 1095)),
     );
-    if (picked != null) {
-      setState(() {
-        _selectedDate = picked;
-      });
-    }
+    if (picked != null) setState(() => _selectedDate = picked);
   }
 
-  Future<void> _showAddOrRenameDivisionDialog({int? editIndex}) async {
-    final textController = TextEditingController(
-      text: editIndex != null ? _divisionDrafts[editIndex].name : '',
+  Future<void> _addOrRenameDivision({int? editIndex}) async {
+    final result = await showPixelInputDialog(
+      context,
+      title: editIndex != null ? 'Ubah Nama Divisi' : 'Tambah Divisi',
+      label: 'Nama divisi / fungsi',
+      hint: 'Contoh: Sponsorship & Humas',
+      initial: editIndex != null ? _divisionDrafts[editIndex].name : '',
     );
-
-    final result = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          editIndex != null ? 'Ubah Nama Divisi' : 'Tambah Divisi Baru',
-        ),
-        content: TextField(
-          controller: textController,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Nama Divisi / Fungsi',
-            hintText: 'Contoh: Sponsorship & Humas',
+    if (result == null || result.isEmpty) return;
+    setState(() {
+      if (editIndex != null) {
+        _divisionDrafts[editIndex].name = result;
+      } else {
+        _divisionDrafts.add(
+          DivisionDraftInput(
+            name: result,
+            modules: const [
+              CapabilityModule.taskChecklist,
+              CapabilityModule.communication,
+            ],
+            functionTags: const [DivisionFunction.lainnya],
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final value = textController.text.trim();
-              if (value.isNotEmpty) {
-                Navigator.of(context).pop(value);
-              }
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-
-    if (result != null && result.isNotEmpty) {
-      setState(() {
-        if (editIndex != null) {
-          _divisionDrafts[editIndex].name = result;
-        } else {
-          _divisionDrafts.add(
-            DivisionDraftInput(
-              name: result,
-              modules: const [
-                CapabilityModule.taskChecklist,
-                CapabilityModule.communication,
-              ],
-            ),
-          );
-        }
-      });
-    }
+        );
+      }
+    });
   }
 
-  void _handleNextOrSubmit() {
+  void _handleNextOrSubmit(AuthProjectController auth) {
     if (_currentStep == 0) {
       if (!(_infoFormKey.currentState?.validate() ?? false)) return;
       setState(() => _currentStep = 1);
       return;
     }
-
     if (_currentStep == 1) {
       setState(() => _currentStep = 2);
       return;
     }
-
     if (_divisionDrafts.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Minimal harus terdapat satu divisi dalam proyek.'),
-        ),
-      );
+      showPixelSnack(context, 'Minimal harus ada satu divisi dalam proyek.');
+      return;
+    }
+    if (_divisionDrafts.any((d) => d.modules.isEmpty)) {
+      showPixelSnack(context, 'Setiap divisi minimal memiliki satu modul aktif.');
       return;
     }
 
-    final invalidDivision =
-        _divisionDrafts.any((draft) => draft.modules.isEmpty);
-    if (invalidDivision) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Setiap divisi minimal harus memiliki satu modul aktif.'),
-        ),
-      );
-      return;
-    }
-
-    widget.controller.createProject(
+    auth.createProject(
       name: _nameController.text,
       description: _descriptionController.text,
       eventDate: _selectedDate,
@@ -166,54 +125,53 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
       templateName: _selectedTemplate.name,
       divisionDrafts: _divisionDrafts,
     );
-
-    if (mounted) {
-      Navigator.of(context).pop();
-    }
-  }
-
-  String _formatDate(DateTime date) {
-    final day = date.day.toString().padLeft(2, '0');
-    final month = date.month.toString().padLeft(2, '0');
-    return '$day/$month/${date.year}';
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Buat Proyek Acara Baru'),
-      ),
+    final auth = AiemScope.of(context).auth;
+    return PixelPageScaffold(
+      kicker: 'Langkah ${_currentStep + 1} / 3',
+      title: 'Buat Proyek Baru',
       body: Column(
         children: [
           _buildStepHeader(),
-          const Divider(),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
               child: _buildCurrentStepBody(),
             ),
           ),
-          const Divider(),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                if (_currentStep > 0)
-                  OutlinedButton(
-                    onPressed: () {
-                      setState(() => _currentStep -= 1);
-                    },
-                    child: const Text('Kembali'),
+          Container(
+            padding: const EdgeInsets.fromLTRB(18, 12, 14, 14),
+            decoration: const BoxDecoration(
+              color: AppColors.paper,
+              border: Border(top: AppTheme.inkBorder),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Row(
+                children: [
+                  if (_currentStep > 0)
+                    PixelButton(
+                      label: 'Kembali',
+                      variant: PixelButtonVariant.secondary,
+                      icon: Icons.arrow_back,
+                      onPressed: () => setState(() => _currentStep -= 1),
+                    ),
+                  const Spacer(),
+                  PixelButton(
+                    label: _currentStep == 2 ? 'Buat Proyek' : 'Lanjut',
+                    trailingIcon:
+                        _currentStep == 2 ? Icons.check : Icons.arrow_forward,
+                    variant: _currentStep == 2
+                        ? PixelButtonVariant.success
+                        : PixelButtonVariant.primary,
+                    onPressed: () => _handleNextOrSubmit(auth),
                   ),
-                const Spacer(),
-                ElevatedButton(
-                  onPressed: _handleNextOrSubmit,
-                  child: Text(
-                    _currentStep == 2 ? 'Buat Proyek Sekarang' : 'Lanjut',
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -222,46 +180,39 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
   }
 
   Widget _buildStepHeader() {
-    const titles = [
-      '1. Info Acara',
-      '2. Template Divisi',
-      '3. Modul Kemampuan',
-    ];
-
     return Container(
-      color: AppTheme.cardBackground,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+      decoration: const BoxDecoration(
+        color: AppColors.paper,
+        border: Border(bottom: BorderSide(color: AppColors.line)),
+      ),
       child: Row(
-        children: List.generate(titles.length, (index) {
+        children: List.generate(_stepTitles.length, (index) {
           final isActive = index == _currentStep;
           final isDone = index < _currentStep;
+          final color = isDone
+              ? AppColors.green
+              : (isActive ? AppColors.blue : AppColors.white);
           return Expanded(
-            child: Container(
-              margin: EdgeInsets.only(right: index < 2 ? 8 : 0),
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-              decoration: BoxDecoration(
-                color: isActive
-                    ? AppTheme.primaryColor
-                    : (isDone
-                        ? AppTheme.secondaryColor.withValues(alpha: 0.12)
-                        : AppTheme.surfaceBackground),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: isActive ? AppTheme.primaryColor : AppTheme.borderColor,
-                ),
-              ),
-              child: Text(
-                titles[index],
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: isActive
-                      ? Colors.white
-                      : (isDone
-                          ? AppTheme.secondaryColor
-                          : AppTheme.textSecondary),
-                ),
+            child: Padding(
+              padding: EdgeInsets.only(right: index < 2 ? 8 : 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: color,
+                      border: Border.all(color: AppColors.ink, width: 1.2),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  MonoKicker(
+                    '0${index + 1} ${_stepTitles[index]}',
+                    color: isActive ? AppColors.ink : AppColors.muted,
+                    size: 9.5,
+                  ),
+                ],
               ),
             ),
           );
@@ -287,63 +238,71 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Informasi Dasar Acara',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          const PixelSectionHeader(
+            kicker: 'Langkah 01',
+            title: 'Informasi Acara',
+            icon: Icons.event_note_outlined,
           ),
-          const SizedBox(height: 6),
-          const Text(
-            'Anda otomatis ditetapkan sebagai Ketua Pelaksana pada proyek yang dibuat.',
-            style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+          PixelCard(
+            color: AppColors.blueSoft,
+            borderColor: AppColors.blue,
+            shadow: 0,
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                const Icon(Icons.workspace_premium_outlined,
+                    color: AppColors.blue, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Anda otomatis menjadi Ketua Pelaksana pada proyek ini.',
+                    style: AppText.caption.copyWith(color: AppColors.ink),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           TextFormField(
             controller: _nameController,
             decoration: const InputDecoration(
-              labelText: 'Nama Acara *',
+              labelText: 'NAMA ACARA *',
               hintText: 'Contoh: PKKMB Ilmu Komputer 2026',
             ),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Nama acara wajib diisi';
-              }
-              return null;
-            },
+            validator: (value) => (value == null || value.trim().isEmpty)
+                ? 'Nama acara wajib diisi'
+                : null,
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _descriptionController,
             maxLines: 3,
             decoration: const InputDecoration(
-              labelText: 'Deskripsi Singkat *',
-              hintText: 'Tujuan, skala peserta, dan gambaran singkat acara',
+              labelText: 'DESKRIPSI SINGKAT *',
+              hintText: 'Tujuan, skala peserta, dan gambaran acara',
             ),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Deskripsi acara wajib diisi';
-              }
-              return null;
-            },
+            validator: (value) => (value == null || value.trim().isEmpty)
+                ? 'Deskripsi acara wajib diisi'
+                : null,
           ),
           const SizedBox(height: 12),
           InkWell(
             onTap: _pickEventDate,
-            borderRadius: BorderRadius.circular(10),
             child: InputDecorator(
               decoration: const InputDecoration(
-                labelText: 'Tanggal Pelaksanaan',
-                prefixIcon: Icon(Icons.calendar_today_outlined),
+                labelText: 'TANGGAL PELAKSANAAN',
+                prefixIcon: Icon(Icons.calendar_today_outlined, size: 18),
               ),
-              child: Text(_formatDate(_selectedDate)),
+              child: Text(Fmt.dayDate(_selectedDate), style: AppText.body),
             ),
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _locationController,
             decoration: const InputDecoration(
-              labelText: 'Lokasi Acara (Opsional)',
-              hintText: 'Contoh: Gedung G / Aula Kampus',
-              prefixIcon: Icon(Icons.location_on_outlined),
+              labelText: 'LOKASI (OPSIONAL)',
+              hintText: 'Contoh: Aula Gedung G',
+              prefixIcon: Icon(Icons.place_outlined, size: 18),
             ),
           ),
         ],
@@ -355,76 +314,48 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Pilih Template Struktur Kepanitiaan',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        const PixelSectionHeader(
+          kicker: 'Langkah 02',
+          title: 'Pilih Template',
+          icon: Icons.dashboard_customize_outlined,
+          color: AppColors.red,
         ),
-        const SizedBox(height: 6),
-        const Text(
-          'Template mempercepat setup awal dan tetap dapat diubah pada langkah berikutnya.',
-          style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+        Text(
+          'Template hanya struktur awal dan tetap bisa diubah di langkah berikutnya.',
+          style: AppText.caption,
         ),
-        const SizedBox(height: 16),
-        ...AppConstants.projectTemplates.map((preset) {
+        const SizedBox(height: 14),
+        ...List.generate(AppConstants.projectTemplates.length, (index) {
+          final preset = AppConstants.projectTemplates[index];
           final isSelected = preset.id == _selectedTemplate.id;
+          final accent = AppColors.accentAt(index);
           return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: InkWell(
-              onTap: () {
-                setState(() {
-                  _applyTemplate(preset);
-                });
-              },
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppTheme.primaryColor.withValues(alpha: 0.06)
-                      : AppTheme.cardBackground,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isSelected
-                        ? AppTheme.primaryColor
-                        : AppTheme.borderColor,
-                    width: isSelected ? 1.5 : 1,
+            padding: const EdgeInsets.only(bottom: 12),
+            child: PixelCard(
+              onTap: () => setState(() => _applyTemplate(preset)),
+              semanticLabel: preset.name,
+              color: isSelected ? AppColors.softOf(accent) : AppColors.white,
+              shadowColor: isSelected ? accent : AppColors.ink,
+              child: Row(
+                children: [
+                  PixelIconBox(
+                    icon: isSelected ? Icons.check : Icons.layers_outlined,
+                    color: accent,
+                    outlined: !isSelected,
                   ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      isSelected
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_off,
-                      color: isSelected
-                          ? AppTheme.primaryColor
-                          : AppTheme.textSecondary,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(preset.name, style: AppText.title),
+                        const SizedBox(height: 2),
+                        Text(preset.subtitle, style: AppText.caption),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            preset.name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 14,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            preset.subtitle,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppTheme.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  MonoKicker('${preset.divisions.length} div'),
+                ],
               ),
             ),
           );
@@ -437,98 +368,123 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Kustomisasi Divisi & Modul',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => _showAddOrRenameDivisionDialog(),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Tambah Divisi'),
-            ),
-          ],
+        PixelSectionHeader(
+          kicker: 'Langkah 03',
+          title: 'Divisi & Modul',
+          icon: Icons.account_tree_outlined,
+          color: AppColors.green,
+          trailing: PixelButton(
+            label: 'Divisi',
+            icon: Icons.add,
+            compact: true,
+            variant: PixelButtonVariant.secondary,
+            onPressed: () => _addOrRenameDivision(),
+          ),
         ),
-        const SizedBox(height: 6),
-        const Text(
-          'Fitur pada ruang kerja divisi akan muncul secara otomatis sesuai modul yang diaktifkan.',
-          style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+        Text(
+          'Fitur di workspace divisi muncul otomatis sesuai modul yang diaktifkan.',
+          style: AppText.caption,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         ...List.generate(_divisionDrafts.length, (index) {
           final draft = _divisionDrafts[index];
-          return Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppTheme.cardBackground,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.borderColor),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        draft.name,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: PixelCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 22,
+                        color: AppColors.accentAt(index),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            MonoKicker(
+                              draft.isCoreLeadership
+                                  ? 'Inti • Ketua & Koorlap'
+                                  : (draft.functionTags.isEmpty
+                                      ? 'Divisi'
+                                      : draft.functionTags
+                                          .map((t) => t.label)
+                                          .join(' + ')),
+                              size: 9.5,
+                            ),
+                            Text(draft.name, style: AppText.title),
+                          ],
                         ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: 'Ubah Nama Divisi',
-                      onPressed: () =>
-                          _showAddOrRenameDivisionDialog(editIndex: index),
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                    ),
-                    if (_divisionDrafts.length > 1)
                       IconButton(
-                        tooltip: 'Hapus Divisi',
-                        onPressed: () {
-                          setState(() {
-                            _divisionDrafts.removeAt(index);
-                          });
-                        },
-                        icon: const Icon(
-                          Icons.delete_outline,
-                          size: 18,
-                          color: Color(0xFFB91C1C),
+                        tooltip: 'Ubah nama',
+                        onPressed: () => _addOrRenameDivision(editIndex: index),
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                      ),
+                      if (_divisionDrafts.length > 1)
+                        IconButton(
+                          tooltip: 'Hapus divisi',
+                          onPressed: () =>
+                              setState(() => _divisionDrafts.removeAt(index)),
+                          icon: const Icon(Icons.delete_outline,
+                              size: 18, color: AppColors.red),
                         ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: CapabilityModule.values.map((module) {
-                    final active = draft.modules.contains(module);
-                    return FilterChip(
-                      label: Text(
-                        module.label,
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                      selected: active,
-                      onSelected: (selected) {
-                        setState(() {
-                          if (selected) {
-                            draft.modules.add(module);
-                          } else {
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: CapabilityModule.values.map((module) {
+                      final active = draft.modules.contains(module);
+                      return GestureDetector(
+                        onTap: () => setState(() {
+                          if (active) {
                             draft.modules.remove(module);
+                          } else {
+                            draft.modules.add(module);
                           }
-                        });
-                      },
-                    );
-                  }).toList(),
-                ),
-              ],
+                        }),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: active ? AppColors.ink : AppColors.white,
+                            border: Border.all(
+                              color: active ? AppColors.ink : AppColors.line,
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                module.icon,
+                                size: 13,
+                                color: active ? AppColors.white : AppColors.muted,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                module.label,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color:
+                                      active ? AppColors.white : AppColors.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
             ),
           );
         }),

@@ -1,348 +1,407 @@
 import 'package:flutter/material.dart';
 import 'package:aiem/config/app_theme.dart';
-import 'package:aiem/controllers/auth_project_controller.dart';
+import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/task_timer_model.dart';
+import 'package:aiem/models/universal_action_model.dart';
 import 'package:aiem/models/user_project_model.dart';
+import 'package:aiem/views/modules/finance_page.dart';
+import 'package:aiem/views/modules/letters_page.dart';
+import 'package:aiem/views/modules/module_placeholder_page.dart';
+import 'package:aiem/views/modules/pubdok_page.dart';
+import 'package:aiem/views/widgets/module_style.dart';
+import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:aiem/views/widgets/task_widgets.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
 
-class DivisionWorkspaceView extends StatelessWidget {
-  final AuthProjectController controller;
-  final ProjectModel project;
+enum _WorkspaceSection { tasks, requests, modules }
 
-  const DivisionWorkspaceView({
-    super.key,
-    required this.controller,
-    required this.project,
-  });
+/// Tab 2 — Divisi Saya (Dynamic Division Workspace).
+/// Fitur yang tampil mengikuti modul aktif & tag fungsi divisi.
+class DivisionWorkspaceView extends StatefulWidget {
+  final ValueChanged<int> onNavigate;
 
-  Future<void> _showAddTaskDialog(
-    BuildContext context,
-    DivisionModel division,
-  ) async {
-    final titleController = TextEditingController();
-    final picController = TextEditingController(
-      text: controller.currentUser?.name ?? '',
-    );
-    bool hasReminder = false;
-    bool forWholeDivision = false;
+  const DivisionWorkspaceView({super.key, required this.onNavigate});
 
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text('Tambah Tugas — ${division.name}'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: titleController,
-                      autofocus: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Nama Tugas *',
-                        hintText: 'Contoh: Verifikasi daftar peserta sesi pagi',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: picController,
-                      decoration: const InputDecoration(
-                        labelText: 'Penanggung Jawab (PIC)',
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text(
-                        'Aktifkan pengingat lokal',
-                        style: TextStyle(fontSize: 13),
-                      ),
-                      value: hasReminder,
-                      onChanged: (val) {
-                        setDialogState(() {
-                          hasReminder = val ?? false;
-                          if (!hasReminder) forWholeDivision = false;
-                        });
-                      },
-                    ),
-                    if (hasReminder)
-                      CheckboxListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text(
-                          'Kirim pengingat ke seluruh anggota divisi',
-                          style: TextStyle(fontSize: 13),
-                        ),
-                        value: forWholeDivision,
-                        onChanged: (val) {
-                          setDialogState(() {
-                            forWholeDivision = val ?? false;
-                          });
-                        },
-                      ),
-                  ],
-                ),
+  @override
+  State<DivisionWorkspaceView> createState() => _DivisionWorkspaceViewState();
+}
+
+class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
+  _WorkspaceSection _section = _WorkspaceSection.tasks;
+  String? _browseDivisionId;
+  bool _hideDone = false;
+
+  void _openModule(BuildContext context, CapabilityModule module) {
+    switch (module) {
+      case CapabilityModule.taskChecklist:
+        setState(() => _section = _WorkspaceSection.tasks);
+      case CapabilityModule.financeRab:
+        pushAiemPage<void>(context, (_) => const FinancePage());
+      case CapabilityModule.publicationDocumentation:
+        pushAiemPage<void>(context, (_) => const PubdokPage());
+      case CapabilityModule.documentsLetters:
+        pushAiemPage<void>(context, (_) => const LettersPage());
+      case CapabilityModule.rundownCoordination:
+        widget.onNavigate(2);
+      case CapabilityModule.communication:
+        widget.onNavigate(3);
+      case CapabilityModule.blueprint2d:
+      case CapabilityModule.logisticsInventory:
+      case CapabilityModule.medicalP3k:
+      case CapabilityModule.securityEmergency:
+        pushAiemPage<void>(context, (_) => ModulePlaceholderPage(module: module));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AiemBuilder(
+      builder: (context, c) {
+        final auth = c.auth;
+        final project = auth.activeProject!;
+        final role = auth.effectiveRole;
+        final ownDivision = auth.effectiveDivision;
+
+        DivisionModel? division;
+        if (_browseDivisionId != null && role.canViewAllProgress) {
+          division = auth.divisionById(_browseDivisionId!);
+        }
+        division ??= ownDivision ??
+            (project.divisions.isNotEmpty ? project.divisions.first : null);
+
+        if (division == null) {
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: const [
+              EmptyStateBox(
+                icon: Icons.account_tree_outlined,
+                title: 'Belum ada divisi',
+                message: 'Ketua Pelaksana perlu membuat divisi terlebih dahulu.',
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Batal'),
+            ],
+          );
+        }
+
+        final isOwn = division.id == ownDivision?.id;
+        final summary = auth.progressForDivision(division);
+        final tasks = auth.tasksForDivision(project.id, division.id)
+            .where((t) => !t.isPendingRequest)
+            .where((t) => !_hideDone || !(t.isCompleted || t.isCancelled))
+            .toList()
+          ..sort((a, b) {
+            final done = (a.isCompleted ? 1 : 0).compareTo(b.isCompleted ? 1 : 0);
+            if (done != 0) return done;
+            final ad = a.dueDate ?? DateTime(2100);
+            final bd = b.dueDate ?? DateTime(2100);
+            return ad.compareTo(bd);
+          });
+        final incoming = auth.incomingRequests(division.id);
+        final outgoing = auth.outgoingRequests(division.id);
+        final canManage = role.canManageProject ||
+            (isOwn && role.canManageDivisionTasks);
+        final canToggle = isOwn || role.canManageProject;
+        final members = project.members
+            .where((m) => m.divisionId == division!.id && m.isActive)
+            .toList();
+        final index = project.divisions.indexOf(division);
+        final accent = AppColors.accentAt(index < 0 ? 0 : index);
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          children: [
+            if (role.canViewAllProgress) ...[
+              PixelSegmented<String>(
+                selected: division.id,
+                activeColor: accent,
+                onChanged: (id) => setState(() => _browseDivisionId = id),
+                options: project.divisions.map((d) => (d.id, d.name)).toList(),
+              ),
+              const SizedBox(height: 12),
+            ],
+
+            // ---------------- Header ----------------
+            PixelCard(
+              shadowColor: accent,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: MonoKicker(
+                          division.isCoreLeadership
+                              ? 'Divisi inti'
+                              : division.functionTags.map((t) => t.label).join(' • '),
+                        ),
+                      ),
+                      if (isOwn)
+                        const PixelTag(label: 'Divisi Anda', color: AppColors.blue, filled: true),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(division.name, style: AppText.pixel(size: 18)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Koordinator: ${division.coordinatorName ?? "belum ditunjuk"} • ${members.length} anggota',
+                    style: AppText.caption,
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: PixelProgressBar(
+                          value: summary.hasItems ? summary.percentage / 100 : 0,
+                          color: AppColors.green,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        summary.hasItems ? summary.formattedPercentage : '—',
+                        style: AppText.pixel(size: 14, color: AppColors.green),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Tugas ${summary.tasksCompleted}/${summary.tasksTotal} • Deliverable kunci ${summary.deliverablesCompleted}/${summary.deliverablesTotal}',
+                    style: AppText.mono(size: 10, letterSpacing: 0.3),
+                  ),
+                  if (members.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: members
+                          .map(
+                            (m) => Tooltip(
+                              message: '${m.userName} • ${m.role.label}',
+                              child: PixelAvatar(
+                                initials: PixelAvatar.initialsOf(m.userName),
+                                color: m.role.color,
+                                size: 30,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            PixelSegmented<_WorkspaceSection>(
+              selected: _section,
+              activeColor: AppColors.green,
+              onChanged: (s) => setState(() => _section = s),
+              options: [
+                (_WorkspaceSection.tasks, 'Tugas (${tasks.length})'),
+                (
+                  _WorkspaceSection.requests,
+                  'Permintaan${incoming.isEmpty ? "" : " • ${incoming.length}"}'
                 ),
-                ElevatedButton(
-                  onPressed: () {
-                    if (titleController.text.trim().isEmpty) return;
-                    controller.addTask(
-                      divisionId: division.id,
-                      title: titleController.text,
-                      assigneeName: picController.text,
-                      hasReminder: hasReminder,
-                      reminderForWholeDivision: forWholeDivision,
-                    );
-                    Navigator.of(dialogContext).pop();
-                  },
-                  child: const Text('Simpan Tugas'),
-                ),
+                (_WorkspaceSection.modules, 'Modul (${division.modules.length})'),
               ],
-            );
-          },
+            ),
+            const SizedBox(height: 14),
+            ...switch (_section) {
+              _WorkspaceSection.tasks => _buildTasks(
+                  context, c, division, tasks, canManage, canToggle),
+              _WorkspaceSection.requests =>
+                _buildRequests(context, division, incoming, outgoing, canManage, isOwn),
+              _WorkspaceSection.modules => _buildModules(context, division),
+            },
+          ],
         );
       },
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final division = controller.effectiveDivision;
-    if (division == null) {
-      return const Center(
-        child: Text('Divisi aktif tidak ditemukan pada proyek ini.'),
-      );
-    }
-
-    final tasks = controller.tasksForDivision(project.id, division.id);
-    final summary = controller.progressForDivision(division);
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppTheme.cardBackground,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppTheme.borderColor),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      division.name,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    summary.formattedPercentage,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.primaryColor,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Peran Anda: ${controller.effectiveRole.label} • Modul aktif: ${division.modules.length}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppTheme.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 10),
-              LinearProgressIndicator(
-                value: summary.hasItems ? summary.percentage / 100.0 : 0.0,
-                minHeight: 6,
-                backgroundColor: AppTheme.surfaceBackground,
-                color: AppTheme.primaryColor,
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: division.modules
-                    .map(
-                      (module) => Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppTheme.surfaceBackground,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppTheme.borderColor),
-                        ),
-                        child: Text(
-                          module.label,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.textPrimary,
-                          ),
-                        ),
-                      ),
-                    )
-                    .toList(),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: () => _showAddTaskDialog(context, division),
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Tambah Tugas'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () => UniversalActionModal.show(
-                  context,
-                  controller: controller,
-                  initialType: division.modules.contains(
-                    CapabilityModule.financeRab,
-                  )
-                      ? UniversalRequestType.rabProposal
-                      : UniversalRequestType.letterRequest,
-                ),
-                child: const Text('Pengajuan Baru'),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        const Text(
-          'Checklist Tugas Divisi',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
-        if (tasks.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppTheme.cardBackground,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppTheme.borderColor),
-            ),
-            child: const Text(
-              'Belum ada tugas untuk divisi ini. Gunakan tombol "Tambah Tugas" atau tunggu publikasi notulensi rapat.',
-              style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
-            ),
-          )
-        else
-          ...tasks.map((task) => _buildTaskRow(task)),
-        const SizedBox(height: 18),
-        const Text(
-          'Modul Kerja Terpasang pada Divisi Ini',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
-        ...division.modules
-            .where((m) => m != CapabilityModule.taskChecklist)
-            .map(
-              (module) => Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppTheme.cardBackground,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppTheme.borderColor),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      module.label,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      module.shortDescription,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-      ],
-    );
-  }
-
-  Widget _buildTaskRow(TaskItem task) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppTheme.cardBackground,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppTheme.borderColor),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  List<Widget> _buildTasks(
+    BuildContext context,
+    AiemControllers c,
+    DivisionModel division,
+    List<TaskItem> tasks,
+    bool canManage,
+    bool canToggle,
+  ) {
+    return [
+      Row(
         children: [
-          Checkbox(
-            value: task.isCompleted,
-            onChanged: (_) => controller.toggleTaskCompletion(task.id),
-          ),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            child: GestureDetector(
+              onTap: () => setState(() => _hideDone = !_hideDone),
+              child: Row(
                 children: [
-                  Text(
-                    task.title,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      decoration: task.isCompleted
-                          ? TextDecoration.lineThrough
-                          : TextDecoration.none,
-                      color: task.isCompleted
-                          ? AppTheme.textSecondary
-                          : AppTheme.textPrimary,
-                    ),
+                  Icon(
+                    _hideDone ? Icons.check_box : Icons.check_box_outline_blank,
+                    size: 18,
+                    color: AppColors.ink,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'PIC: ${task.assigneeName} • ${task.status.label} • ${task.source.label}'
-                    '${task.hasReminder ? (task.reminderForWholeDivision ? " • Alarm Divisi" : " • Alarm PIC") : ""}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppTheme.textSecondary,
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'Sembunyikan yang selesai',
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.caption,
                     ),
                   ),
                 ],
               ),
             ),
           ),
+          if (canManage)
+            PixelButton(
+              label: 'Tugas',
+              icon: Icons.add,
+              compact: true,
+              variant: PixelButtonVariant.success,
+              onPressed: () => showAddTaskSheet(context, division),
+            ),
         ],
       ),
-    );
+      const SizedBox(height: 12),
+      if (tasks.isEmpty)
+        EmptyStateBox(
+          icon: Icons.checklist_rtl,
+          title: 'Checklist kosong',
+          message: canManage
+              ? 'Tambahkan tugas manual atau impor dari catatan rapat.'
+              : 'Belum ada tugas untuk divisi ini.',
+        )
+      else
+        ...tasks.map(
+          (task) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: TaskTile(
+              task: task,
+              canToggle: canToggle,
+              onToggle: (_) => c.auth.toggleTaskCompletion(task.id),
+              onTap: () => showTaskDetailSheet(context, task),
+            ),
+          ),
+        ),
+    ];
+  }
+
+  List<Widget> _buildRequests(
+    BuildContext context,
+    DivisionModel division,
+    List<TaskItem> incoming,
+    List<TaskItem> outgoing,
+    bool canManage,
+    bool isOwn,
+  ) {
+    final auth = AiemScope.of(context).auth;
+    return [
+      Text(
+        'Minta bantuan divisi lain tanpa langsung mengubah checklist mereka. '
+        'Koordinator penerima memutuskan Terima (tunjuk PIC) atau Tolak (dengan alasan).',
+        style: AppText.caption,
+      ),
+      const SizedBox(height: 12),
+      if (isOwn)
+        PixelButton(
+          label: 'Minta Tugas ke Divisi Lain',
+          icon: Icons.swap_horiz,
+          expand: true,
+          variant: PixelButtonVariant.secondary,
+          onPressed: () => UniversalActionModal.show(
+            context,
+            initialType: UniversalRequestType.divisionTaskRequest,
+            allowTypeSwitch: false,
+          ),
+        ),
+      const SizedBox(height: 18),
+      PixelSectionHeader(
+        kicker: 'Menunggu keputusan',
+        title: 'Masuk (${incoming.length})',
+        icon: Icons.call_received,
+        color: AppColors.yellowDeep,
+      ),
+      if (incoming.isEmpty)
+        Text('Tidak ada permintaan masuk.', style: AppText.caption)
+      else
+        ...incoming.map(
+          (t) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: TaskRequestCard(task: t, incoming: true, canRespond: canManage),
+          ),
+        ),
+      const SizedBox(height: 16),
+      PixelSectionHeader(
+        kicker: 'Dari divisi ini',
+        title: 'Keluar (${outgoing.length})',
+        icon: Icons.call_made,
+        color: AppColors.blue,
+      ),
+      if (outgoing.isEmpty)
+        Text('Belum pernah mengirim permintaan.', style: AppText.caption)
+      else
+        ...outgoing.map(
+          (t) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: TaskRequestCard(
+              task: t,
+              incoming: false,
+              canRespond: false,
+              targetDivisionName: auth.divisionById(t.divisionId)?.name,
+            ),
+          ),
+        ),
+    ];
+  }
+
+  List<Widget> _buildModules(BuildContext context, DivisionModel division) {
+    if (division.modules.isEmpty) {
+      return const [
+        EmptyStateBox(
+          icon: Icons.extension_off_outlined,
+          title: 'Belum ada modul aktif',
+          message: 'Ketua dapat mengaktifkan modul saat membuat atau mengatur proyek.',
+        ),
+      ];
+    }
+    return [
+      Text(
+        'Modul aktif divisi ini. Fitur lain disembunyikan agar workspace tetap fokus.',
+        style: AppText.caption,
+      ),
+      const SizedBox(height: 12),
+      GridView.count(
+        crossAxisCount: 2,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 6,
+        crossAxisSpacing: 6,
+        childAspectRatio: 1.35,
+        children: division.modules.map((module) {
+          return PixelCard(
+            onTap: () => _openModule(context, module),
+            semanticLabel: module.label,
+            shadowColor: module.color,
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PixelIconBox(
+                  icon: module.icon,
+                  color: module.color,
+                  size: 34,
+                  iconColor:
+                      module.color == AppColors.yellow ? AppColors.ink : AppColors.white,
+                ),
+                const Spacer(),
+                Text(
+                  module.label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.title.copyWith(fontSize: 12.5, height: 1.25),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+      ),
+    ];
   }
 }

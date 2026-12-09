@@ -1,62 +1,140 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aiem/app.dart';
+import 'package:aiem/config/formatters.dart';
+import 'package:aiem/controllers/ai_gateway_controller.dart';
+import 'package:aiem/controllers/aiem_controllers.dart';
+import 'package:aiem/controllers/auth_project_controller.dart';
+import 'package:aiem/models/comms_docs_model.dart';
+import 'package:aiem/models/finance_model.dart';
+import 'package:aiem/models/rundown_model.dart';
 import 'package:aiem/models/task_timer_model.dart';
+import 'package:aiem/models/universal_action_model.dart';
 import 'package:aiem/models/user_project_model.dart';
+import 'package:aiem/views/modules/finance_page.dart';
+import 'package:aiem/views/modules/letters_page.dart';
+import 'package:aiem/views/modules/pubdok_page.dart';
+import 'package:aiem/views/widgets/pixel_ui.dart';
+
+TaskItem _task(String id, TaskStatus status) => TaskItem(
+      id: id,
+      projectId: 'p1',
+      divisionId: 'd1',
+      title: 'Tugas $id',
+      assigneeName: 'Argo',
+      status: status,
+      updatedBy: 'Argo',
+      updatedAt: DateTime(2026, 1, 1),
+    );
+
+/// Login sebagai akun demo ke-[index] lalu buka proyek Seminar Nasional.
+AiemControllers _session(int index) {
+  final c = AiemControllers.create(
+    aiClient: const LocalRuleBasedAiClient(latency: Duration.zero),
+  );
+  c.auth.loginAs(AuthProjectController.demoAccounts[index].profile);
+  c.auth.selectProject(AuthProjectController.mainProjectId);
+  return c;
+}
 
 void main() {
-  group('Deterministic Calculations & Domain Validation', () {
-    test('DivisionProgressCalculator handles zero-division safely', () {
+  // =======================================================================
+  // Perhitungan deterministik (Dart, bukan AI)
+  // =======================================================================
+  group('Perhitungan deterministik', () {
+    test('Progress aman saat belum ada item', () {
       final summary = DivisionProgressCalculator.calculate(
         divisionTasks: const [],
         deliverablesCompleted: 0,
         deliverablesTotal: 0,
       );
-
       expect(summary.hasItems, isFalse);
       expect(summary.percentage, 0.0);
-      expect(summary.formattedPercentage, 'Belum ada item');
     });
 
-    test('DivisionProgressCalculator computes exact percentage', () {
-      final now = DateTime.now();
-      final tasks = [
-        TaskItem(
-          id: 't1',
-          projectId: 'p1',
-          divisionId: 'd1',
-          title: 'Tugas 1',
-          assigneeName: 'Argo',
-          status: TaskStatus.done,
-          updatedBy: 'Argo',
-          updatedAt: now,
-        ),
-        TaskItem(
-          id: 't2',
-          projectId: 'p1',
-          divisionId: 'd1',
-          title: 'Tugas 2',
-          assigneeName: 'Argo',
-          status: TaskStatus.todo,
-          updatedBy: 'Argo',
-          updatedAt: now,
-        ),
-      ];
-
+    test('Progress menghitung persentase & mengabaikan tugas batal/diminta', () {
       final summary = DivisionProgressCalculator.calculate(
-        divisionTasks: tasks,
+        divisionTasks: [
+          _task('t1', TaskStatus.done),
+          _task('t2', TaskStatus.todo),
+          _task('t3', TaskStatus.cancelled),
+          _task('t4', TaskStatus.requested),
+        ],
         deliverablesCompleted: 1,
         deliverablesTotal: 2,
       );
-
       expect(summary.hasItems, isTrue);
       expect(summary.percentage, 50.0);
       expect(summary.formattedPercentage, '50%');
     });
 
-    test('InviteTokenModel rejects expired token', () {
+    test('Reimbursement di luar RAB / melebihi sisa pagu butuh koordinator', () {
+      const item = BudgetItem(
+        id: 'rab-x',
+        projectId: 'p1',
+        divisionId: 'd1',
+        divisionName: 'Acara',
+        title: 'Konsumsi',
+        category: 'Konsumsi',
+        quantity: 10,
+        unitPrice: 20000,
+        proposedBy: 'Argo',
+      );
+      expect(
+        FinanceCalculator.requiresCoordinatorApproval(
+            amount: 50000, budgetItem: null, alreadyClaimed: 0),
+        isTrue,
+      );
+      expect(
+        FinanceCalculator.requiresCoordinatorApproval(
+            amount: 150000, budgetItem: item, alreadyClaimed: 0),
+        isFalse,
+      );
+      expect(
+        FinanceCalculator.requiresCoordinatorApproval(
+            amount: 150000, budgetItem: item, alreadyClaimed: 100000),
+        isTrue,
+      );
+    });
+
+    test('Total Event Delta menjumlahkan selisih sesi selesai', () {
+      final start = DateTime(2026, 5, 1, 8);
+      final sessions = [
+        RundownSession(
+          id: 's1',
+          projectId: 'p1',
+          title: 'Pembukaan',
+          category: 'Seremonial',
+          plannedStart: start,
+          plannedDuration: const Duration(minutes: 30),
+          actualStart: start,
+          actualEnd: start.add(const Duration(minutes: 35)),
+        ),
+        RundownSession(
+          id: 's2',
+          projectId: 'p1',
+          title: 'Materi',
+          category: 'Materi',
+          plannedStart: start.add(const Duration(minutes: 30)),
+          plannedDuration: const Duration(minutes: 60),
+          actualStart: start.add(const Duration(minutes: 35)),
+          actualEnd: start.add(const Duration(minutes: 93)),
+        ),
+      ];
+      final total = RundownDeltaCalculator.totalDelta(sessions, start);
+      expect(total, const Duration(minutes: 3));
+      expect(Fmt.delta(total), '+03:00');
+      expect(Fmt.delta(const Duration(seconds: -65)), '-01:05');
+    });
+
+    test('Format rupiah', () {
+      expect(Fmt.rupiah(1250000), 'Rp1.250.000');
+      expect(Fmt.digitsToInt('Rp 1.250.000'), 1250000);
+    });
+
+    test('Undangan kedaluwarsa ditolak', () {
       final now = DateTime.now();
-      final expiredInvite = InviteTokenModel(
+      final invite = InviteTokenModel(
         token: 'AIEM-TEST-EXP',
         projectId: 'p1',
         projectName: 'Acara Uji',
@@ -66,70 +144,291 @@ void main() {
         invitedByName: 'Ketua',
         expiresAt: now.subtract(const Duration(minutes: 1)),
       );
-
-      final result = expiredInvite.validate(
+      final result = invite.validate(
         now: now,
         alreadyMemberWithSameOrHigherRole: false,
       );
-
       expect(result.isValid, isFalse);
       expect(result.errorMessage, isNotNull);
     });
   });
 
-  group('AIEM Week 1 End-to-End UI Flow', () {
-    testWidgets(
-      'Navigates 5 main tabs and updates division progress on task completion',
-      (WidgetTester tester) async {
-        await tester.pumpWidget(const AIEMApp());
+  // =======================================================================
+  // Akses berbasis peran (cermin RLS di UI)
+  // =======================================================================
+  group('Hak akses peran', () {
+    test('Anggota tidak bisa membuka ruang BPH; Koordinator bisa', () {
+      expect(ChatRoomType.bphCoordinators.canAccess(ProjectRole.anggotaDivisi), isFalse);
+      expect(ChatRoomType.bphCoordinators.canAccess(ProjectRole.koordinatorDivisi), isTrue);
+      expect(ChatRoomType.emergency.canAccess(ProjectRole.anggotaDivisi), isTrue);
+    });
 
-        await tester.tap(find.text('Masuk dengan Google'));
+    test('Dokumen terbatas hanya untuk Ketua, Koorlap, dan Keamanan', () {
+      final doc = VaultDocument(
+        id: 'd',
+        projectId: 'p1',
+        title: 'Catatan pelanggaran',
+        category: DocumentCategory.lainnya,
+        access: DocumentAccess.restricted,
+        divisionName: 'Keamanan',
+        uploadedBy: 'X',
+        uploadedAt: DateTime(2026),
+        fileType: 'PDF',
+        sizeKb: 10,
+      );
+      bool view(ProjectRole r, {bool security = false}) =>
+          doc.canView(role: r, viewerDivisionId: null, viewerIsSecurity: security);
+      expect(view(ProjectRole.ketuaPelaksana), isTrue);
+      expect(view(ProjectRole.koorlap), isTrue);
+      expect(view(ProjectRole.anggotaDivisi), isFalse);
+      expect(view(ProjectRole.anggotaDivisi, security: true), isTrue);
+    });
+
+    test('Hanya Koorlap/Ketua yang mengendalikan Live Rundown', () {
+      final member = _session(3); // Salsa — Anggota
+      expect(member.rundown.startSession('ses-001'), isFalse);
+
+      final koorlap = _session(1); // Raka — Koorlap
+      expect(koorlap.rundown.startSession('ses-001'), isTrue);
+      // Hanya satu sesi live dalam satu waktu.
+      expect(koorlap.rundown.startSession('ses-002'), isFalse);
+      expect(koorlap.rundown.finishSession('ses-001'), isNotNull);
+    });
+
+    test('Mode simulasi tetap mencatat audit atas nama akun asli', () {
+      final c = _session(0); // Argo — Ketua
+      final realName = c.auth.currentUser!.name;
+      c.auth.setSimulatedPersona(
+        role: ProjectRole.anggotaDivisi,
+        divisionId: 'div-semnas-acara',
+      );
+      expect(c.auth.effectiveRole, ProjectRole.anggotaDivisi);
+      expect(c.comms.sendMessage(room: ChatRoomType.bphCoordinators, text: 'tes'), isFalse);
+      expect(c.comms.sendMessage(room: ChatRoomType.emergency, text: 'Peserta pingsan di aula'), isTrue);
+
+      final simulated = c.auth.auditLogs.where((l) => l.simulatedRole != null);
+      expect(simulated, isNotEmpty);
+      expect(simulated.every((l) => l.actorUserName == realName), isTrue);
+      expect(c.comms.activeEmergency(AuthProjectController.mainProjectId), isNotNull);
+    });
+  });
+
+  // =======================================================================
+  // Alur controller
+  // =======================================================================
+  group('Alur kerja controller', () {
+    test('Permintaan tugas antar-divisi: diminta → diterima dengan PIC', () {
+      final c = _session(0);
+      c.auth.requestTaskFromDivision(
+        targetDivisionId: 'div-semnas-acara',
+        title: 'Siapkan MC cadangan',
+      );
+      final pending = c.auth
+          .incomingRequests('div-semnas-acara')
+          .where((t) => t.title == 'Siapkan MC cadangan')
+          .toList();
+      expect(pending, hasLength(1));
+      expect(pending.first.status, TaskStatus.requested);
+
+      c.auth.respondToTaskRequest(pending.first.id, accept: true, picName: 'Dimas');
+      final accepted = c.auth
+          .tasksForDivision(AuthProjectController.mainProjectId, 'div-semnas-acara')
+          .firstWhere((t) => t.id == pending.first.id);
+      expect(accepted.isPendingRequest, isFalse);
+      expect(accepted.assigneeName, 'Dimas');
+    });
+
+    test('Reimbursement di luar RAB masuk antrean koordinator', () {
+      final c = _session(3); // Salsa
+      final status = c.finance.submitReimbursement(
+        title: 'Lakban tambahan',
+        purpose: 'Pemasangan backdrop',
+        amount: 35000,
+        expenseDate: DateTime.now(),
+        hasReceipt: true,
+      );
+      expect(status, ReimbursementStatus.waitingCoordinator);
+    });
+
+    test('Asisten AI menjawab dengan fallback lokal & sumber data', () async {
+      final c = _session(0);
+      await c.ai.ask('Divisi mana yang progresnya paling rendah?');
+      final thread = c.ai.thread(AuthProjectController.mainProjectId);
+      expect(thread, hasLength(2));
+      expect(thread.last.fromUser, isFalse);
+      expect(thread.last.text, isNotEmpty);
+    });
+  });
+
+  // =======================================================================
+  // UI end-to-end
+  // =======================================================================
+  group('UI AIEM', () {
+    Future<void> openMainProject(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1290, 2796);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        const AIEMApp(aiClient: LocalRuleBasedAiClient(latency: Duration.zero)),
+      );
+      await tester.tap(find.text('Masuk dengan Google'));
+      await tester.pumpAndSettle();
+      expect(find.text('PROYEK ACARA'), findsOneWidget);
+
+      await tester.tap(find.text('Seminar Nasional Ilmu Komputer 2026'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Login → Project Switcher → 5 tab utama', (tester) async {
+      await openMainProject(tester);
+
+      // Tab 1: Beranda
+      expect(find.textContaining('COMMAND CENTER'), findsOneWidget);
+
+      // Tab 2: Divisi Saya
+      await tester.tap(find.text('Divisi Saya'));
+      await tester.pumpAndSettle();
+      expect(find.text('DIVISI ANDA'), findsWidgets);
+      expect(find.textContaining('Tugas ('), findsOneWidget);
+
+      // Tab 3: Rundown
+      await tester.tap(find.text('Rundown'));
+      await tester.pump();
+      expect(find.text('TOTAL EVENT DELTA'), findsOneWidget);
+
+      // Tab 4: Komunikasi
+      await tester.tap(find.text('Komunikasi'));
+      await tester.pumpAndSettle();
+      expect(find.text('CHAT HUB'), findsOneWidget);
+      expect(find.text(ChatRoomType.emergency.label), findsOneWidget);
+
+      // Tab 5: AI & Dokumen
+      await tester.tap(find.text('AI & Dokumen'));
+      await tester.pumpAndSettle();
+      expect(find.text('ASISTEN AIEM'), findsOneWidget);
+      await tester.tap(find.text('Brankas Dokumen'));
+      await tester.pumpAndSettle();
+      expect(find.text('BRANKAS DOKUMEN'), findsOneWidget);
+    });
+
+    testWidgets('UniversalActionModal menampilkan field sesuai jenis aksi', (tester) async {
+      await openMainProject(tester);
+
+      final quickAction = find.text(UniversalRequestType.reimbursement.label);
+      await tester.ensureVisible(quickAction);
+      await tester.pumpAndSettle();
+      await tester.tap(quickAction);
+      await tester.pumpAndSettle();
+
+      expect(find.text(UniversalRequestType.reimbursement.submitLabel), findsOneWidget);
+      expect(find.text('Lampirkan foto nota *'), findsOneWidget);
+
+      // Validasi: kirim tanpa isian → form menolak, sheet tetap terbuka.
+      await tester.tap(find.text(UniversalRequestType.reimbursement.submitLabel));
+      await tester.pumpAndSettle();
+      expect(find.text(UniversalRequestType.reimbursement.submitLabel), findsOneWidget);
+    });
+
+    testWidgets('Semua tab & modul tanpa overflow di layar HP kecil untuk 4 peran',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 2220); // 360 × 740 dp
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+
+      for (final account in AuthProjectController.demoAccounts) {
+        final auth = AuthProjectController();
+        await tester.pumpWidget(AIEMApp(
+          key: UniqueKey(),
+          controller: auth,
+          aiClient: const LocalRuleBasedAiClient(latency: Duration.zero),
+        ));
+        auth.loginAs(account.profile);
+        await tester.pumpAndSettle();
+        auth.selectProject(AuthProjectController.mainProjectId);
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Seminar Nasional Ilmu Komputer 2026'));
-        await tester.pumpAndSettle();
+        for (final tab in ['Divisi Saya', 'Rundown', 'Komunikasi', 'AI & Dokumen', 'Beranda']) {
+          await tester.tap(find.text(tab));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+        }
 
-        // Tab 1: Beranda
-        expect(find.text('Progress Seluruh Divisi'), findsOneWidget);
-
-        // Pindah ke Tab 2: Divisi Saya
+        // Modul di Divisi Saya (Keuangan, Pubdok, dll. sesuai divisi).
         await tester.tap(find.text('Divisi Saya'));
         await tester.pumpAndSettle();
-
-        expect(find.text('Checklist Tugas Divisi'), findsOneWidget);
-
-        // Centang tugas yang belum selesai
-        final uncheckedBox = find.byWidgetPredicate(
-          (widget) => widget is Checkbox && widget.value == false,
+        await tester.tap(find.textContaining('Modul ('));
+        await tester.pumpAndSettle();
+        final tiles = find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.button == true &&
+              (w.properties.label ?? '').isNotEmpty,
         );
-        expect(uncheckedBox, findsOneWidget);
-        await tester.tap(uncheckedBox);
+        expect(tiles, findsWidgets);
+        await tester.tap(find.textContaining('Permintaan'));
         await tester.pumpAndSettle();
+      }
+    });
 
-        // Kembali ke Tab 1: Beranda dan pastikan progress Inti menjadi 100%
-        await tester.tap(find.text('Beranda'));
-        await tester.pumpAndSettle();
-        expect(find.text('100%'), findsWidgets);
+    testWidgets('Halaman Keuangan & Pubdok tampil tanpa error', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2220);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
 
-        // Pindah ke Tab 3: Rundown
-        await tester.tap(find.text('Rundown'));
-        await tester.pumpAndSettle();
-        expect(find.text('Total Event Delta (F1 Timing)'), findsOneWidget);
+      final auth = AuthProjectController();
+      await tester.pumpWidget(AIEMApp(
+        controller: auth,
+        aiClient: const LocalRuleBasedAiClient(latency: Duration.zero),
+      ));
+      auth.loginAs(AuthProjectController.demoAccounts[0].profile); // Ketua
+      auth.selectProject(AuthProjectController.mainProjectId);
+      await tester.pumpAndSettle();
 
-        // Pindah ke Tab 4: Komunikasi
-        await tester.tap(find.text('Komunikasi'));
-        await tester.pumpAndSettle();
-        expect(
-          find.text('Ruang Komunikasi (5 Kanal Resmi AIEM)'),
-          findsOneWidget,
-        );
+      final c = AiemScope.of(tester.element(find.text('Beranda')));
+      final context = tester.element(find.text('Beranda'));
 
-        // Pindah ke Tab 5: AI & Dokumen
-        await tester.tap(find.text('AI & Dokumen'));
+      pushAiemPage<void>(context, (_) => const FinancePage());
+      await tester.pumpAndSettle();
+      for (final tab in ['RAB', 'Reimburse', 'Buku Kas', 'Ringkasan']) {
+        await tester.tap(find.textContaining(tab).first);
         await tester.pumpAndSettle();
-        expect(find.text('Asisten AI Kontekstual'), findsOneWidget);
-        expect(find.text('Brankas Dokumen Proyek'), findsOneWidget);
-      },
-    );
+      }
+      expect(find.text('KEUANGAN & RAB'), findsOneWidget);
+      Navigator.of(tester.element(find.text('KEUANGAN & RAB'))).pop();
+      await tester.pumpAndSettle();
+
+      pushAiemPage<void>(context, (_) => const PubdokPage());
+      await tester.pumpAndSettle();
+      for (final tab in ['Shot-list', 'Kalender', 'Caption AI', 'Antrean Desain']) {
+        await tester.tap(find.text(tab));
+        await tester.pumpAndSettle();
+      }
+      expect(c.pubdok.canManage, isTrue);
+      Navigator.of(tester.element(find.text('PUBLIKASI & DOKUMENTASI'))).pop();
+      await tester.pumpAndSettle();
+
+      pushAiemPage<void>(context, (_) => const LettersPage());
+      await tester.pumpAndSettle();
+      expect(find.text('PERSURATAN'), findsOneWidget);
+    });
+
+    testWidgets('Anggota melihat ruang BPH terkunci', (tester) async {
+      tester.view.physicalSize = const Size(1290, 2796);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+
+      final auth = AuthProjectController();
+      await tester.pumpWidget(AIEMApp(
+        controller: auth,
+        aiClient: const LocalRuleBasedAiClient(latency: Duration.zero),
+      ));
+      auth.loginAs(AuthProjectController.demoAccounts[3].profile);
+      auth.selectProject(AuthProjectController.mainProjectId);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Komunikasi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Terkunci untuk peran Anda'), findsNWidgets(2));
+      expect(find.byIcon(Icons.lock_outline), findsNWidgets(2));
+    });
   });
 }

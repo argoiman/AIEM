@@ -1,169 +1,546 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:aiem/config/app_theme.dart';
-import 'package:aiem/controllers/auth_project_controller.dart';
+import 'package:aiem/config/formatters.dart';
+import 'package:aiem/controllers/aiem_controllers.dart';
+import 'package:aiem/models/rundown_model.dart';
 import 'package:aiem/models/user_project_model.dart';
+import 'package:aiem/views/widgets/pixel_ui.dart';
 
+/// Tab 3 — Rundown & F1 Delta Timing (README 17 & 23).
+/// Koorlap mengendalikan live; Ketua dapat override; peran lain hanya melihat.
 class RundownLiveView extends StatefulWidget {
-  final AuthProjectController controller;
-  final ProjectModel project;
-
-  const RundownLiveView({
-    super.key,
-    required this.controller,
-    required this.project,
-  });
+  const RundownLiveView({super.key});
 
   @override
   State<RundownLiveView> createState() => _RundownLiveViewState();
 }
 
 class _RundownLiveViewState extends State<RundownLiveView> {
-  bool _showCoreCrewNotes = false;
+  Timer? _ticker;
+  DateTime _now = DateTime.now();
+  bool _crewView = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  Color _deltaColor(Duration d) {
+    if (d.inSeconds > 60) return AppColors.red;
+    if (d.inSeconds < -60) return AppColors.green;
+    return AppColors.ink;
+  }
+
+  Future<void> _finish(AiemControllers c, RundownSession session) async {
+    final delta = c.rundown.finishSession(session.id);
+    if (delta == null || !mounted) return;
+    showPixelSnack(context, 'Sesi selesai • delta ${Fmt.delta(delta)}');
+    if (delta.inMinutes.abs() >= 1) {
+      final shift = Duration(minutes: delta.inMinutes);
+      final ok = await showPixelConfirm(
+        context,
+        title: 'Geser sesi berikutnya?',
+        message:
+            'Sesi "${session.title}" ${delta.isNegative ? "lebih cepat" : "terlambat"} '
+            '${delta.inMinutes.abs()} menit. Geser jadwal sesi berikutnya sebesar '
+            '${shift.isNegative ? "" : "+"}${shift.inMinutes} menit? '
+            'Perubahan tercatat di Schedule Change Log.',
+        confirmLabel: 'Geser',
+        variant: PixelButtonVariant.warning,
+      );
+      if (ok) {
+        c.rundown.shiftFollowing(
+          afterSessionId: session.id,
+          shift: shift,
+          reason: 'Delta sesi "${session.title}"',
+        );
+      }
+    }
+  }
+
+  Future<void> _manualShift(AiemControllers c, RundownSession anchor) async {
+    final minutes = await showPixelInputDialog(
+      context,
+      title: 'Geser Jadwal',
+      label: 'Menit (negatif = maju), contoh 10 atau -5',
+      confirmLabel: 'Lanjut',
+    );
+    if (minutes == null || !mounted) return;
+    final value = int.tryParse(minutes.replaceAll(' ', ''));
+    if (value == null || value == 0) {
+      showPixelSnack(context, 'Masukkan angka menit yang valid.');
+      return;
+    }
+    final reason = await showPixelInputDialog(
+      context,
+      title: 'Alasan Perubahan',
+      label: 'Contoh: narasumber terlambat',
+      confirmLabel: 'Geser',
+    );
+    if (reason == null || !mounted) return;
+    final count = c.rundown.shiftFollowing(
+      afterSessionId: anchor.id,
+      shift: Duration(minutes: value),
+      reason: reason,
+    );
+    showPixelSnack(context, '$count sesi digeser ${value > 0 ? "+" : ""}$value menit.');
+  }
 
   @override
   Widget build(BuildContext context) {
-    final canControl = widget.controller.effectiveRole.canControlLiveRundown;
+    return AiemBuilder(
+      builder: (context, c) {
+        final project = c.auth.activeProject!;
+        final sessions = c.rundown.sessions(project.id);
+        final live = c.rundown.liveSession(project.id);
+        final next = c.rundown.nextSession(project.id);
+        final canControl = c.rundown.canControl;
+        final total = c.rundown.totalDelta(project.id, _now);
+        final logs = c.rundown.logs(project.id);
 
-    const sampleSessions = [
-      (
-        time: '08:00 - 08:30',
-        title: 'Registrasi Peserta & Cek Perlengkapan',
-        publicNote: 'Pintu aula dibuka untuk peserta.',
-        crewNote: 'PIC: Acara & Keamanan • Proyektor dan mic siap H-30 menit.',
-        readiness: 'Siap',
-      ),
-      (
-        time: '08:30 - 09:00',
-        title: 'Pembukaan & Sambutan Ketua Pelaksana',
-        publicNote: 'Menyanyikan Indonesia Raya dan sambutan.',
-        crewNote: 'Ketua Pelaksana wajib hadir di panggung • Operator slide aktif.',
-        readiness: 'Menunggu Konfirmasi Audio',
-      ),
-      (
-        time: '09:00 - 11:00',
-        title: 'Sesi Materi Utama & Tanya Jawab',
-        publicNote: 'Pemaparan materi oleh narasumber.',
-        crewNote: 'Pubdok mengambil dokumentasi sesi • Medis standby di pos.',
-        readiness: 'Siap',
-      ),
-    ];
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppTheme.cardBackground,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppTheme.borderColor),
-          ),
-          child: Row(
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Total Event Delta (F1 Timing)',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.textSecondary,
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      '00:00 (Sesuai Rencana)',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Text(
-                canControl ? 'Kendali Koorlap/Ketua' : 'Mode Pantau',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.primaryColor,
-                ),
+        if (sessions.isEmpty) {
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: const [
+              EmptyStateBox(
+                icon: Icons.timer_off_outlined,
+                title: 'Rundown belum dibuat',
+                message:
+                    'Divisi Acara menyusun rundown; Ketua mengesahkan sebelum hari-H.',
               ),
             ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
+          );
+        }
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
           children: [
-            ChoiceChip(
-              label: const Text('Rundown Umum'),
-              selected: !_showCoreCrewNotes,
-              onSelected: (_) => setState(() => _showCoreCrewNotes = false),
-            ),
-            const SizedBox(width: 8),
-            ChoiceChip(
-              label: const Text('Panitia Inti'),
-              selected: _showCoreCrewNotes,
-              onSelected: (_) => setState(() => _showCoreCrewNotes = true),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        ...sampleSessions.map(
-          (session) => Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppTheme.cardBackground,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppTheme.borderColor),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      session.time,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.primaryColor,
-                      ),
+            // ---------------- Total Event Delta ----------------
+            PixelCard(
+              color: AppColors.ink,
+              shadowColor: _deltaColor(total) == AppColors.ink
+                  ? AppColors.blue
+                  : _deltaColor(total),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        MonoKicker('Total event delta', color: AppColors.line),
+                        const SizedBox(height: 6),
+                        Text(
+                          Fmt.delta(total),
+                          style: AppText.pixel(
+                            size: 30,
+                            color: total.inSeconds > 60
+                                ? AppColors.red
+                                : (total.inSeconds < -60
+                                    ? AppColors.green
+                                    : AppColors.white),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          total.inSeconds > 60
+                              ? 'Acara berjalan lebih lambat dari rencana'
+                              : (total.inSeconds < -60
+                                  ? 'Acara lebih cepat dari rencana'
+                                  : 'Sesuai jadwal'),
+                          style: const TextStyle(color: AppColors.line, fontSize: 12),
+                        ),
+                      ],
                     ),
-                    Text(
-                      session.readiness,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppTheme.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  session.title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _showCoreCrewNotes ? session.crewNote : session.publicNote,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppTheme.textSecondary,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(Fmt.time(_now),
+                          style: AppText.pixel(size: 16, color: AppColors.yellow)),
+                      const SizedBox(height: 6),
+                      MonoKicker(
+                        'Siap ${c.rundown.readyCount(project.id)}/${sessions.length}',
+                        color: AppColors.line,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: PixelSegmented<bool>(
+                    selected: _crewView,
+                    activeColor: AppColors.red,
+                    onChanged: (v) => setState(() => _crewView = v),
+                    options: const [(true, 'Rundown Inti'), (false, 'Rundown Umum')],
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 6),
+            if (!canControl)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: PixelTag(
+                  label: 'Mode lihat • kendali live oleh Koorlap / Ketua',
+                  icon: Icons.visibility_outlined,
+                  color: AppColors.muted,
+                ),
+              ),
+            const SizedBox(height: 12),
+
+            // ---------------- Live control ----------------
+            if (live != null)
+              _LiveSessionPanel(
+                session: live,
+                now: _now,
+                canControl: canControl,
+                onFinish: () => _finish(c, live),
+                onShift: () => _manualShift(c, live),
+              )
+            else if (next != null)
+              PixelCard(
+                shadowColor: AppColors.red,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    MonoKicker('Siap dimulai'),
+                    const SizedBox(height: 4),
+                    Text(next.title, style: AppText.title.copyWith(fontSize: 16)),
+                    Text(
+                      'Rencana ${Fmt.time(next.plannedStart)} • ${next.plannedDuration.inMinutes} menit',
+                      style: AppText.caption,
+                    ),
+                    if (canControl) ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: PixelButton(
+                              label: 'Mulai Sesi',
+                              icon: Icons.play_arrow_rounded,
+                              variant: PixelButtonVariant.danger,
+                              expand: true,
+                              onPressed: () => c.rundown.startSession(next.id),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          PixelButton(
+                            label: 'Geser',
+                            icon: Icons.schedule,
+                            variant: PixelButtonVariant.secondary,
+                            onPressed: () => _manualShift(c, next),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              )
+            else
+              EmptyStateBox(
+                icon: Icons.flag_outlined,
+                title: 'Rundown selesai',
+                message: 'Semua sesi telah dijalankan.',
+                action: canControl
+                    ? PixelButton(
+                        label: 'Ulang Gladi',
+                        compact: true,
+                        icon: Icons.restart_alt,
+                        variant: PixelButtonVariant.secondary,
+                        onPressed: () => c.rundown.resetRehearsal(project.id),
+                      )
+                    : null,
+              ),
+            const SizedBox(height: 20),
+
+            // ---------------- Session list ----------------
+            const PixelSectionHeader(
+              kicker: 'Hari-H',
+              title: 'Susunan Acara',
+              icon: Icons.format_list_numbered,
+              color: AppColors.red,
+            ),
+            ...sessions.map(
+              (s) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _SessionRow(
+                  session: s,
+                  crewView: _crewView,
+                  canEditReadiness: canControl || c.auth.effectiveRole.isCoordinatorOrAbove,
+                  onReadiness: (r) => c.rundown.setReadiness(s.id, r),
+                ),
+              ),
+            ),
+
+            // ---------------- Change log ----------------
+            if (logs.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const PixelSectionHeader(
+                kicker: 'Jejak perubahan',
+                title: 'Schedule Change Log',
+                icon: Icons.history,
+                color: AppColors.ink,
+              ),
+              PixelCard(
+                shadow: 0,
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                child: Column(
+                  children: logs.take(8).map((log) {
+                    final shift = log.shift;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          PixelTag(
+                            label: '${shift.isNegative ? "" : "+"}${shift.inMinutes}m',
+                            color: shift.isNegative ? AppColors.green : AppColors.red,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${log.sessionTitle}: ${Fmt.time(log.oldStart)} → ${Fmt.time(log.newStart)} • ${log.reason} (${log.changedBy})',
+                              style: AppText.caption.copyWith(color: AppColors.ink),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _LiveSessionPanel extends StatelessWidget {
+  final RundownSession session;
+  final DateTime now;
+  final bool canControl;
+  final VoidCallback onFinish;
+  final VoidCallback onShift;
+
+  const _LiveSessionPanel({
+    required this.session,
+    required this.now,
+    required this.canControl,
+    required this.onFinish,
+    required this.onShift,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final remaining = session.remaining(now);
+    final overtime = remaining.isNegative;
+    final elapsed = now.difference(session.actualStart!);
+    final progress = session.plannedDuration.inSeconds == 0
+        ? 1.0
+        : elapsed.inSeconds / session.plannedDuration.inSeconds;
+
+    return PixelCard(
+      color: overtime ? AppColors.redSoft : AppColors.white,
+      shadowColor: AppColors.red,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              PixelTag(
+                label: overtime ? 'Overtime' : 'Live',
+                color: AppColors.red,
+                filled: true,
+                icon: Icons.fiber_manual_record,
+              ),
+              const Spacer(),
+              MonoKicker('Mulai ${Fmt.time(session.actualStart!)}'),
+            ],
           ),
-        ),
-      ],
+          const SizedBox(height: 10),
+          Text(session.title, style: AppText.title.copyWith(fontSize: 16)),
+          const SizedBox(height: 10),
+          Center(
+            child: Text(
+              '${overtime ? "+" : ""}${Fmt.clock(remaining)}',
+              style: AppText.pixel(
+                size: 44,
+                color: overtime ? AppColors.red : AppColors.ink,
+              ),
+            ),
+          ),
+          Center(
+            child: MonoKicker(
+              overtime ? 'Melewati durasi rencana' : 'Sisa waktu dari ${session.plannedDuration.inMinutes} menit',
+            ),
+          ),
+          const SizedBox(height: 12),
+          PixelProgressBar(
+            value: progress,
+            color: overtime ? AppColors.red : AppColors.green,
+            segments: 30,
+          ),
+          if (canControl) ...[
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: PixelButton(
+                    label: 'Selesaikan',
+                    icon: Icons.stop_rounded,
+                    variant: PixelButtonVariant.dark,
+                    expand: true,
+                    onPressed: onFinish,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                PixelButton(
+                  label: 'Geser',
+                  icon: Icons.schedule,
+                  variant: PixelButtonVariant.secondary,
+                  onPressed: onShift,
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SessionRow extends StatelessWidget {
+  final RundownSession session;
+  final bool crewView;
+  final bool canEditReadiness;
+  final ValueChanged<SessionReadiness> onReadiness;
+
+  const _SessionRow({
+    required this.session,
+    required this.crewView,
+    required this.canEditReadiness,
+    required this.onReadiness,
+  });
+
+  Color get _readinessColor {
+    switch (session.readiness) {
+      case SessionReadiness.ready:
+        return AppColors.green;
+      case SessionReadiness.pending:
+        return AppColors.yellow;
+      case SessionReadiness.issue:
+        return AppColors.red;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = session.state;
+    final delta = session.delta;
+    final isLive = state == SessionState.live;
+    final isDone = state == SessionState.finished;
+
+    return PixelCard(
+      shadow: isLive ? 3 : 2,
+      shadowColor: isLive ? AppColors.red : AppColors.ink,
+      color: isDone ? AppColors.paperDeep : AppColors.white,
+      padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 56,
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            decoration: BoxDecoration(
+              color: isLive ? AppColors.red : AppColors.paperDeep,
+              border: Border.all(color: AppColors.ink, width: 1.2),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  Fmt.time(session.plannedStart),
+                  style: AppText.pixel(
+                      size: 12, color: isLive ? AppColors.white : AppColors.ink),
+                ),
+                Text(
+                  '${session.plannedDuration.inMinutes}m',
+                  style: AppText.mono(
+                      size: 9, color: isLive ? AppColors.white : AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                MonoKicker(session.category, size: 9),
+                Text(
+                  session.title,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: isDone ? AppColors.muted : AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  crewView ? session.crewNote : session.publicNote,
+                  style: AppText.caption.copyWith(fontSize: 11.5),
+                ),
+                if (crewView && session.picDivision.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text('PIC: ${session.picDivision}',
+                        style: AppText.mono(size: 9, letterSpacing: 0.3)),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (delta != null)
+                PixelTag(
+                  label: Fmt.delta(delta),
+                  color: delta.inSeconds > 60
+                      ? AppColors.red
+                      : (delta.inSeconds < -60 ? AppColors.green : AppColors.ink),
+                  filled: true,
+                )
+              else if (crewView)
+                PopupMenuButton<SessionReadiness>(
+                  enabled: canEditReadiness && !isDone,
+                  tooltip: 'Ubah kesiapan',
+                  onSelected: onReadiness,
+                  itemBuilder: (_) => SessionReadiness.values
+                      .map((r) => PopupMenuItem(value: r, child: Text(r.label)))
+                      .toList(),
+                  child: PixelTag(label: session.readiness.label, color: _readinessColor),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

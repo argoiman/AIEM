@@ -7,101 +7,99 @@ class DivisionDraftInput {
   bool isCoreLeadership;
   int defaultDeliverables;
   Set<CapabilityModule> modules;
+  List<DivisionFunction> functionTags;
 
   DivisionDraftInput({
     required this.name,
     this.isCoreLeadership = false,
     this.defaultDeliverables = 1,
     required Iterable<CapabilityModule> modules,
+    this.functionTags = const [],
   }) : modules = modules.toSet();
 }
 
-enum UniversalRequestType {
-  letterRequest,
-  rabProposal,
-  reimbursement,
-}
+/// Ringkasan angka untuk Progress Dashboard (README 22.3).
+class ProjectDashboardStats {
+  final double overallProgress;
+  final int tasksDone;
+  final int tasksTotal;
+  final int overdue;
+  final int dueSoon;
+  final int pendingRequests;
+  final int deliverablesOpen;
 
-extension UniversalRequestTypeExtension on UniversalRequestType {
-  String get label {
-    switch (this) {
-      case UniversalRequestType.letterRequest:
-        return 'Permintaan Surat';
-      case UniversalRequestType.rabProposal:
-        return 'Usulan RAB';
-      case UniversalRequestType.reimbursement:
-        return 'Reimbursement';
-    }
-  }
-
-  String get titleHint {
-    switch (this) {
-      case UniversalRequestType.letterRequest:
-        return 'Contoh: Surat Peminjaman Aula Gedung G';
-      case UniversalRequestType.rabProposal:
-        return 'Contoh: Sewa Sound System & Proyektor';
-      case UniversalRequestType.reimbursement:
-        return 'Contoh: Pembelian Baterai Mikrofon Cadangan';
-    }
-  }
-}
-
-class UniversalRequestItem {
-  final String id;
-  final String projectId;
-  final UniversalRequestType type;
-  final String title;
-  final String description;
-  final String divisionName;
-  final String submittedByName;
-  final int? amount;
-  final String statusLabel;
-  final DateTime createdAt;
-
-  const UniversalRequestItem({
-    required this.id,
-    required this.projectId,
-    required this.type,
-    required this.title,
-    required this.description,
-    required this.divisionName,
-    required this.submittedByName,
-    this.amount,
-    required this.statusLabel,
-    required this.createdAt,
+  const ProjectDashboardStats({
+    required this.overallProgress,
+    required this.tasksDone,
+    required this.tasksTotal,
+    required this.overdue,
+    required this.dueSoon,
+    required this.pendingRequests,
+    required this.deliverablesOpen,
   });
 }
 
-class SimpleChatMessage {
-  final String id;
-  final String projectId;
-  final String roomId;
-  final String senderName;
-  final String senderRoleLabel;
-  final String text;
-  final DateTime sentAt;
-  final bool isEmergency;
+/// Akun demo untuk menguji hak akses tiap peran di Mode Simulasi Lokal.
+class DemoAccount {
+  final UserProfile profile;
+  final ProjectRole roleInMainProject;
 
-  const SimpleChatMessage({
-    required this.id,
-    required this.projectId,
-    required this.roomId,
-    required this.senderName,
-    required this.senderRoleLabel,
-    required this.text,
-    required this.sentAt,
-    this.isEmergency = false,
-  });
+  const DemoAccount(this.profile, this.roleInMainProject);
 }
 
+/// Controller inti (MVC): autentikasi, multi-proyek, membership,
+/// undangan berjenjang, mode simulasi peran, tugas, dan audit log.
+///
+/// Saat ini memakai data simulasi lokal. Pada tahap integrasi, method
+/// publik di sini dipetakan ke Supabase Auth, PostgreSQL, dan RLS
+/// tanpa perlu mengubah View.
 class AuthProjectController extends ChangeNotifier {
+  static const String mainProjectId = 'proj-semnas-2026';
+
+  static const List<DemoAccount> demoAccounts = [
+    DemoAccount(
+      UserProfile(
+        id: 'user-argo-001',
+        name: 'Muhamad Argo Iman',
+        username: 'argoiman',
+        email: 'argo.iman@aiem.app',
+      ),
+      ProjectRole.ketuaPelaksana,
+    ),
+    DemoAccount(
+      UserProfile(
+        id: 'user-raka-003',
+        name: 'Raka Pratama',
+        username: 'rakapratama',
+        email: 'raka.pratama@aiem.app',
+      ),
+      ProjectRole.koorlap,
+    ),
+    DemoAccount(
+      UserProfile(
+        id: 'user-tari-005',
+        name: 'Tari Rahmawati',
+        username: 'tarirahma',
+        email: 'tari.rahmawati@aiem.app',
+      ),
+      ProjectRole.koordinatorDivisi,
+    ),
+    DemoAccount(
+      UserProfile(
+        id: 'user-salsa-008',
+        name: 'Salsa Nadia',
+        username: 'salsanadia',
+        email: 'salsa.nadia@aiem.app',
+      ),
+      ProjectRole.anggotaDivisi,
+    ),
+  ];
+
   UserProfile? _currentUser;
   final List<ProjectModel> _projects = [];
   final List<TaskItem> _tasks = [];
   final List<InviteTokenModel> _inviteTokens = [];
   final List<AuditLogEntry> _auditLogs = [];
-  final List<UniversalRequestItem> _universalRequests = [];
-  final List<SimpleChatMessage> _chatMessages = [];
 
   String? _activeProjectId;
   bool _isSimulationMode = false;
@@ -112,17 +110,21 @@ class AuthProjectController extends ChangeNotifier {
     _seedInitialSimulationData();
   }
 
+  // ---------------------------------------------------------------------
+  // Getter identitas & proyek
+  // ---------------------------------------------------------------------
+
   UserProfile? get currentUser => _currentUser;
   bool get isAuthenticated => _currentUser != null;
 
   List<ProjectModel> get allProjects => List.unmodifiable(_projects);
 
   List<ProjectModel> get activeProjects => _projects
-      .where((p) => p.status == ProjectStatus.active)
+      .where((p) => p.status == ProjectStatus.active && _isMemberOf(p))
       .toList(growable: false);
 
   List<ProjectModel> get archivedProjects => _projects
-      .where((p) => p.status == ProjectStatus.archived)
+      .where((p) => p.status == ProjectStatus.archived && _isMemberOf(p))
       .toList(growable: false);
 
   ProjectModel? get activeProject {
@@ -140,16 +142,29 @@ class AuthProjectController extends ChangeNotifier {
 
   bool get isSimulationMode => _isSimulationMode;
 
-  ProjectMember? get currentMember {
-    final project = activeProject;
+  bool _isMemberOf(ProjectModel project) {
     final user = _currentUser;
-    if (project == null || user == null) return null;
+    if (user == null) return false;
+    return project.members.any((m) => m.userId == user.id && m.isActive);
+  }
+
+  ProjectMember? memberIn(ProjectModel project) {
+    final user = _currentUser;
+    if (user == null) return null;
     for (final member in project.members) {
-      if (member.userId == user.id && member.isActive) {
-        return member;
-      }
+      if (member.userId == user.id && member.isActive) return member;
     }
     return null;
+  }
+
+  /// Role diatur per proyek: satu akun bisa berbeda peran di proyek lain.
+  ProjectRole roleIn(ProjectModel project) =>
+      memberIn(project)?.role ?? ProjectRole.anggotaDivisi;
+
+  ProjectMember? get currentMember {
+    final project = activeProject;
+    if (project == null) return null;
+    return memberIn(project);
   }
 
   ProjectRole get effectiveRole {
@@ -169,25 +184,54 @@ class AuthProjectController extends ChangeNotifier {
   DivisionModel? get effectiveDivision {
     final project = activeProject;
     final divId = effectiveDivisionId;
-    if (project == null || divId == null) return null;
+    if (project == null) return null;
     for (final division in project.divisions) {
       if (division.id == divId) return division;
     }
     return project.divisions.isNotEmpty ? project.divisions.first : null;
   }
 
+  /// Pengguna berada di divisi Keamanan (akses catatan insiden).
+  bool get viewerIsSecurity =>
+      effectiveDivision?.hasFunction(DivisionFunction.keamanan) ?? false;
+
+  /// Pengguna berada di divisi Bendahara.
+  bool get viewerIsTreasury => effectiveDivision?.isTreasury ?? false;
+
+  bool get viewerIsPubdok =>
+      effectiveDivision?.hasFunction(DivisionFunction.pubdok) ?? false;
+
+  bool get viewerIsSecretariat =>
+      effectiveDivision?.hasFunction(DivisionFunction.sekretariat) ?? false;
+
+  DivisionModel? divisionById(String? divisionId) {
+    final project = activeProject;
+    if (project == null || divisionId == null) return null;
+    for (final division in project.divisions) {
+      if (division.id == divisionId) return division;
+    }
+    return null;
+  }
+
+  // ---------------------------------------------------------------------
+  // Data simulasi lokal
+  // ---------------------------------------------------------------------
+
   void _seedInitialSimulationData() {
     final now = DateTime.now();
+    DateTime inDays(int d) => now.add(Duration(days: d));
 
-    final divInti = DivisionModel(
+    const pid = mainProjectId;
+
+    const divInti = DivisionModel(
       id: 'div-semnas-inti',
-      projectId: 'proj-semnas-2026',
+      projectId: pid,
       name: 'Inti & Operasional Lapangan',
       coordinatorName: 'Muhamad Argo Iman',
       isCoreLeadership: true,
       keyDeliverablesTotal: 2,
       keyDeliverablesCompleted: 1,
-      modules: const [
+      modules: [
         CapabilityModule.taskChecklist,
         CapabilityModule.documentsLetters,
         CapabilityModule.rundownCoordination,
@@ -196,108 +240,163 @@ class AuthProjectController extends ChangeNotifier {
       ],
     );
 
-    final divSekretaris = DivisionModel(
+    const divSekretaris = DivisionModel(
       id: 'div-semnas-sekre',
-      projectId: 'proj-semnas-2026',
+      projectId: pid,
       name: 'Sekretaris & Administrasi',
       coordinatorName: 'Nabila Putri',
       keyDeliverablesTotal: 1,
       keyDeliverablesCompleted: 1,
-      modules: const [
+      functionTags: [DivisionFunction.sekretariat],
+      modules: [
         CapabilityModule.taskChecklist,
         CapabilityModule.documentsLetters,
         CapabilityModule.communication,
       ],
     );
 
-    final divBendahara = DivisionModel(
+    const divBendahara = DivisionModel(
       id: 'div-semnas-bendahara',
-      projectId: 'proj-semnas-2026',
+      projectId: pid,
       name: 'Bendahara',
       coordinatorName: 'Tari Rahmawati',
       keyDeliverablesTotal: 2,
       keyDeliverablesCompleted: 1,
-      modules: const [
+      functionTags: [DivisionFunction.keuangan],
+      modules: [
         CapabilityModule.taskChecklist,
+        CapabilityModule.financeRab,
+        CapabilityModule.documentsLetters,
+        CapabilityModule.communication,
+      ],
+    );
+
+    const divAcara = DivisionModel(
+      id: 'div-semnas-acara',
+      projectId: pid,
+      name: 'Acara & Stage',
+      coordinatorName: 'Dimas Pratama',
+      keyDeliverablesTotal: 2,
+      keyDeliverablesCompleted: 1,
+      functionTags: [DivisionFunction.acara, DivisionFunction.produksi],
+      modules: [
+        CapabilityModule.taskChecklist,
+        CapabilityModule.rundownCoordination,
+        CapabilityModule.blueprint2d,
         CapabilityModule.financeRab,
         CapabilityModule.communication,
       ],
     );
 
-    final divAcara = DivisionModel(
-      id: 'div-semnas-acara',
-      projectId: 'proj-semnas-2026',
-      name: 'Acara & Stage',
-      coordinatorName: 'Dimas Pratama',
-      keyDeliverablesTotal: 2,
-      keyDeliverablesCompleted: 1,
-      modules: const [
-        CapabilityModule.taskChecklist,
-        CapabilityModule.rundownCoordination,
-        CapabilityModule.blueprint2d,
-        CapabilityModule.communication,
-      ],
-    );
-
-    final divLogistikPubdok = DivisionModel(
+    const divLogPub = DivisionModel(
       id: 'div-semnas-logpub',
-      projectId: 'proj-semnas-2026',
+      projectId: pid,
       name: 'Logistik, Pubdok & Keamanan',
       coordinatorName: 'Hafiz Fayadh Ahmad',
       keyDeliverablesTotal: 2,
       keyDeliverablesCompleted: 0,
-      modules: const [
+      functionTags: [
+        DivisionFunction.logistik,
+        DivisionFunction.pubdok,
+        DivisionFunction.medis,
+        DivisionFunction.keamanan,
+      ],
+      modules: [
         CapabilityModule.taskChecklist,
         CapabilityModule.logisticsInventory,
         CapabilityModule.publicationDocumentation,
         CapabilityModule.medicalP3k,
         CapabilityModule.securityEmergency,
+        CapabilityModule.financeRab,
         CapabilityModule.communication,
       ],
     );
 
+    ProjectMember member(
+      String id,
+      UserProfile profile, {
+      required ProjectRole role,
+      required DivisionModel division,
+    }) {
+      return ProjectMember(
+        id: id,
+        projectId: pid,
+        userId: profile.id,
+        userName: profile.name,
+        userEmail: profile.email,
+        role: role,
+        divisionId: division.id,
+        divisionName: division.name,
+      );
+    }
+
+    final argo = demoAccounts[0].profile;
+    final raka = demoAccounts[1].profile;
+    final tari = demoAccounts[2].profile;
+    final salsa = demoAccounts[3].profile;
+    const nabila = UserProfile(
+      id: 'user-nabila-004',
+      name: 'Nabila Putri',
+      username: 'nabilaputri',
+      email: 'nabila.putri@aiem.app',
+    );
+    const dimas = UserProfile(
+      id: 'user-dimas-006',
+      name: 'Dimas Pratama',
+      username: 'dimaspratama',
+      email: 'dimas.pratama@aiem.app',
+    );
+    const hafiz = UserProfile(
+      id: 'user-hafiz-002',
+      name: 'Hafiz Fayadh Ahmad',
+      username: 'hafizfayadh',
+      email: 'hafiz.fayadh@aiem.app',
+    );
+    const fikri = UserProfile(
+      id: 'user-fikri-009',
+      name: 'Fikri Ramadhan',
+      username: 'fikriramadhan',
+      email: 'fikri.ramadhan@aiem.app',
+    );
+
     _projects.addAll([
       ProjectModel(
-        id: 'proj-semnas-2026',
+        id: pid,
         name: 'Seminar Nasional Ilmu Komputer 2026',
         description:
             'Seminar teknologi dan pameran karya mahasiswa Ilmu Komputer tingkat fakultas.',
-        eventDate: now.add(const Duration(days: 14)),
+        eventDate: inDays(14),
         location: 'Aula Gedung G, Kampus UNJ',
         status: ProjectStatus.active,
         templateName: 'Seminar / Workshop',
-        createdByUserId: 'user-argo-001',
+        createdByUserId: argo.id,
         createdAt: now.subtract(const Duration(days: 5)),
-        divisions: [
+        divisions: const [
           divInti,
           divSekretaris,
           divBendahara,
           divAcara,
-          divLogistikPubdok,
+          divLogPub,
         ],
-        members: const [
-          ProjectMember(
-            id: 'mem-001',
-            projectId: 'proj-semnas-2026',
-            userId: 'user-argo-001',
-            userName: 'Muhamad Argo Iman',
-            userEmail: 'argo.iman@aiem.app',
-            role: ProjectRole.ketuaPelaksana,
-            divisionId: 'div-semnas-inti',
-            divisionName: 'Inti & Operasional Lapangan',
-          ),
-          ProjectMember(
-            id: 'mem-002',
-            projectId: 'proj-semnas-2026',
-            userId: 'user-hafiz-002',
-            userName: 'Hafiz Fayadh Ahmad',
-            userEmail: 'hafiz.fayadh@aiem.app',
-            role: ProjectRole.koordinatorDivisi,
-            divisionId: 'div-semnas-logpub',
-            divisionName: 'Logistik, Pubdok & Keamanan',
-          ),
+        members: [
+          member('mem-001', argo,
+              role: ProjectRole.ketuaPelaksana, division: divInti),
+          member('mem-002', raka, role: ProjectRole.koorlap, division: divInti),
+          member('mem-003', nabila,
+              role: ProjectRole.koordinatorDivisi, division: divSekretaris),
+          member('mem-004', tari,
+              role: ProjectRole.koordinatorDivisi, division: divBendahara),
+          member('mem-005', dimas,
+              role: ProjectRole.koordinatorDivisi, division: divAcara),
+          member('mem-006', hafiz,
+              role: ProjectRole.koordinatorDivisi, division: divLogPub),
+          member('mem-007', salsa,
+              role: ProjectRole.anggotaDivisi, division: divLogPub),
+          member('mem-008', fikri,
+              role: ProjectRole.anggotaDivisi, division: divAcara),
         ],
       ),
+      _seedPkkmbProject(now),
       ProjectModel(
         id: 'proj-workshop-2025',
         name: 'Workshop Mobile Development 2025',
@@ -307,7 +406,7 @@ class AuthProjectController extends ChangeNotifier {
         location: 'Lab Komputer Gedung A',
         status: ProjectStatus.archived,
         templateName: 'Seminar / Workshop',
-        createdByUserId: 'user-argo-001',
+        createdByUserId: argo.id,
         createdAt: now.subtract(const Duration(days: 75)),
         divisions: const [
           DivisionModel(
@@ -325,13 +424,13 @@ class AuthProjectController extends ChangeNotifier {
             ],
           ),
         ],
-        members: const [
+        members: [
           ProjectMember(
             id: 'mem-ws-001',
             projectId: 'proj-workshop-2025',
-            userId: 'user-argo-001',
-            userName: 'Muhamad Argo Iman',
-            userEmail: 'argo.iman@aiem.app',
+            userId: argo.id,
+            userName: argo.name,
+            userEmail: argo.email,
             role: ProjectRole.ketuaPelaksana,
             divisionId: 'div-ws-inti',
             divisionName: 'Inti & Operasional Lapangan',
@@ -340,167 +439,249 @@ class AuthProjectController extends ChangeNotifier {
       ),
     ]);
 
-    _tasks.addAll([
-      TaskItem(
-        id: 'task-001',
-        projectId: 'proj-semnas-2026',
-        divisionId: 'div-semnas-inti',
-        title: 'Finalisasi susunan panitia dan pembagian modul divisi',
-        assigneeName: 'Muhamad Argo Iman',
-        status: TaskStatus.done,
-        source: TaskSource.manual,
-        updatedBy: 'Muhamad Argo Iman',
-        updatedAt: now.subtract(const Duration(days: 2)),
-      ),
-      TaskItem(
-        id: 'task-002',
-        projectId: 'proj-semnas-2026',
-        divisionId: 'div-semnas-inti',
-        title: 'Pengesahan dokumen tata tertib peserta dan panitia',
-        assigneeName: 'Muhamad Argo Iman',
-        status: TaskStatus.inProgress,
-        source: TaskSource.meetingMinutes,
-        hasReminder: true,
-        updatedBy: 'Nabila Putri',
+    TaskItem task(
+      String id,
+      String divisionId,
+      String title,
+      String pic, {
+      TaskStatus status = TaskStatus.todo,
+      TaskSource source = TaskSource.manual,
+      TaskPriority priority = TaskPriority.medium,
+      int? dueInDays,
+      bool reminder = false,
+      bool wholeDivision = false,
+      String description = '',
+      String? fromDivisionId,
+      String? fromDivisionName,
+      String projectId = pid,
+    }) {
+      return TaskItem(
+        id: id,
+        projectId: projectId,
+        divisionId: divisionId,
+        title: title,
+        description: description,
+        assigneeName: pic,
+        status: status,
+        source: source,
+        priority: priority,
+        dueDate: dueInDays == null ? null : inDays(dueInDays),
+        hasReminder: reminder,
+        reminderForWholeDivision: wholeDivision,
+        updatedBy: pic,
         updatedAt: now.subtract(const Duration(hours: 6)),
-      ),
-      TaskItem(
-        id: 'task-003',
-        projectId: 'proj-semnas-2026',
-        divisionId: 'div-semnas-sekre',
-        title: 'Publikasi notulensi rapat perdana ke seluruh divisi',
-        assigneeName: 'Nabila Putri',
-        status: TaskStatus.done,
-        source: TaskSource.meetingMinutes,
-        updatedBy: 'Nabila Putri',
-        updatedAt: now.subtract(const Duration(days: 1)),
-      ),
-      TaskItem(
-        id: 'task-004',
-        projectId: 'proj-semnas-2026',
-        divisionId: 'div-semnas-bendahara',
-        title: 'Konsolidasi RAB awal dari usulan tiap divisi',
-        assigneeName: 'Tari Rahmawati',
-        status: TaskStatus.inProgress,
-        source: TaskSource.manual,
-        updatedBy: 'Tari Rahmawati',
-        updatedAt: now.subtract(const Duration(hours: 12)),
-      ),
-      TaskItem(
-        id: 'task-005',
-        projectId: 'proj-semnas-2026',
-        divisionId: 'div-semnas-acara',
-        title: 'Susun rundown umum dan rundown panitia inti',
-        assigneeName: 'Dimas Pratama',
-        status: TaskStatus.done,
-        source: TaskSource.meetingMinutes,
-        updatedBy: 'Dimas Pratama',
-        updatedAt: now.subtract(const Duration(days: 1)),
-      ),
-      TaskItem(
-        id: 'task-006',
-        projectId: 'proj-semnas-2026',
-        divisionId: 'div-semnas-logpub',
-        title: 'Konfirmasi peminjaman proyektor dan tata suara aula',
-        assigneeName: 'Hafiz Fayadh Ahmad',
-        status: TaskStatus.todo,
-        source: TaskSource.meetingMinutes,
-        hasReminder: true,
-        reminderForWholeDivision: true,
-        updatedBy: 'Nabila Putri',
-        updatedAt: now.subtract(const Duration(hours: 4)),
-      ),
+        requestedByDivisionId: fromDivisionId,
+        requestedByDivisionName: fromDivisionName,
+      );
+    }
+
+    _tasks.addAll([
+      task('task-001', divInti.id,
+          'Finalisasi susunan panitia dan pembagian modul divisi', argo.name,
+          status: TaskStatus.done, dueInDays: -2),
+      task('task-002', divInti.id,
+          'Pengesahan dokumen tata tertib peserta dan panitia', argo.name,
+          status: TaskStatus.inProgress,
+          source: TaskSource.meetingMinutes,
+          priority: TaskPriority.high,
+          dueInDays: 2,
+          reminder: true),
+      task('task-002b', divInti.id,
+          'Gladi bersih bersama seluruh koordinator', raka.name,
+          dueInDays: 12, priority: TaskPriority.high),
+      task('task-003', divSekretaris.id,
+          'Publikasi catatan rapat perdana ke seluruh divisi', nabila.name,
+          status: TaskStatus.done,
+          source: TaskSource.meetingMinutes,
+          dueInDays: -1),
+      task('task-003b', divSekretaris.id,
+          'Susun surat undangan narasumber utama', nabila.name,
+          status: TaskStatus.inProgress, dueInDays: 3),
+      task('task-004', divBendahara.id,
+          'Konsolidasi RAB awal dari usulan tiap divisi', tari.name,
+          status: TaskStatus.inProgress,
+          priority: TaskPriority.high,
+          dueInDays: 1),
+      task('task-004b', divBendahara.id, 'Rekap pemasukan sponsor tahap 1',
+          tari.name,
+          dueInDays: 6),
+      task('task-005', divAcara.id,
+          'Susun rundown umum dan rundown panitia inti', dimas.name,
+          status: TaskStatus.done,
+          source: TaskSource.meetingMinutes,
+          dueInDays: -3),
+      task('task-005b', divAcara.id, 'Konfirmasi kehadiran dua narasumber',
+          fikri.name,
+          status: TaskStatus.waiting,
+          dueInDays: -1,
+          priority: TaskPriority.high),
+      task('task-006', divLogPub.id,
+          'Konfirmasi peminjaman proyektor dan tata suara aula', hafiz.name,
+          source: TaskSource.meetingMinutes,
+          priority: TaskPriority.high,
+          dueInDays: 3,
+          reminder: true,
+          wholeDivision: true),
+      task('task-007', divLogPub.id, 'Buat shot-list dokumentasi per sesi',
+          salsa.name,
+          status: TaskStatus.inProgress, dueInDays: 5),
+      task('task-008', divLogPub.id, 'Siapkan dua mikrofon nirkabel cadangan',
+          hafiz.name,
+          status: TaskStatus.requested,
+          source: TaskSource.divisionRequest,
+          dueInDays: 10,
+          description: 'Untuk sesi tanya jawab agar mic tidak bergantian.',
+          fromDivisionId: divAcara.id,
+          fromDivisionName: divAcara.name),
+      task('task-009', divSekretaris.id,
+          'Cetak 150 lembar daftar hadir peserta', nabila.name,
+          status: TaskStatus.requested,
+          source: TaskSource.divisionRequest,
+          dueInDays: 11,
+          fromDivisionId: divAcara.id,
+          fromDivisionName: divAcara.name),
+      task('task-pk-001', 'div-pk-pubdok', 'Desain twibbon PKKMB versi final',
+          argo.name,
+          status: TaskStatus.inProgress,
+          dueInDays: 4,
+          projectId: 'proj-pkkmb-2026'),
     ]);
 
     _inviteTokens.addAll([
       InviteTokenModel(
         token: 'AIEM-KOOR-ACARA-2026',
-        projectId: 'proj-semnas-2026',
+        projectId: pid,
         projectName: 'Seminar Nasional Ilmu Komputer 2026',
         targetRole: ProjectRole.koordinatorDivisi,
-        divisionId: 'div-semnas-acara',
-        divisionName: 'Acara & Stage',
-        invitedByName: 'Muhamad Argo Iman',
-        expiresAt: now.add(const Duration(days: 3)),
+        divisionId: divAcara.id,
+        divisionName: divAcara.name,
+        invitedByName: argo.name,
+        expiresAt: inDays(3),
       ),
       InviteTokenModel(
         token: 'AIEM-EXPIRED-001',
-        projectId: 'proj-semnas-2026',
+        projectId: pid,
         projectName: 'Seminar Nasional Ilmu Komputer 2026',
         targetRole: ProjectRole.anggotaDivisi,
-        divisionId: 'div-semnas-logpub',
-        divisionName: 'Logistik, Pubdok & Keamanan',
-        invitedByName: 'Hafiz Fayadh Ahmad',
+        divisionId: divLogPub.id,
+        divisionName: divLogPub.name,
+        invitedByName: hafiz.name,
         expiresAt: now.subtract(const Duration(hours: 2)),
-      ),
-    ]);
-
-    _universalRequests.addAll([
-      UniversalRequestItem(
-        id: 'req-001',
-        projectId: 'proj-semnas-2026',
-        type: UniversalRequestType.letterRequest,
-        title: 'Surat Peminjaman Aula Gedung G',
-        description: 'Peminjaman ruang utama beserta kursi kapasitas 150 orang.',
-        divisionName: 'Logistik, Pubdok & Keamanan',
-        submittedByName: 'Hafiz Fayadh Ahmad',
-        statusLabel: 'Menunggu Draf Sekretaris',
-        createdAt: now.subtract(const Duration(hours: 5)),
-      ),
-      UniversalRequestItem(
-        id: 'req-002',
-        projectId: 'proj-semnas-2026',
-        type: UniversalRequestType.rabProposal,
-        title: 'Sewa Paket Sound System Aula',
-        description: '2 speaker aktif, mixer, dan 4 mikrofon nirkabel.',
-        divisionName: 'Logistik, Pubdok & Keamanan',
-        submittedByName: 'Hafiz Fayadh Ahmad',
-        amount: 750000,
-        statusLabel: 'Masuk Draft RAB Bendahara',
-        createdAt: now.subtract(const Duration(hours: 3)),
-      ),
-    ]);
-
-    _chatMessages.addAll([
-      SimpleChatMessage(
-        id: 'msg-001',
-        projectId: 'proj-semnas-2026',
-        roomId: 'room_all',
-        senderName: 'Muhamad Argo Iman',
-        senderRoleLabel: 'Ketua Pelaksana',
-        text:
-            'Seluruh divisi harap memeriksa checklist hasil rapat perdana di tab Divisi Saya.',
-        sentAt: now.subtract(const Duration(hours: 3)),
-      ),
-      SimpleChatMessage(
-        id: 'msg-002',
-        projectId: 'proj-semnas-2026',
-        roomId: 'room_bph',
-        senderName: 'Nabila Putri',
-        senderRoleLabel: 'Koordinator Divisi',
-        text:
-            'Draf surat peminjaman aula sudah siap diajukan untuk persetujuan Ketua.',
-        sentAt: now.subtract(const Duration(hours: 2)),
-      ),
-      SimpleChatMessage(
-        id: 'msg-003',
-        projectId: 'proj-semnas-2026',
-        roomId: 'room_division',
-        senderName: 'Hafiz Fayadh Ahmad',
-        senderRoleLabel: 'Koordinator Divisi',
-        text: 'Cek ulang daftar barang pinjaman fakultas sebelum H-7.',
-        sentAt: now.subtract(const Duration(hours: 1)),
       ),
     ]);
   }
 
-  void loginWithGoogle() {
-    _currentUser = const UserProfile(
-      id: 'user-argo-001',
-      name: 'Muhamad Argo Iman',
-      username: 'argoiman',
-      email: 'argo.iman@aiem.app',
+  /// Proyek kedua: akun yang sama memegang peran berbeda (Anggota Pubdok).
+  ProjectModel _seedPkkmbProject(DateTime now) {
+    const pid = 'proj-pkkmb-2026';
+    const divisions = [
+      DivisionModel(
+        id: 'div-pk-inti',
+        projectId: pid,
+        name: 'Inti Kepanitiaan',
+        coordinatorName: 'Raka Pratama',
+        isCoreLeadership: true,
+        keyDeliverablesTotal: 2,
+        modules: [
+          CapabilityModule.taskChecklist,
+          CapabilityModule.documentsLetters,
+          CapabilityModule.rundownCoordination,
+          CapabilityModule.communication,
+        ],
+      ),
+      DivisionModel(
+        id: 'div-pk-acara',
+        projectId: pid,
+        name: 'Acara',
+        coordinatorName: 'Dimas Pratama',
+        functionTags: [DivisionFunction.acara],
+        modules: [
+          CapabilityModule.taskChecklist,
+          CapabilityModule.rundownCoordination,
+          CapabilityModule.communication,
+        ],
+      ),
+      DivisionModel(
+        id: 'div-pk-pubdok',
+        projectId: pid,
+        name: 'Publikasi & Dokumentasi',
+        coordinatorName: 'Salsa Nadia',
+        keyDeliverablesTotal: 2,
+        functionTags: [DivisionFunction.pubdok],
+        modules: [
+          CapabilityModule.taskChecklist,
+          CapabilityModule.publicationDocumentation,
+          CapabilityModule.communication,
+        ],
+      ),
+      DivisionModel(
+        id: 'div-pk-bendahara',
+        projectId: pid,
+        name: 'Bendahara',
+        coordinatorName: 'Tari Rahmawati',
+        functionTags: [DivisionFunction.keuangan],
+        modules: [
+          CapabilityModule.taskChecklist,
+          CapabilityModule.financeRab,
+          CapabilityModule.communication,
+        ],
+      ),
+    ];
+
+    final argo = demoAccounts[0].profile;
+    final raka = demoAccounts[1].profile;
+    final tari = demoAccounts[2].profile;
+    final salsa = demoAccounts[3].profile;
+
+    ProjectMember member(
+      String id,
+      UserProfile profile,
+      ProjectRole role,
+      DivisionModel division,
+    ) {
+      return ProjectMember(
+        id: id,
+        projectId: pid,
+        userId: profile.id,
+        userName: profile.name,
+        userEmail: profile.email,
+        role: role,
+        divisionId: division.id,
+        divisionName: division.name,
+      );
+    }
+
+    return ProjectModel(
+      id: pid,
+      name: 'PKKMB Fakultas MIPA 2026',
+      description:
+          'Pengenalan kehidupan kampus untuk 900 mahasiswa baru selama dua hari.',
+      eventDate: now.add(const Duration(days: 38)),
+      location: 'Lapangan & Auditorium Fakultas',
+      status: ProjectStatus.active,
+      templateName: 'Acara Besar / PKKMB',
+      createdByUserId: raka.id,
+      createdAt: now.subtract(const Duration(days: 2)),
+      divisions: divisions,
+      members: [
+        member('mem-pk-001', raka, ProjectRole.ketuaPelaksana, divisions[0]),
+        member('mem-pk-002', salsa, ProjectRole.koordinatorDivisi,
+            divisions[2]),
+        member('mem-pk-003', argo, ProjectRole.anggotaDivisi, divisions[2]),
+        member('mem-pk-004', tari, ProjectRole.koordinatorDivisi,
+            divisions[3]),
+      ],
     );
+  }
+
+  // ---------------------------------------------------------------------
+  // Autentikasi
+  // ---------------------------------------------------------------------
+
+  void loginWithGoogle() => loginAs(demoAccounts.first.profile);
+
+  void loginAs(UserProfile profile) {
+    _currentUser = profile;
     notifyListeners();
   }
 
@@ -508,10 +689,12 @@ class AuthProjectController extends ChangeNotifier {
     required String email,
     required String password,
   }) {
-    final trimmedEmail = email.trim();
-    if (trimmedEmail == 'argo.iman@aiem.app') {
-      loginWithGoogle();
-      return;
+    final trimmedEmail = email.trim().toLowerCase();
+    for (final account in demoAccounts) {
+      if (account.profile.email == trimmedEmail) {
+        loginAs(account.profile);
+        return;
+      }
     }
 
     final localName = trimmedEmail.split('@').first.replaceAll('.', ' ');
@@ -521,39 +704,44 @@ class AuthProjectController extends ChangeNotifier {
         .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
         .join(' ');
 
-    _currentUser = UserProfile(
-      id: 'user-${trimmedEmail.hashCode.abs()}',
-      name: formattedName.isEmpty ? 'Panitia AIEM' : formattedName,
-      username: trimmedEmail.split('@').first,
-      email: trimmedEmail,
+    loginAs(
+      UserProfile(
+        id: 'user-${trimmedEmail.hashCode.abs()}',
+        name: formattedName.isEmpty ? 'Panitia AIEM' : formattedName,
+        username: trimmedEmail.split('@').first,
+        email: trimmedEmail,
+      ),
     );
-    notifyListeners();
   }
 
   void logout() {
     _currentUser = null;
     _activeProjectId = null;
-    _isSimulationMode = false;
-    _simulatedRole = null;
-    _simulatedDivisionId = null;
+    _resetSimulation();
     notifyListeners();
   }
 
   void selectProject(String projectId) {
     _activeProjectId = projectId;
-    _isSimulationMode = false;
-    _simulatedRole = null;
-    _simulatedDivisionId = null;
+    _resetSimulation();
     notifyListeners();
   }
 
   void clearActiveProject() {
     _activeProjectId = null;
+    _resetSimulation();
+    notifyListeners();
+  }
+
+  void _resetSimulation() {
     _isSimulationMode = false;
     _simulatedRole = null;
     _simulatedDivisionId = null;
-    notifyListeners();
   }
+
+  // ---------------------------------------------------------------------
+  // Proyek
+  // ---------------------------------------------------------------------
 
   ProjectModel createProject({
     required String name,
@@ -583,6 +771,7 @@ class AuthProjectController extends ChangeNotifier {
           isCoreLeadership: draft.isCoreLeadership,
           keyDeliverablesTotal: draft.defaultDeliverables,
           keyDeliverablesCompleted: 0,
+          functionTags: List.unmodifiable(draft.functionTags),
           modules: draft.modules.toList(growable: false),
         ),
       );
@@ -619,7 +808,7 @@ class AuthProjectController extends ChangeNotifier {
 
     _projects.insert(0, newProject);
     _activeProjectId = newProject.id;
-    _recordAudit(
+    recordAudit(
       projectId: newProject.id,
       action:
           'Membuat proyek "${newProject.name}" dengan template $templateName',
@@ -628,9 +817,38 @@ class AuthProjectController extends ChangeNotifier {
     return newProject;
   }
 
+  // ---------------------------------------------------------------------
+  // Tugas & progres (Task Management + Progress Dashboard)
+  // ---------------------------------------------------------------------
+
+  List<TaskItem> tasksForProject(String projectId) =>
+      _tasks.where((t) => t.projectId == projectId).toList(growable: false);
+
   List<TaskItem> tasksForDivision(String projectId, String divisionId) {
     return _tasks
         .where((t) => t.projectId == projectId && t.divisionId == divisionId)
+        .toList(growable: false);
+  }
+
+  /// Permintaan dari divisi lain yang menunggu respons divisi ini.
+  List<TaskItem> incomingRequests(String divisionId) => _tasks
+      .where((t) => t.divisionId == divisionId && t.isPendingRequest)
+      .toList(growable: false);
+
+  /// Permintaan yang dikirim divisi ini ke divisi lain (status tetap terlihat).
+  List<TaskItem> outgoingRequests(String divisionId) => _tasks
+      .where((t) => t.requestedByDivisionId == divisionId)
+      .toList(growable: false);
+
+  /// Tugas yang PIC-nya pengguna saat ini.
+  List<TaskItem> myTasks(String projectId) {
+    final name = _currentUser?.name;
+    if (name == null) return const [];
+    return _tasks
+        .where((t) =>
+            t.projectId == projectId &&
+            t.assigneeName == name &&
+            t.countsTowardProgress)
         .toList(growable: false);
   }
 
@@ -643,11 +861,33 @@ class AuthProjectController extends ChangeNotifier {
     );
   }
 
+  ProjectDashboardStats statsFor(ProjectModel project) {
+    final now = DateTime.now();
+    final tasks = tasksForProject(project.id);
+    final counted = tasks.where((t) => t.countsTowardProgress).toList();
+    final summaries = project.divisions.map(progressForDivision).toList();
+    int deliverablesOpen = 0;
+    for (final d in project.divisions) {
+      deliverablesOpen += d.keyDeliverablesTotal - d.keyDeliverablesCompleted;
+    }
+    return ProjectDashboardStats(
+      overallProgress: DivisionProgressCalculator.overall(summaries),
+      tasksDone: counted.where((t) => t.isCompleted).length,
+      tasksTotal: counted.length,
+      overdue: counted.where((t) => t.isOverdue(now)).length,
+      dueSoon: counted.where((t) => t.isDueSoon(now)).length,
+      pendingRequests: tasks.where((t) => t.isPendingRequest).length,
+      deliverablesOpen: deliverablesOpen < 0 ? 0 : deliverablesOpen,
+    );
+  }
+
   void addTask({
     required String divisionId,
     required String title,
     String description = '',
     required String assigneeName,
+    DateTime? dueDate,
+    TaskPriority priority = TaskPriority.medium,
     bool hasReminder = false,
     bool reminderForWholeDivision = false,
   }) {
@@ -662,9 +902,10 @@ class AuthProjectController extends ChangeNotifier {
       divisionId: divisionId,
       title: title.trim(),
       description: description.trim(),
-      assigneeName: assigneeName.trim().isEmpty
-          ? user.name
-          : assigneeName.trim(),
+      assigneeName:
+          assigneeName.trim().isEmpty ? user.name : assigneeName.trim(),
+      dueDate: dueDate,
+      priority: priority,
       status: TaskStatus.todo,
       source: TaskSource.manual,
       hasReminder: hasReminder,
@@ -674,9 +915,82 @@ class AuthProjectController extends ChangeNotifier {
     );
 
     _tasks.insert(0, newTask);
-    _recordAudit(
+    recordAudit(
       projectId: project.id,
       action: 'Menambahkan tugas "${newTask.title}"',
+    );
+    notifyListeners();
+  }
+
+  /// Divisi A meminta tugas kepada divisi B (README 11.1).
+  void requestTaskFromDivision({
+    required String targetDivisionId,
+    required String title,
+    String description = '',
+    DateTime? dueDate,
+  }) {
+    final project = activeProject;
+    final user = _currentUser;
+    final fromDivision = effectiveDivision;
+    final target = divisionById(targetDivisionId);
+    if (project == null || user == null || target == null) return;
+
+    final now = DateTime.now();
+    _tasks.insert(
+      0,
+      TaskItem(
+        id: 'task-req-${now.microsecondsSinceEpoch}',
+        projectId: project.id,
+        divisionId: target.id,
+        title: title.trim(),
+        description: description.trim(),
+        assigneeName: target.coordinatorName ?? 'Koordinator ${target.name}',
+        dueDate: dueDate,
+        status: TaskStatus.requested,
+        source: TaskSource.divisionRequest,
+        updatedBy: user.name,
+        updatedAt: now,
+        requestedByDivisionId: fromDivision?.id,
+        requestedByDivisionName: fromDivision?.name ?? 'Umum',
+      ),
+    );
+    recordAudit(
+      projectId: project.id,
+      action: 'Meminta tugas "${title.trim()}" kepada divisi ${target.name}',
+    );
+    notifyListeners();
+  }
+
+  /// Koordinator divisi tujuan menerima (menunjuk PIC) atau menolak.
+  void respondToTaskRequest(
+    String taskId, {
+    required bool accept,
+    String? picName,
+    String? reason,
+  }) {
+    final user = _currentUser;
+    final index = _tasks.indexWhere((t) => t.id == taskId);
+    if (user == null || index == -1) return;
+    final current = _tasks[index];
+
+    _tasks[index] = current.copyWith(
+      status: accept ? TaskStatus.todo : TaskStatus.cancelled,
+      assigneeName: accept && picName != null && picName.trim().isNotEmpty
+          ? picName.trim()
+          : null,
+      rejectionReason: accept
+          ? null
+          : ((reason == null || reason.trim().isEmpty)
+              ? 'Ditolak tanpa alasan'
+              : reason.trim()),
+      updatedBy: user.name,
+      updatedAt: DateTime.now(),
+    );
+    recordAudit(
+      projectId: current.projectId,
+      action: accept
+          ? 'Menerima permintaan tugas "${current.title}"'
+          : 'Menolak permintaan tugas "${current.title}"',
     );
     notifyListeners();
   }
@@ -695,7 +1009,7 @@ class AuthProjectController extends ChangeNotifier {
       updatedAt: DateTime.now(),
     );
 
-    _recordAudit(
+    recordAudit(
       projectId: current.projectId,
       action:
           'Mengubah status tugas "${current.title}" menjadi ${newStatus.label}',
@@ -713,92 +1027,9 @@ class AuthProjectController extends ChangeNotifier {
     );
   }
 
-  List<UniversalRequestItem> requestsForProject(String projectId) {
-    return _universalRequests
-        .where((r) => r.projectId == projectId)
-        .toList(growable: false);
-  }
-
-  void submitUniversalRequest({
-    required UniversalRequestType type,
-    required String title,
-    required String description,
-    int? amount,
-  }) {
-    final project = activeProject;
-    final user = _currentUser;
-    if (project == null || user == null) return;
-
-    final divName = effectiveDivision?.name ?? 'Umum';
-    final status = switch (type) {
-      UniversalRequestType.letterRequest => 'Menunggu Draf Sekretaris',
-      UniversalRequestType.rabProposal => 'Masuk Antrean Konsolidasi RAB',
-      UniversalRequestType.reimbursement =>
-        (amount != null && amount > 250000)
-            ? 'Menunggu Persetujuan Koordinator Divisi'
-            : 'Menunggu Verifikasi Bendahara',
-    };
-
-    final item = UniversalRequestItem(
-      id: 'req-${DateTime.now().microsecondsSinceEpoch}',
-      projectId: project.id,
-      type: type,
-      title: title.trim(),
-      description: description.trim(),
-      divisionName: divName,
-      submittedByName: user.name,
-      amount: amount,
-      statusLabel: status,
-      createdAt: DateTime.now(),
-    );
-
-    _universalRequests.insert(0, item);
-    _recordAudit(
-      projectId: project.id,
-      action: 'Mengirim ${type.label}: "${item.title}"',
-    );
-    notifyListeners();
-  }
-
-  List<SimpleChatMessage> messagesForRoom(String roomId) {
-    final project = activeProject;
-    if (project == null) return const [];
-    return _chatMessages
-        .where((m) => m.projectId == project.id && m.roomId == roomId)
-        .toList(growable: false);
-  }
-
-  void sendChatMessage({
-    required String roomId,
-    required String text,
-    bool isEmergency = false,
-  }) {
-    final project = activeProject;
-    final user = _currentUser;
-    final cleaned = text.trim();
-    if (project == null || user == null || cleaned.isEmpty) return;
-
-    _chatMessages.add(
-      SimpleChatMessage(
-        id: 'msg-${DateTime.now().microsecondsSinceEpoch}',
-        projectId: project.id,
-        roomId: roomId,
-        senderName: user.name,
-        senderRoleLabel: effectiveRole.label,
-        text: cleaned,
-        sentAt: DateTime.now(),
-        isEmergency: isEmergency,
-      ),
-    );
-
-    if (isEmergency) {
-      _recordAudit(
-        projectId: project.id,
-        action: 'Mengirim siaran darurat: "$cleaned"',
-      );
-    }
-    notifyListeners();
-  }
+  // ---------------------------------------------------------------------
+  // Mode simulasi peran (README 8.4)
+  // ---------------------------------------------------------------------
 
   void toggleSimulationMode(bool enabled) {
     final project = activeProject;
@@ -814,7 +1045,7 @@ class AuthProjectController extends ChangeNotifier {
       _simulatedDivisionId = null;
     }
 
-    _recordAudit(
+    recordAudit(
       projectId: project.id,
       action: enabled
           ? 'Mengaktifkan Mode Simulasi Peran'
@@ -834,12 +1065,16 @@ class AuthProjectController extends ChangeNotifier {
     _simulatedRole = role;
     _simulatedDivisionId = divisionId;
 
-    _recordAudit(
+    recordAudit(
       projectId: project.id,
       action: 'Simulasi berpindah tampilan ke peran ${role.label}',
     );
     notifyListeners();
   }
+
+  // ---------------------------------------------------------------------
+  // Undangan berjenjang (README 9)
+  // ---------------------------------------------------------------------
 
   InviteTokenModel? findInviteByToken(String rawToken) {
     final cleaned = rawToken.trim().toUpperCase();
@@ -871,10 +1106,8 @@ class AuthProjectController extends ChangeNotifier {
     final now = DateTime.now();
     final rolePrefix =
         targetRole == ProjectRole.koordinatorDivisi ? 'KOOR' : 'ANGG';
-    final codeSuffix = (now.millisecondsSinceEpoch % 10000).toString().padLeft(
-          4,
-          '0',
-        );
+    final codeSuffix =
+        (now.millisecondsSinceEpoch % 10000).toString().padLeft(4, '0');
 
     final invite = InviteTokenModel(
       token: 'AIEM-$rolePrefix-$codeSuffix',
@@ -888,7 +1121,7 @@ class AuthProjectController extends ChangeNotifier {
     );
 
     _inviteTokens.insert(0, invite);
-    _recordAudit(
+    recordAudit(
       projectId: project.id,
       action:
           'Membuat token undangan ${targetRole.label} untuk divisi ${division.name}',
@@ -918,8 +1151,7 @@ class AuthProjectController extends ChangeNotifier {
     }
 
     final invite = _inviteTokens[inviteIndex];
-    final projectIndex =
-        _projects.indexWhere((p) => p.id == invite.projectId);
+    final projectIndex = _projects.indexWhere((p) => p.id == invite.projectId);
     if (projectIndex == -1) {
       return const InviteValidationResult(
         isValid: false,
@@ -982,7 +1214,7 @@ class AuthProjectController extends ChangeNotifier {
     );
 
     _activeProjectId = project.id;
-    _recordAudit(
+    recordAudit(
       projectId: project.id,
       action:
           'Bergabung ke proyek melalui undangan sebagai ${invite.targetRole.label} (${invite.divisionName})',
@@ -991,7 +1223,11 @@ class AuthProjectController extends ChangeNotifier {
     return const InviteValidationResult(isValid: true);
   }
 
-  void _recordAudit({
+  // ---------------------------------------------------------------------
+  // Audit log: selalu mencatat akun asli, termasuk saat mode simulasi.
+  // ---------------------------------------------------------------------
+
+  void recordAudit({
     required String projectId,
     required String action,
   }) {
