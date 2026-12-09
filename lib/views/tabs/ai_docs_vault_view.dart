@@ -92,11 +92,10 @@ class _AssistantPanelState extends State<_AssistantPanel> {
             Expanded(
               child: ListView(
                 reverse: false,
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                padding: const EdgeInsets.fromLTRB(AppSpace.screen, 16, AppSpace.screen, 16),
                 children: [
                   PixelCard(
-                    color: AppColors.ink,
-                    shadowColor: AppColors.warning,
+                    color: AppColors.navy,
                     child: Row(
                       children: [
                         const PixelIconBox(
@@ -143,13 +142,15 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                         child: PixelCard(
                           onTap: () => _ask(c, s),
                           semanticLabel: s,
-                          shadow: 2,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          surface: ClaySurface.flat,
+                          borderRadius: BorderRadius.circular(14),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           child: Row(
                             children: [
-                              const Icon(Iconsax.export_3_copy, size: 14, color: AppColors.primary),
-                              const SizedBox(width: 8),
-                              Expanded(child: Text(s, style: AppText.body.copyWith(fontSize: 13))),
+                              const Icon(Iconsax.message_question_copy, size: 18, color: AppColors.primary),
+                              const SizedBox(width: 10),
+                              Expanded(child: Text(s, style: AppText.body)),
+                              const Icon(Iconsax.arrow_right_3_copy, size: 16, color: AppColors.subtle),
                             ],
                           ),
                         ),
@@ -209,7 +210,6 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                     label: 'Tanya',
                     icon: Iconsax.magic_star_copy,
                     compact: true,
-                    variant: PixelButtonVariant.dark,
                     onPressed: loading ? null : () => _ask(c, _input.text),
                   ),
                 ],
@@ -362,7 +362,7 @@ class _VaultPanelState extends State<_VaultPanel> {
                     ),
                   ),
                   if (pendingLetters > 0)
-                    PixelTag(label: '$pendingLetters proses', color: AppColors.warning, filled: true),
+                    PixelTag(label: '$pendingLetters proses', color: AppColors.warning),
                   const SizedBox(width: 4),
                   const Icon(Iconsax.arrow_right_3_copy, color: AppColors.ink),
                 ],
@@ -480,21 +480,34 @@ class _VaultPanelState extends State<_VaultPanel> {
 
   Widget _filterChip(String label, bool active, VoidCallback onTap) {
     return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: active ? AppColors.ink : AppColors.white,
-            border: Border.all(color: active ? AppColors.ink : AppColors.line, width: 1.2),
+      padding: const EdgeInsets.only(right: 8),
+      child: Semantics(
+        button: true,
+        selected: active,
+        child: Material(
+          color: active ? AppColors.navy : AppColors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+            side: BorderSide(color: active ? AppColors.navy : AppColors.line),
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: active ? AppColors.white : AppColors.muted,
+          child: InkWell(
+            onTap: onTap,
+            customBorder: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+            ),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 40),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontFamily: AppFonts.body,
+                  fontSize: 13,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  color: active ? AppColors.white : AppColors.muted,
+                ),
+              ),
             ),
           ),
         ),
@@ -581,7 +594,6 @@ class _UploadFormState extends State<_UploadForm> {
           label: 'Unggah ke Brankas',
           icon: Iconsax.document_upload_copy,
           expand: true,
-          variant: PixelButtonVariant.success,
           onPressed: () {
             if (_title.text.trim().isEmpty) {
               showPixelSnack(context, 'Judul dokumen wajib diisi.');

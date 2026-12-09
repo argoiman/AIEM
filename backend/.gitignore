@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+
+# Testing & linting
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment & secrets — NEVER commit real secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Local SQLite test artifacts & private file storage
+*.db
+*.sqlite3
+local_storage/

@@ -205,7 +205,7 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
               children: [
                 Row(
                   children: [
-                    PixelTag(label: _type.kicker, color: AppColors.ink, filled: true),
+                    PixelTag(label: _type.kicker, color: AppColors.primary),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(

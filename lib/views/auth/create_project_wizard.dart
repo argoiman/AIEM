@@ -166,9 +166,6 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
                     label: _currentStep == 2 ? 'Buat Proyek' : 'Lanjut',
                     trailingIcon:
                         _currentStep == 2 ? Iconsax.tick_circle_copy : Iconsax.arrow_right_1_copy,
-                    variant: _currentStep == 2
-                        ? PixelButtonVariant.success
-                        : PixelButtonVariant.primary,
                     onPressed: () => _handleNextOrSubmit(auth),
                   ),
                 ],

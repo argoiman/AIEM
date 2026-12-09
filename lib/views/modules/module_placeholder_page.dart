@@ -66,7 +66,7 @@ class ModulePlaceholderPage extends StatelessWidget {
                 Text(module.label,
                     textAlign: TextAlign.center, style: AppText.heading(size: 20)),
                 const SizedBox(height: 6),
-                const PixelTag(label: 'Segera hadir', color: AppColors.warning, filled: true),
+                const PixelTag(label: 'Segera hadir', color: AppColors.warning),
                 const SizedBox(height: 10),
                 Text(
                   'Modul ini sudah aktif untuk divisi Anda. Tampilan lengkapnya dibangun '

@@ -50,52 +50,43 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
           ),
           body: GridPaperBackground(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 120),
+              padding: const EdgeInsets.fromLTRB(AppSpace.screen, 16, AppSpace.screen, 120),
               children: [
                 if (user != null)
+                  // Baris akun ringkas (bukan banner sambutan).
                   PixelCard(
-                    color: AppColors.primary,
-                    shadowColor: AppColors.primary,
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                     child: Row(
                       children: [
                         PixelAvatar(
                           initials: user.initials,
                           color: PixelAvatar.colorFor(user.name),
-                          size: 44,
+                          size: 40,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Halo, panitia',
-                                style: TextStyle(
-                                  fontFamily: AppFonts.body,
-                                  color: Color(0xD9FFFFFF),
-                                  fontSize: 12,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
                               Text(
                                 user.name,
-                                style: const TextStyle(
-                                  color: AppColors.white,
-                                  fontFamily: AppFonts.body,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 16,
-                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.title,
                               ),
                               Text(
                                 user.email,
-                                style: const TextStyle(
-                                  fontFamily: AppFonts.body,
-                                  color: Color(0xD9FFFFFF),
-                                  fontSize: 12,
-                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.caption,
                               ),
                             ],
                           ),
+                        ),
+                        const PixelTag(
+                          label: 'Masuk',
+                          color: AppColors.success,
+                          icon: Iconsax.tick_circle_copy,
                         ),
                       ],
                     ),
@@ -103,7 +94,7 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
                 const SizedBox(height: 20),
                 MonoKicker('Pilih ruang kerja'),
                 const SizedBox(height: 4),
-                Text('Proyek Acara', style: AppText.heading(size: 26)),
+                Text('Proyek Acara', style: AppText.heading(size: 24)),
                 const SizedBox(height: 6),
                 Text(
                   'Role diatur per proyek — peran Anda bisa berbeda di setiap acara.',

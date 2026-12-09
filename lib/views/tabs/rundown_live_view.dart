@@ -37,12 +37,6 @@ class _RundownLiveViewState extends State<RundownLiveView> {
     super.dispose();
   }
 
-  Color _deltaColor(Duration d) {
-    if (d.inSeconds > 60) return AppColors.danger;
-    if (d.inSeconds < -60) return AppColors.success;
-    return AppColors.ink;
-  }
-
   Future<void> _finish(AiemControllers c, RundownSession session) async {
     final delta = c.rundown.finishSession(session.id);
     if (delta == null || !mounted) return;
@@ -125,30 +119,30 @@ class _RundownLiveViewState extends State<RundownLiveView> {
         }
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          padding: AppSpace.page,
           children: [
             // ---------------- Total Event Delta ----------------
             PixelCard(
-              color: AppColors.ink,
-              shadowColor: _deltaColor(total) == AppColors.ink
-                  ? AppColors.primary
-                  : _deltaColor(total),
+              color: AppColors.navy,
+              surface: ClaySurface.raised,
+              borderRadius: BorderRadius.circular(AppTheme.radiusHero),
+              padding: const EdgeInsets.all(20),
               child: Row(
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        MonoKicker('Total event delta', color: AppColors.line),
+                        MonoKicker('Total event delta', color: const Color(0xB3FFFFFF)),
                         const SizedBox(height: 6),
                         Text(
                           Fmt.delta(total),
                           style: AppText.pixel(
-                            size: 30,
+                            size: 32,
                             color: total.inSeconds > 60
-                                ? AppColors.danger
+                                ? const Color(0xFFF08A80)
                                 : (total.inSeconds < -60
-                                    ? AppColors.success
+                                    ? AppColors.sage
                                     : AppColors.white),
                           ),
                         ),
@@ -159,7 +153,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                               : (total.inSeconds < -60
                                   ? 'Acara lebih cepat dari rencana'
                                   : 'Sesuai jadwal'),
-                          style: const TextStyle(color: AppColors.line, fontSize: 12),
+                          style: AppText.caption.copyWith(color: const Color(0xD9FFFFFF)),
                         ),
                       ],
                     ),
@@ -168,11 +162,11 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(Fmt.time(_now),
-                          style: AppText.pixel(size: 16, color: AppColors.warning)),
+                          style: AppText.pixel(size: 18, color: AppColors.white)),
                       const SizedBox(height: 6),
                       MonoKicker(
-                        'Siap ${c.rundown.readyCount(project.id)}/${sessions.length}',
-                        color: AppColors.line,
+                        'Siap ${c.rundown.readyCount(project.id)}/${sessions.length} sesi',
+                        color: const Color(0xB3FFFFFF),
                       ),
                     ],
                   ),
@@ -215,7 +209,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
               )
             else if (next != null)
               PixelCard(
-                shadowColor: AppColors.danger,
+                surface: ClaySurface.raised,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -234,7 +228,6 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                             child: PixelButton(
                               label: 'Mulai Sesi',
                               icon: Iconsax.play_circle_copy,
-                              variant: PixelButtonVariant.danger,
                               expand: true,
                               onPressed: () => c.rundown.startSession(next.id),
                             ),
@@ -276,14 +269,24 @@ class _RundownLiveViewState extends State<RundownLiveView> {
               icon: Iconsax.task_copy,
               color: AppColors.danger,
             ),
-            ...sessions.map(
-              (s) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _SessionRow(
-                  session: s,
-                  crewView: _crewView,
-                  canEditReadiness: canControl || c.auth.effectiveRole.isCoordinatorOrAbove,
-                  onReadiness: (r) => c.rundown.setReadiness(s.id, r),
+            PixelCard(
+              padding: EdgeInsets.zero,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < sessions.length; i++) ...[
+                      if (i > 0) const Divider(height: 1),
+                      _SessionRow(
+                        session: sessions[i],
+                        crewView: _crewView,
+                        canEditReadiness: canControl ||
+                            c.auth.effectiveRole.isCoordinatorOrAbove,
+                        onReadiness: (r) =>
+                            c.rundown.setReadiness(sessions[i].id, r),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),
@@ -358,8 +361,9 @@ class _LiveSessionPanel extends StatelessWidget {
         : elapsed.inSeconds / session.plannedDuration.inSeconds;
 
     return PixelCard(
+      surface: ClaySurface.raised,
+      borderColor: AppColors.danger,
       color: overtime ? AppColors.dangerSoft : AppColors.white,
-      shadowColor: AppColors.danger,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -383,7 +387,7 @@ class _LiveSessionPanel extends StatelessWidget {
               '${overtime ? "+" : ""}${Fmt.clock(remaining)}',
               style: AppText.pixel(
                 size: 44,
-                color: overtime ? AppColors.danger : AppColors.ink,
+                color: overtime ? AppColors.dangerDeep : AppColors.navy,
               ),
             ),
           ),
@@ -395,7 +399,8 @@ class _LiveSessionPanel extends StatelessWidget {
           const SizedBox(height: 12),
           PixelProgressBar(
             value: progress,
-            color: overtime ? AppColors.danger : AppColors.success,
+            color: overtime ? AppColors.danger : AppColors.primary,
+            trackColor: AppColors.surfaceMuted,
             segments: 30,
           ),
           if (canControl) ...[
@@ -406,7 +411,6 @@ class _LiveSessionPanel extends StatelessWidget {
                   child: PixelButton(
                     label: 'Selesaikan',
                     icon: Iconsax.stop_circle_copy,
-                    variant: PixelButtonVariant.dark,
                     expand: true,
                     onPressed: onFinish,
                   ),
@@ -458,11 +462,11 @@ class _SessionRow extends StatelessWidget {
     final isLive = state == SessionState.live;
     final isDone = state == SessionState.finished;
 
-    return PixelCard(
-      shadow: isLive ? 3 : 2,
-      shadowColor: isLive ? AppColors.danger : AppColors.ink,
-      color: isDone ? AppColors.paperDeep : AppColors.white,
-      padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+    return Container(
+      color: isLive
+          ? AppColors.dangerSoft
+          : (isDone ? AppColors.surface : AppColors.white),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -470,7 +474,7 @@ class _SessionRow extends StatelessWidget {
             width: 56,
             padding: const EdgeInsets.symmetric(vertical: 6),
             decoration: BoxDecoration(
-              color: isLive ? AppColors.danger : AppColors.paperDeep,
+              color: isLive ? AppColors.danger : AppColors.surface,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
@@ -478,12 +482,13 @@ class _SessionRow extends StatelessWidget {
                 Text(
                   Fmt.time(session.plannedStart),
                   style: AppText.pixel(
-                      size: 12, color: isLive ? AppColors.white : AppColors.ink),
+                      size: 14, color: isLive ? AppColors.white : AppColors.navy),
                 ),
                 Text(
-                  '${session.plannedDuration.inMinutes}m',
-                  style: AppText.mono(
-                      size: 9, color: isLive ? AppColors.white : AppColors.muted),
+                  '${session.plannedDuration.inMinutes} mnt',
+                  style: AppText.caption.copyWith(
+                      fontSize: 11.5,
+                      color: isLive ? const Color(0xE6FFFFFF) : AppColors.muted),
                 ),
               ],
             ),
@@ -493,11 +498,25 @@ class _SessionRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                MonoKicker(session.category, size: 9),
+                Row(
+                  children: [
+                    if (isLive) ...[
+                      const PixelTag(
+                        label: 'Live',
+                        color: AppColors.danger,
+                        icon: Iconsax.record_copy,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Flexible(child: MonoKicker(session.category)),
+                  ],
+                ),
+                const SizedBox(height: 2),
                 Text(
                   session.title,
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontFamily: AppFonts.body,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w600,
                     color: isDone ? AppColors.muted : AppColors.ink,
                   ),
@@ -505,13 +524,25 @@ class _SessionRow extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   crewView ? session.crewNote : session.publicNote,
-                  style: AppText.caption.copyWith(fontSize: 11.5),
+                  style: AppText.caption,
                 ),
                 if (crewView && session.picDivision.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Text('PIC: ${session.picDivision}',
-                        style: AppText.mono(size: 9, letterSpacing: 0.3)),
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      children: [
+                        const Icon(Iconsax.user_copy,
+                            size: 13, color: AppColors.subtle),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text('PIC ${session.picDivision}',
+                              style: AppText.caption.copyWith(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.ink)),
+                        ),
+                      ],
+                    ),
                   ),
               ],
             ),
@@ -525,8 +556,7 @@ class _SessionRow extends StatelessWidget {
                   label: Fmt.delta(delta),
                   color: delta.inSeconds > 60
                       ? AppColors.danger
-                      : (delta.inSeconds < -60 ? AppColors.success : AppColors.ink),
-                  filled: true,
+                      : (delta.inSeconds < -60 ? AppColors.success : AppColors.muted),
                 )
               else if (crewView)
                 PopupMenuButton<SessionReadiness>(

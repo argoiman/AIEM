@@ -87,7 +87,6 @@ class _PubdokPageState extends State<PubdokPage> {
         label: 'Request Desain',
         icon: Iconsax.brush_2_copy,
         expand: true,
-        variant: PixelButtonVariant.danger,
         onPressed: () => UniversalActionModal.show(
           context,
           initialType: UniversalRequestType.designRequest,
@@ -117,7 +116,7 @@ class _PubdokPageState extends State<PubdokPage> {
                 children: [
                   Row(
                     children: [
-                      PixelTag(label: r.type.label, color: AppColors.danger, filled: true),
+                      PixelTag(label: r.type.label, color: AppColors.primary),
                       const SizedBox(width: 6),
                       Expanded(
                         child: MonoKicker(r.requesterDivision, size: 9.5),
@@ -357,8 +356,7 @@ class _PubdokPageState extends State<PubdokPage> {
     final loading = c.ai.isLoading;
     return [
       PixelCard(
-        color: AppColors.ink,
-        shadowColor: AppColors.warning,
+        color: AppColors.navy,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -374,7 +372,6 @@ class _PubdokPageState extends State<PubdokPage> {
               PixelButton(
                 label: loading ? 'Menyusun…' : 'Buat Draf Caption',
                 icon: Iconsax.magic_star_copy,
-                variant: PixelButtonVariant.warning,
                 expand: true,
                 onPressed: loading
                     ? null

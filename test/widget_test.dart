@@ -285,7 +285,7 @@ void main() {
       await openMainProject(tester);
 
       // Tab 1: Beranda
-      expect(find.text('Command Center'), findsOneWidget);
+      expect(find.textContaining('Command Center'), findsOneWidget);
 
       // Tab 2: Divisi Saya
       await tester.tap(find.text('Divisi Saya'));
@@ -317,6 +317,14 @@ void main() {
       await openMainProject(tester);
 
       final quickAction = find.text(UniversalRequestType.reimbursement.label);
+      // Beranda memakai ListView lazy: gulir sampai tombol pengajuan cepat dibangun.
+      await tester.scrollUntilVisible(
+        quickAction,
+        300,
+        scrollable: find
+            .byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down)
+            .first,
+      );
       await tester.ensureVisible(quickAction);
       await tester.pumpAndSettle();
       await tester.tap(quickAction);

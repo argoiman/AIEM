@@ -136,7 +136,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
                         ),
                       ),
                       if (isOwn)
-                        const PixelTag(label: 'Divisi Anda', color: AppColors.primary, filled: true),
+                        const PixelTag(label: 'Divisi Anda', color: AppColors.primary),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -152,7 +152,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
                       Expanded(
                         child: PixelProgressBar(
                           value: summary.hasItems ? summary.percentage / 100 : 0,
-                          color: AppColors.ink,
+                          color: AppColors.navy,
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -259,7 +259,6 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
               label: 'Tugas',
               icon: Iconsax.add_copy,
               compact: true,
-              variant: PixelButtonVariant.success,
               onPressed: () => showAddTaskSheet(context, division),
             ),
         ],
@@ -372,41 +371,43 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
         style: AppText.caption,
       ),
       const SizedBox(height: 12),
-      GridView.count(
-        crossAxisCount: 2,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 6,
-        crossAxisSpacing: 6,
-        childAspectRatio: 1.35,
-        children: division.modules.map((module) {
-          return PixelCard(
-            onTap: () => _openModule(context, module),
-            semanticLabel: module.label,
-            shadowColor: module.color,
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                PixelIconBox(
-                  icon: module.icon,
-                  color: module.color,
-                  size: 34,
-                  iconColor:
-                      AppColors.onAccent(module.color),
+      for (final module in division.modules) ...[
+        PixelCard(
+          onTap: () => _openModule(context, module),
+          semanticLabel: module.label,
+          surface: ClaySurface.flat,
+          padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+          child: Row(
+            children: [
+              PixelIconBox(icon: module.icon, color: module.color, size: 40),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      module.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.title.copyWith(fontSize: 14.5),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      module.shortDescription,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.caption,
+                    ),
+                  ],
                 ),
-                const Spacer(),
-                Text(
-                  module.label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.title.copyWith(fontSize: 12.5, height: 1.25),
-                ),
-              ],
-            ),
-          );
-        }).toList(),
-      ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Iconsax.arrow_right_3_copy, size: 18, color: AppColors.subtle),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
     ];
   }
 }

@@ -35,12 +35,15 @@ class TaskTile extends StatelessWidget {
     final dueSoon = task.isDueSoon(now);
     final due = task.dueDate;
 
+    // Daftar tugas = permukaan datar (padat & mudah dipindai); tugas
+    // terlambat diberi garis tepi bahaya selain label "Telat".
     return PixelCard(
       onTap: onTap,
       semanticLabel: task.title,
-      shadow: 2,
-      shadowColor: overdue ? AppColors.danger : AppColors.ink,
-      padding: const EdgeInsets.fromLTRB(4, 6, 12, 10),
+      surface: ClaySurface.flat,
+      borderColor: overdue ? AppColors.danger : AppColors.ink,
+      borderRadius: BorderRadius.circular(16),
+      padding: const EdgeInsets.fromLTRB(4, 4, 14, 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -62,13 +65,14 @@ class TaskTile extends StatelessWidget {
                       child: DivisionLabel(
                         name: divisionName!,
                         divisionId: task.divisionId,
-                        size: 9,
+                        size: 10.5,
                       ),
                     ),
                   Text(
                     task.title,
                     style: TextStyle(
-                      fontSize: 13.5,
+                      fontFamily: AppFonts.body,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w600,
                       height: 1.3,
                       decoration: task.isCompleted || task.isCancelled
@@ -79,10 +83,10 @@ class TaskTile extends StatelessWidget {
                           : AppColors.ink,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Wrap(
-                    spacing: 5,
-                    runSpacing: 5,
+                    spacing: 6,
+                    runSpacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       PixelTag(label: task.status.label, color: task.status.color),
@@ -109,9 +113,17 @@ class TaskTile extends StatelessWidget {
                           size: 15,
                           color: AppColors.muted,
                         ),
-                      Text(
-                        task.assigneeName,
-                        style: AppText.caption.copyWith(fontSize: 11),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Iconsax.user_copy,
+                              size: 13, color: AppColors.subtle),
+                          const SizedBox(width: 4),
+                          Text(
+                            task.assigneeName,
+                            style: AppText.caption.copyWith(fontSize: 12),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -145,9 +157,9 @@ class TaskRequestCard extends StatelessWidget {
     final auth = AiemScope.of(context).auth;
     final due = task.dueDate;
     return PixelCard(
-      color: incoming && task.isPendingRequest ? AppColors.warningSoft : AppColors.white,
-      shadow: 3,
-      shadowColor: incoming ? AppColors.warning : AppColors.ink,
+      borderColor: incoming && task.isPendingRequest
+          ? AppColors.warning
+          : AppColors.ink,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -155,23 +167,23 @@ class TaskRequestCard extends StatelessWidget {
             children: [
               Icon(
                 incoming ? Iconsax.import_1_copy : Iconsax.export_3_copy,
-                size: 14,
-                color: AppColors.ink,
+                size: 16,
+                color: AppColors.muted,
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: MonoKicker(
+                child: Text(
                   incoming
                       ? 'Dari ${task.requestedByDivisionName ?? "-"}'
                       : 'Ke ${targetDivisionName ?? "-"}',
-                  size: 9.5,
+                  style: AppText.caption.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
               PixelTag(label: task.status.label, color: task.status.color),
             ],
           ),
           const SizedBox(height: 6),
-          Text(task.title, style: AppText.title.copyWith(fontSize: 13.5)),
+          Text(task.title, style: AppText.title.copyWith(fontSize: 14.5)),
           if (task.description.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text(task.description, style: AppText.caption),
@@ -269,7 +281,7 @@ Future<void> showTaskDetailSheet(BuildContext context, TaskItem initial) {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(width: 92, child: MonoKicker(label, size: 9.5)),
+                  SizedBox(width: 96, child: Text(label, style: AppText.caption)),
                   Expanded(child: Text(value, style: AppText.body)),
                 ],
               ),
@@ -297,7 +309,7 @@ Future<void> showTaskDetailSheet(BuildContext context, TaskItem initial) {
                     : (task.reminderForWholeDivision ? 'Seluruh divisi' : 'PIC saja')),
             row('Diubah', '${task.updatedBy} • ${Fmt.relative(task.updatedAt)}'),
             const SizedBox(height: 8),
-            MonoKicker('Ubah status'),
+            Text('Ubah status', style: AppText.title.copyWith(fontSize: 14)),
             const SizedBox(height: 8),
             if (canEdit)
               Wrap(
@@ -308,19 +320,35 @@ Future<void> showTaskDetailSheet(BuildContext context, TaskItem initial) {
                   return PixelCard(
                     onTap: () => c.auth.updateTaskStatus(task.id, status),
                     semanticLabel: status.label,
-                    color: selected ? status.color : AppColors.white,
-                    shadow: selected ? 0 : 2,
+                    surface: ClaySurface.flat,
+                    color: selected
+                        ? AppColors.softOf(status.color)
+                        : AppColors.white,
+                    borderColor: selected ? status.color : AppColors.ink,
+                    borderRadius: BorderRadius.circular(12),
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                    child: Text(
-                      status.label,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: selected && status.color != AppColors.warning
-                            ? AppColors.white
-                            : AppColors.ink,
-                      ),
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (selected) ...[
+                          Icon(Iconsax.tick_circle_copy,
+                              size: 15, color: AppColors.textOf(status.color)),
+                          const SizedBox(width: 5),
+                        ],
+                        Text(
+                          status.label,
+                          style: TextStyle(
+                            fontFamily: AppFonts.body,
+                            fontSize: 13,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                            color: selected
+                                ? AppColors.textOf(status.color)
+                                : AppColors.ink,
+                          ),
+                        ),
+                      ],
                     ),
                   );
                 }).toList(),
@@ -486,7 +514,6 @@ class _AddTaskFormState extends State<_AddTaskForm> {
             label: 'Simpan Tugas',
             icon: Iconsax.tick_circle_copy,
             expand: true,
-            variant: PixelButtonVariant.success,
             onPressed: () {
               if (!(_formKey.currentState?.validate() ?? false)) return;
               auth.addTask(

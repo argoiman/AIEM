@@ -32,22 +32,22 @@ extension CapabilityModuleStyle on CapabilityModule {
     }
   }
 
+  /// Modul dibedakan lewat ikon; warnanya tetap keluarga merek agar
+  /// warna semantik (bahaya/peringatan/sukses) hanya berarti status.
   Color get color {
     switch (this) {
       case CapabilityModule.taskChecklist:
       case CapabilityModule.rundownCoordination:
       case CapabilityModule.communication:
+      case CapabilityModule.publicationDocumentation:
         return AppColors.primary;
       case CapabilityModule.financeRab:
       case CapabilityModule.logisticsInventory:
-        return AppColors.success;
       case CapabilityModule.documentsLetters:
       case CapabilityModule.blueprint2d:
-        return AppColors.warning;
       case CapabilityModule.medicalP3k:
       case CapabilityModule.securityEmergency:
-      case CapabilityModule.publicationDocumentation:
-        return AppColors.danger;
+        return AppColors.secondary;
     }
   }
 }
@@ -56,13 +56,13 @@ extension ProjectRoleStyle on ProjectRole {
   Color get color {
     switch (this) {
       case ProjectRole.ketuaPelaksana:
-        return AppColors.primary;
+        return AppColors.navy;
       case ProjectRole.koorlap:
-        return AppColors.danger;
+        return AppColors.primary;
       case ProjectRole.koordinatorDivisi:
-        return AppColors.success;
+        return AppColors.identity[2];
       case ProjectRole.anggotaDivisi:
-        return AppColors.warning;
+        return AppColors.identity[7];
     }
   }
 

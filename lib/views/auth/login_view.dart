@@ -58,7 +58,7 @@ class _LoginViewState extends State<LoginView> {
                               PixelTag(label: 'Beta', color: AppColors.success),
                             ],
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 28),
                           const _LoginHeroCard(),
                           const SizedBox(height: 24),
                           PixelButton(
@@ -72,11 +72,15 @@ class _LoginViewState extends State<LoginView> {
                           Row(
                             children: [
                               const Expanded(child: DashedDivider()),
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 12),
-                                child: Text('atau masuk dengan email',
-                                    style: AppText.caption),
+                              Flexible(
+                                flex: 3,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10),
+                                  child: Text('atau masuk dengan email',
+                                      textAlign: TextAlign.center,
+                                      style: AppText.caption),
+                                ),
                               ),
                               const Expanded(child: DashedDivider()),
                             ],
@@ -147,7 +151,7 @@ class _LoginViewState extends State<LoginView> {
             const SizedBox(height: 16),
             PixelButton(
               label: 'Masuk dengan Email',
-              variant: PixelButtonVariant.dark,
+              variant: PixelButtonVariant.secondary,
               expand: true,
               onPressed: () => _submitEmailLogin(auth),
             ),
@@ -158,104 +162,90 @@ class _LoginViewState extends State<LoginView> {
   }
 }
 
-/// Kartu sambutan biru bergaya dasbor di halaman masuk.
+/// Perkenalan produk di halaman masuk: tagline + tiga prinsip AIEM
+/// (kontrol, kolaborasi, visibilitas). Tanpa gradien/ornamen dekoratif.
 class _LoginHeroCard extends StatelessWidget {
   const _LoginHeroCard();
 
   @override
   Widget build(BuildContext context) {
-    const radius = BorderRadius.all(Radius.circular(24));
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.primary, Color(0xFF1D4ED8)],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Satu ruang kerja untuk setiap tim acara',
+          style: AppText.heading(size: 26, color: AppColors.navy, height: 1.2),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.28),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
+        const SizedBox(height: 10),
+        Text(
+          'Kelola divisi, tugas, progres, rundown, dan komunikasi panitia '
+          'dalam satu aplikasi — dari rapat perdana sampai laporan akhir.',
+          style: AppText.body.copyWith(color: AppColors.muted, height: 1.5),
+        ),
+        const SizedBox(height: 20),
+        PixelCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            children: const [
+              _Principle(
+                icon: Iconsax.task_square_copy,
+                color: AppColors.primary,
+                title: 'Kontrol',
+                text: 'Setiap operasi acara tertata dan mudah dipahami.',
+              ),
+              Divider(height: 1, indent: 62),
+              _Principle(
+                icon: Iconsax.people_copy,
+                color: AppColors.success,
+                title: 'Kolaborasi',
+                text: 'Setiap divisi berkoordinasi dalam satu konteks proyek.',
+              ),
+              Divider(height: 1, indent: 62),
+              _Principle(
+                icon: Iconsax.chart_2_copy,
+                color: AppColors.warning,
+                title: 'Visibilitas',
+                text: 'Progres, tanggung jawab, dan kondisi terlihat jelas.',
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Principle extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String text;
+
+  const _Principle({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.text,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      child: Row(
+        children: [
+          PixelIconBox(icon: icon, color: color, size: 36),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppText.title.copyWith(fontSize: 14.5)),
+                Text(text, style: AppText.caption),
+              ],
+            ),
           ),
         ],
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Stack(
-          children: [
-            Positioned(
-              right: -40,
-              top: -40,
-              child: Container(
-                width: 150,
-                height: 150,
-                decoration: const BoxDecoration(
-                  color: Color(0x14FFFFFF),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            Positioned(
-              right: 24,
-              bottom: -30,
-              child: Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0x1FFFFFFF), width: 14),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AppColors.accent,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: const Text(
-                      'Untuk tim acara',
-                      style: TextStyle(
-                        fontFamily: AppFonts.body,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.white,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Satu ruang kerja untuk seluruh panitia',
-                    style: AppText.heading(
-                      size: 24,
-                      height: 1.2,
-                      color: AppColors.white,
-                      weight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Kelola event, divisi, tugas, progres, dan rundown panitia '
-                    'dalam satu aplikasi — dari rapat perdana sampai laporan akhir.',
-                    style: AppText.body.copyWith(
-                      color: const Color(0xD9FFFFFF),
-                      fontSize: 13.5,
-                      height: 1.45,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

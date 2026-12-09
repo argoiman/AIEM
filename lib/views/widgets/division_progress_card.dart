@@ -5,11 +5,16 @@ import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/division_label.dart';
 
+/// Ringkasan progres satu divisi: identitas warna divisi, persentase
+/// berlabel tingkat (rendah/lumayan/bagus), bar, dan rincian penyusun.
+///
+/// [asRow] = true menggambar baris tanpa kartu (untuk daftar berkelompok).
 class DivisionProgressCard extends StatelessWidget {
   final DivisionModel division;
   final DivisionProgressSummary summary;
   final int index;
   final bool highlight;
+  final bool asRow;
   final VoidCallback? onTap;
 
   const DivisionProgressCard({
@@ -18,6 +23,7 @@ class DivisionProgressCard extends StatelessWidget {
     required this.summary,
     this.index = 0,
     this.highlight = false,
+    this.asRow = false,
     this.onTap,
   });
 
@@ -25,66 +31,82 @@ class DivisionProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final level = ProgressLevel.of(summary.percentage);
     final textColor = summary.hasItems ? level.textColor : AppColors.muted;
+    final identity = AppColors.identityAt(index);
+
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            DivisionSwatch(color: identity, size: 10),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                division.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.title.copyWith(fontSize: 14.5),
+              ),
+            ),
+            if (highlight) ...[
+              const PixelTag(label: 'Divisi Anda', color: AppColors.primary),
+              const SizedBox(width: 8),
+            ],
+            Text(
+              summary.hasItems ? summary.formattedPercentage : '—',
+              style: AppText.pixel(size: 15, color: textColor),
+            ),
+            if (onTap != null) ...[
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_right_rounded,
+                  size: 20, color: AppColors.subtle),
+            ],
+          ],
+        ),
+        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.only(left: 20),
+          child: PixelProgressBar(
+            value: summary.hasItems ? summary.percentage / 100 : 0,
+            color: AppColors.navy,
+            height: 6,
+            trackColor: AppColors.surfaceMuted,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.only(left: 20),
+          child: Text(
+            summary.hasItems
+                ? '${summary.hasItems ? level.label : ''} • Tugas ${summary.tasksCompleted}/${summary.tasksTotal} • Deliverable ${summary.deliverablesCompleted}/${summary.deliverablesTotal}'
+                    '${division.coordinatorName != null ? ' • ${division.coordinatorName}' : ''}'
+                : 'Belum ada tugas atau deliverable',
+            style: AppText.caption.copyWith(fontSize: 12),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+
+    if (asRow) {
+      final row = Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: content,
+      );
+      if (onTap == null) return row;
+      return Semantics(
+        button: true,
+        label: division.name,
+        child: InkWell(onTap: onTap, child: row),
+      );
+    }
+
     return PixelCard(
       onTap: onTap,
       semanticLabel: division.name,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              // Ikon bulat berwarna khas divisi agar mudah dibedakan.
-              Container(
-                width: 34,
-                height: 34,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppColors.softOf(AppColors.identityAt(index)),
-                  shape: BoxShape.circle,
-                ),
-                child: DivisionSwatch(
-                    color: AppColors.identityAt(index), size: 12),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  division.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.title.copyWith(fontSize: 14),
-                ),
-              ),
-              if (highlight) ...[
-                const PixelTag(label: 'Divisi Anda', color: AppColors.primary),
-                const SizedBox(width: 6),
-              ],
-              Text(
-                summary.hasItems ? summary.formattedPercentage : '—',
-                style: AppText.heading(size: 15, color: textColor, weight: FontWeight.w700),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          PixelProgressBar(
-            value: summary.hasItems ? summary.percentage / 100 : 0,
-            // Bar progres divisi memakai warna teks utama (#1E293B).
-            color: AppColors.ink,
-            height: 8,
-            trackColor: AppColors.line,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            summary.hasItems
-                ? 'Tugas ${summary.tasksCompleted}/${summary.tasksTotal} • Deliverable ${summary.deliverablesCompleted}/${summary.deliverablesTotal}'
-                    '${division.coordinatorName != null ? ' • ${division.coordinatorName}' : ''}'
-                : 'Belum ada tugas atau deliverable',
-            style: AppText.caption.copyWith(fontSize: 11.5),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: content,
     );
   }
 }

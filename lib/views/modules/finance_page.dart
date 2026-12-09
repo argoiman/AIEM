@@ -101,111 +101,112 @@ class _FinancePageState extends State<FinancePage> {
         : s.perDivision.map((d) => d.total).reduce((a, b) => a > b ? a : b);
     return [
       PixelCard(
-        color: AppColors.ink,
-        shadowColor: s.isOverCeiling ? AppColors.danger : AppColors.success,
+        color: AppColors.navy,
+        surface: ClaySurface.raised,
+        borderRadius: BorderRadius.circular(AppTheme.radiusHero),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            MonoKicker('Total RAB vs pagu', color: AppColors.line),
+            MonoKicker('Total RAB vs pagu', color: const Color(0xB3FFFFFF)),
             const SizedBox(height: 6),
             Text(Fmt.rupiah(s.totalRab),
-                style: AppText.pixel(size: 22, color: AppColors.white)),
+                style: AppText.pixel(size: 26, color: AppColors.white)),
             const SizedBox(height: 4),
             Text(
               'Pagu ${Fmt.rupiah(s.budgetCeiling)} • '
               '${s.isOverCeiling ? "melebihi" : "sisa"} ${Fmt.rupiah(s.ceilingVariance.abs())}',
-              style: TextStyle(
-                color: s.isOverCeiling ? AppColors.danger : AppColors.line,
-                fontSize: 12,
+              style: AppText.caption.copyWith(
+                color: s.isOverCeiling
+                    ? const Color(0xFFF08A80)
+                    : const Color(0xD9FFFFFF),
+                fontWeight: s.isOverCeiling ? FontWeight.w700 : FontWeight.w400,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             PixelProgressBar(
               value: s.budgetCeiling == 0 ? 0 : s.totalRab / s.budgetCeiling,
-              color: s.isOverCeiling ? AppColors.danger : AppColors.success,
-              segments: 24,
+              color: s.isOverCeiling ? const Color(0xFFF08A80) : AppColors.sage,
+              trackColor: const Color(0x24FFFFFF),
+              height: 8,
             ),
           ],
         ),
       ),
       const SizedBox(height: 12),
-      Row(
-        children: [
-          Expanded(
-            child: PixelStat(
-              value: Fmt.rupiahShort(s.approvedRab),
-              label: 'RAB disahkan',
+      // Ringkasan angka: daftar datar dengan nominal lengkap rata kanan.
+      PixelCard(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          children: [
+            _MoneyRow(
               icon: Iconsax.tick_square_copy,
-              color: AppColors.success,
+              label: 'RAB disahkan',
+              value: Fmt.rupiah(s.approvedRab),
             ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: PixelStat(
-              value: Fmt.rupiahShort(s.balance),
-              label: 'Saldo kas',
+            const Divider(height: 1, indent: 48),
+            _MoneyRow(
               icon: Iconsax.wallet_2_copy,
-              color: s.balance < 0 ? AppColors.danger : AppColors.primary,
+              label: 'Saldo kas',
+              value: Fmt.rupiah(s.balance),
+              tone: s.balance < 0 ? AppColors.danger : null,
             ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 8),
-      Row(
-        children: [
-          Expanded(
-            child: PixelStat(
-              value: Fmt.rupiahShort(s.totalExpense),
-              label: 'Realisasi',
+            const Divider(height: 1, indent: 48),
+            _MoneyRow(
               icon: Iconsax.trend_down_copy,
-              color: AppColors.danger,
+              label: 'Realisasi pengeluaran',
+              value: Fmt.rupiah(s.totalExpense),
             ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: PixelStat(
-              value: '${s.realizationPercent.toStringAsFixed(0)}%',
-              label: 'Serapan RAB',
+            const Divider(height: 1, indent: 48),
+            _MoneyRow(
               icon: Iconsax.chart_21_copy,
-              color: AppColors.ink,
+              label: 'Serapan RAB',
+              value: '${s.realizationPercent.toStringAsFixed(0)}%',
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-      const SizedBox(height: 18),
+      const SizedBox(height: AppSpace.xl),
       const PixelSectionHeader(
-        kicker: 'Per divisi',
+        kicker: 'Total pos anggaran per divisi',
         title: 'Alokasi RAB',
         icon: Iconsax.chart_2_copy,
-        color: AppColors.success,
       ),
-      ...s.perDivision.map(
-        (d) => Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+      PixelCard(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+        child: Column(
+          children: s.perDivision.map(
+            (d) => Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  DivisionSwatch(color: divisionColorOf(context, name: d.divisionName)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(d.divisionName,
-                        style: AppText.title.copyWith(fontSize: 13)),
+                  Row(
+                    children: [
+                      DivisionSwatch(
+                          color: divisionColorOf(context, name: d.divisionName)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(d.divisionName,
+                            style: AppText.title.copyWith(fontSize: 14)),
+                      ),
+                      Text(Fmt.rupiah(d.total),
+                          style: AppText.pixel(size: 14, color: AppColors.ink)),
+                    ],
                   ),
-                  Text(Fmt.rupiah(d.total), style: AppText.mono(size: 10.5, color: AppColors.ink)),
+                  const SizedBox(height: 6),
+                  PixelProgressBar(
+                    value: maxDivision == 0 ? 0 : d.total / maxDivision,
+                    color: AppColors.primary,
+                    trackColor: AppColors.surfaceMuted,
+                    height: 6,
+                  ),
+                  const SizedBox(height: 4),
+                  Text('${d.itemCount} pos anggaran',
+                      style: AppText.caption.copyWith(fontSize: 12)),
                 ],
               ),
-              const SizedBox(height: 5),
-              PixelProgressBar(
-                value: maxDivision == 0 ? 0 : d.total / maxDivision,
-                color: divisionColorOf(context, name: d.divisionName),
-                height: 9,
-              ),
-              const SizedBox(height: 2),
-              Text('${d.itemCount} pos anggaran', style: AppText.caption.copyWith(fontSize: 11)),
-            ],
-          ),
+            ),
+          ).toList(),
         ),
       ),
     ];
@@ -386,7 +387,6 @@ class _FinancePageState extends State<FinancePage> {
             label: 'Salin ke Clipboard',
             icon: Iconsax.copy_copy,
             expand: true,
-            variant: PixelButtonVariant.success,
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: csv));
               if (sheetContext.mounted) {
@@ -460,26 +460,26 @@ class _FinancePageState extends State<FinancePage> {
     final tx = c.finance.transactions(projectId);
     final s = c.finance.summary(projectId);
     return [
-      Row(
-        children: [
-          Expanded(
-            child: PixelStat(
-              value: Fmt.rupiahShort(s.totalIncome),
-              label: 'Pemasukan',
+      PixelCard(
+        surface: ClaySurface.flat,
+        padding: EdgeInsets.zero,
+        child: Column(
+          children: [
+            _MoneyRow(
               icon: Iconsax.import_1_copy,
-              color: AppColors.success,
+              label: 'Pemasukan',
+              value: Fmt.rupiah(s.totalIncome),
+              tone: AppColors.success,
             ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: PixelStat(
-              value: Fmt.rupiahShort(s.totalExpense),
-              label: 'Pengeluaran',
+            const Divider(height: 1, indent: 48),
+            _MoneyRow(
               icon: Iconsax.export_3_copy,
-              color: AppColors.danger,
+              label: 'Pengeluaran',
+              value: Fmt.rupiah(s.totalExpense),
+              tone: AppColors.danger,
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       const SizedBox(height: 12),
       if (c.finance.canManageRab)
@@ -497,46 +497,58 @@ class _FinancePageState extends State<FinancePage> {
           ),
         ),
       const SizedBox(height: 14),
-      ...tx.map(
-        (t) => Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: PixelCard(
-            shadow: 2,
-            padding: const EdgeInsets.all(12),
-            child: Row(
+      if (tx.isNotEmpty)
+        PixelCard(
+          surface: ClaySurface.flat,
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (var i = 0; i < tx.length; i++) ...[
+                if (i > 0) const Divider(height: 1, indent: 46),
+                _ledgerRow(tx[i]),
+              ],
+            ],
+          ),
+        ),
+    ];
+  }
+
+  Widget _ledgerRow(CashTransaction t) {
+    final income = t.isIncome;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
+      child: Row(
+        children: [
+          Icon(
+            income ? Iconsax.import_1_copy : Iconsax.export_3_copy,
+            size: 20,
+            color: income ? AppColors.success : AppColors.danger,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  t.isIncome ? Iconsax.import_1_copy : Iconsax.export_3_copy,
-                  size: 18,
-                  color: t.isIncome ? AppColors.success : AppColors.danger,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(t.title, style: AppText.title.copyWith(fontSize: 13)),
-                      Text(
-                        '${Fmt.dateShort(t.date)}${t.reference.isEmpty ? "" : " • ${t.reference}"}',
-                        style: AppText.caption.copyWith(fontSize: 11),
-                      ),
-                    ],
-                  ),
-                ),
+                Text(t.title, style: AppText.title.copyWith(fontSize: 14)),
+                const SizedBox(height: 2),
                 Text(
-                  '${t.isIncome ? "+" : "−"}${Fmt.rupiah(t.amount)}',
-                  style: AppText.mono(
-                    size: 11,
-                    weight: FontWeight.w700,
-                    color: t.isIncome ? AppColors.success : AppColors.danger,
-                  ),
+                  '${Fmt.dateShort(t.date)}${t.reference.isEmpty ? "" : " \u2022 ${t.reference}"}',
+                  style: AppText.caption,
                 ),
               ],
             ),
           ),
-        ),
+          const SizedBox(width: 10),
+          Text(
+            '${income ? "+" : "\u2212"}${Fmt.rupiah(t.amount)}',
+            style: AppText.pixel(
+              size: 14,
+              color: income ? AppColors.successDeep : AppColors.dangerDeep,
+            ),
+          ),
+        ],
       ),
-    ];
+    );
   }
 }
 
@@ -736,7 +748,6 @@ class _ImportFormState extends State<_ImportForm> {
             label: 'Simpan ${preview.rows.length} Pos',
             icon: Iconsax.tick_circle_copy,
             expand: true,
-            variant: PixelButtonVariant.success,
             onPressed: preview.rows.isEmpty
                 ? null
                 : () {
@@ -808,7 +819,6 @@ class _TransactionFormState extends State<_TransactionForm> {
           label: 'Simpan',
           icon: Iconsax.tick_circle_copy,
           expand: true,
-          variant: PixelButtonVariant.success,
           onPressed: () {
             final amount = Fmt.digitsToInt(_amount.text);
             if (_title.text.trim().isEmpty || amount <= 0) {
@@ -825,6 +835,42 @@ class _TransactionFormState extends State<_TransactionForm> {
           },
         ),
       ],
+    );
+  }
+}
+
+/// Baris nominal keuangan: ikon, label, nilai lengkap rata kanan.
+class _MoneyRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color? tone;
+
+  const _MoneyRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.tone,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: tone ?? AppColors.muted),
+          const SizedBox(width: 12),
+          Expanded(child: Text(label, style: AppText.body)),
+          Text(
+            value,
+            style: AppText.pixel(
+              size: 15,
+              color: tone == null ? AppColors.navy : AppColors.textOf(tone!),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

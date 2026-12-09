@@ -171,7 +171,6 @@ class _InviteConfirmDialogState extends State<InviteConfirmDialog> {
         PixelButton(
           label: 'Terima Join',
           compact: true,
-          variant: PixelButtonVariant.success,
           onPressed: _handleAcceptJoin,
         ),
       ],
@@ -302,7 +301,6 @@ class _CreateInviteSheetState extends State<CreateInviteSheet> {
           label: 'Buat Tautan',
           icon: Iconsax.link_21_copy,
           expand: true,
-          variant: PixelButtonVariant.success,
           onPressed: () {
             final invite = auth.createInviteToken(
               projectId: project.id,

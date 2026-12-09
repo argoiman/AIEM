@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:aiem/config/app_theme.dart';
+import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/config/formatters.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/comms_docs_model.dart';
@@ -27,17 +28,93 @@ class ChatHubView extends StatelessWidget {
 
   static Color colorFor(ChatRoomType room) {
     switch (room) {
+      // Ruang biasa memakai biru merek; merah hanya untuk siaran darurat.
       case ChatRoomType.allCommittee:
-        return AppColors.primary;
       case ChatRoomType.bphCoordinators:
-        return AppColors.ink;
       case ChatRoomType.divisionInternal:
-        return AppColors.success;
       case ChatRoomType.coordinatorDirect:
-        return AppColors.warning;
+        return AppColors.primary;
       case ChatRoomType.emergency:
         return AppColors.danger;
     }
+  }
+
+  Widget _roomRow(BuildContext context, AiemControllers c, ChatRoomType room,
+      ProjectRole role, String projectId) {
+    final allowed = room.canAccess(role);
+    final last = allowed ? c.comms.lastMessage(projectId, room) : null;
+    final color = colorFor(room);
+    final title = room == ChatRoomType.divisionInternal
+        ? '${room.label} • ${c.auth.effectiveDivision?.name ?? "-"}'
+        : room.label;
+    return Semantics(
+      button: true,
+      label: room.label,
+      child: InkWell(
+        onTap: allowed
+            ? () => pushAiemPage<void>(
+                  context,
+                  (_) => ChatRoomPage(room: room),
+                )
+            : () => showPixelSnack(
+                  context,
+                  'Ruang ini khusus Koordinator Divisi ke atas.',
+                ),
+        child: Container(
+          color: allowed ? null : AppColors.surface,
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Row(
+            children: [
+              PixelIconBox(
+                icon: allowed ? iconFor(room) : Iconsax.lock_copy,
+                color: allowed ? color : AppColors.muted,
+                outlined: !allowed,
+                size: 42,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.title.copyWith(
+                              fontSize: 14.5,
+                              color: allowed ? AppColors.ink : AppColors.muted,
+                            ),
+                          ),
+                        ),
+                        if (last != null) ...[
+                          const SizedBox(width: 8),
+                          Text(Fmt.time(last.sentAt),
+                              style: AppText.caption.copyWith(fontSize: 11.5)),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      last != null
+                          ? '${last.senderName.split(' ').first}: ${last.text}'
+                          : (allowed
+                              ? room.description
+                              : 'Terkunci untuk peran Anda'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.caption,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -49,7 +126,7 @@ class ChatHubView extends StatelessWidget {
         final emergency = c.comms.activeEmergency(project.id);
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          padding: AppSpace.page,
           children: [
             const PixelSectionHeader(
               kicker: 'Komunikasi terpadu',
@@ -59,7 +136,7 @@ class ChatHubView extends StatelessWidget {
             ),
             Text(
               'Diskusi resmi tetap terhubung dengan proyek. Ruang yang terkunci '
-              'mengikuti peran Anda dan divalidasi ulang oleh RLS backend.',
+              'mengikuti peran Anda dan diperiksa ulang oleh server.',
               style: AppText.caption,
             ),
             const SizedBox(height: 14),
@@ -72,72 +149,21 @@ class ChatHubView extends StatelessWidget {
               ),
               const SizedBox(height: 12),
             ],
-            ...ChatRoomType.values.map((room) {
-              final allowed = room.canAccess(role);
-              final last = allowed ? c.comms.lastMessage(project.id, room) : null;
-              final color = colorFor(room);
-              final title = room == ChatRoomType.divisionInternal
-                  ? '${room.label} • ${c.auth.effectiveDivision?.name ?? "-"}'
-                  : room.label;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: PixelCard(
-                  onTap: allowed
-                      ? () => pushAiemPage<void>(
-                            context,
-                            (_) => ChatRoomPage(room: room),
-                          )
-                      : () => showPixelSnack(
-                            context,
-                            'Ruang ini khusus Koordinator Divisi ke atas.',
-                          ),
-                  semanticLabel: room.label,
-                  color: allowed ? AppColors.white : AppColors.paperDeep,
-                  shadowColor: allowed ? color : AppColors.line,
-                  child: Row(
-                    children: [
-                      PixelIconBox(
-                        icon: allowed ? iconFor(room) : Iconsax.lock_copy,
-                        color: allowed ? color : AppColors.muted,
-                        outlined: !allowed,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.title.copyWith(
-                                fontSize: 14,
-                                color: allowed ? AppColors.ink : AppColors.muted,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              last != null
-                                  ? '${last.senderName.split(' ').first}: ${last.text}'
-                                  : (allowed ? room.description : 'Terkunci untuk peran Anda'),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.caption.copyWith(fontSize: 11.5),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (last != null) ...[
-                        const SizedBox(width: 8),
-                        Text(Fmt.time(last.sentAt),
-                            style: AppText.mono(size: 9.5, letterSpacing: 0.3)),
-                      ],
+            PixelCard(
+              padding: EdgeInsets.zero,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                child: Column(
+                  children: [
+                    for (final room in ChatRoomType.values) ...[
+                      if (room != ChatRoomType.values.first)
+                        const Divider(height: 1, indent: 68),
+                      _roomRow(context, c, room, role, project.id),
                     ],
-                  ),
+                  ],
                 ),
-              );
-            }),
-            const SizedBox(height: 6),
+              ),
+            ),
             PixelCard(
               color: AppColors.warningSoft,
               borderColor: AppColors.warningDeep,

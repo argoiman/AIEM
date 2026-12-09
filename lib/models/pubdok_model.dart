@@ -27,7 +27,7 @@ extension DesignRequestStatusExtension on DesignRequestStatus {
   String get label {
     switch (this) {
       case DesignRequestStatus.queued:
-        return 'Antre';
+        return 'Antrean';
       case DesignRequestStatus.inProgress:
         return 'Dikerjakan';
       case DesignRequestStatus.waitingRevision:
