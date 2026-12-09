@@ -12,7 +12,7 @@ import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/task_widgets.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
-import 'package:pixelarticons/pixel.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 enum _WorkspaceSection { tasks, requests, modules }
 
@@ -75,7 +75,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
             padding: const EdgeInsets.all(16),
             children: const [
               EmptyStateBox(
-                icon: Pixel.tournament,
+                icon: Iconsax.hierarchy_square_2_copy,
                 title: 'Belum ada divisi',
                 message: 'Ketua Pelaksana perlu membuat divisi terlebih dahulu.',
               ),
@@ -238,7 +238,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
               child: Row(
                 children: [
                   Icon(
-                    _hideDone ? Pixel.checkboxon : Pixel.checkbox,
+                    _hideDone ? Iconsax.tick_square_copy : Iconsax.stop_copy,
                     size: 18,
                     color: AppColors.ink,
                   ),
@@ -257,7 +257,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
           if (canManage)
             PixelButton(
               label: 'Tugas',
-              icon: Pixel.plus,
+              icon: Iconsax.add_copy,
               compact: true,
               variant: PixelButtonVariant.success,
               onPressed: () => showAddTaskSheet(context, division),
@@ -267,7 +267,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
       const SizedBox(height: 12),
       if (tasks.isEmpty)
         EmptyStateBox(
-          icon: Pixel.checkboxon,
+          icon: Iconsax.tick_square_copy,
           title: 'Checklist kosong',
           message: canManage
               ? 'Tambahkan tugas manual atau impor dari catatan rapat.'
@@ -307,7 +307,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
       if (isOwn)
         PixelButton(
           label: 'Minta Tugas ke Divisi Lain',
-          icon: Pixel.sorthorizontal,
+          icon: Iconsax.arrow_swap_horizontal_copy,
           expand: true,
           variant: PixelButtonVariant.secondary,
           onPressed: () => UniversalActionModal.show(
@@ -320,7 +320,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
       PixelSectionHeader(
         kicker: 'Menunggu keputusan',
         title: 'Masuk (${incoming.length})',
-        icon: Pixel.cornerdownleft,
+        icon: Iconsax.import_1_copy,
         color: AppColors.warningDeep,
       ),
       if (incoming.isEmpty)
@@ -336,7 +336,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
       PixelSectionHeader(
         kicker: 'Dari divisi ini',
         title: 'Keluar (${outgoing.length})',
-        icon: Pixel.cornerrightup,
+        icon: Iconsax.export_3_copy,
         color: AppColors.primary,
       ),
       if (outgoing.isEmpty)
@@ -360,7 +360,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
     if (division.modules.isEmpty) {
       return const [
         EmptyStateBox(
-          icon: Pixel.blocks,
+          icon: Iconsax.element_plus_copy,
           title: 'Belum ada modul aktif',
           message: 'Ketua dapat mengaktifkan modul saat membuat atau mengatur proyek.',
         ),

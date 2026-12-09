@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:pixelarticons/pixel.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 /// Palet warna AIEM: biru royal sebagai warna dominan, oranye hangat untuk
 /// ajakan bertindak (CTA), latar putih keabu-abuan, dan teks slate gelap —
@@ -47,6 +47,9 @@ class AppColors {
   static const Color successSoft = Color(0xFFDCFCE7);
 
   static const Color gridLine = Color(0x0E1E293B);
+
+  /// Abu-abu sangat muda untuk latar kontrol (segmented, tombol ikon).
+  static const Color surfaceMuted = Color(0xFFF1F5F9);
 
   /// Urutan aksen dekoratif untuk item berulang (strip, langkah, kartu).
   static const List<Color> accents = [primary, accent, warning, success];
@@ -163,37 +166,40 @@ class AppFonts {
   AppFonts._();
 
   static const String body = 'Poppins';
+
+  /// Font piksel kini hanya dipakai untuk aksen merek tertentu.
   static const String pixel = 'Silkscreen';
   static const String mono = 'SpaceMono';
   static const List<String> monoFallback = ['monospace'];
 }
 
-/// Gaya teks khas: judul piksel dan label mono.
+/// Gaya teks AIEM: seluruhnya Poppins dengan hierarki yang bersih
+/// (gaya dasbor modern — angka tebal, label kecil abu-abu).
 class AppText {
   AppText._();
 
+  /// Angka/nilai menonjol (dulu font piksel): Poppins tebal.
   static TextStyle pixel({
     double size = 18,
     Color color = AppColors.ink,
-    double letterSpacing = 1.2,
+    double letterSpacing = 0,
     double height = 1.15,
   }) {
     return TextStyle(
-      fontFamily: AppFonts.pixel,
-      fontFamilyFallback: AppFonts.monoFallback,
+      fontFamily: AppFonts.body,
       fontSize: size,
       fontWeight: FontWeight.w700,
-      letterSpacing: letterSpacing,
+      letterSpacing: 0,
       height: height,
       color: color,
     );
   }
 
-  /// Judul & sub-judul: Poppins tebal, lebih besar agar mudah dibaca.
+  /// Judul & sub-judul.
   static TextStyle heading({
     double size = 20,
     Color color = AppColors.ink,
-    FontWeight weight = FontWeight.w700,
+    FontWeight weight = FontWeight.w600,
     double height = 1.25,
   }) {
     return TextStyle(
@@ -206,18 +212,19 @@ class AppText {
     );
   }
 
+  /// Label kecil/meta (dulu font mono): Poppins kecil abu-abu.
   static TextStyle mono({
     double size = 11,
     Color color = AppColors.muted,
     FontWeight weight = FontWeight.w400,
-    double letterSpacing = 1.4,
+    double letterSpacing = 0,
   }) {
     return TextStyle(
-      fontFamily: AppFonts.mono,
-      fontFamilyFallback: AppFonts.monoFallback,
-      fontSize: size,
+      fontFamily: AppFonts.body,
+      fontSize: size + 0.5,
       fontWeight: weight,
-      letterSpacing: letterSpacing,
+      letterSpacing: 0,
+      height: 1.35,
       color: color,
     );
   }
@@ -225,14 +232,14 @@ class AppText {
   static const TextStyle title = TextStyle(
     fontFamily: AppFonts.body,
     fontSize: 15,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     color: AppColors.ink,
     height: 1.3,
   );
 
   static const TextStyle body = TextStyle(
     fontFamily: AppFonts.body,
-    fontSize: 13,
+    fontSize: 13.5,
     color: AppColors.ink,
     height: 1.45,
   );
@@ -248,11 +255,26 @@ class AppText {
 class AppTheme {
   AppTheme._();
 
+  /// Radius standar komponen.
+  static const double radiusCard = 20;
+  static const double radiusControl = 14;
+  static const double radiusChip = 8;
+
+  // Dipertahankan untuk kompatibilitas; kini garis tipis lembut.
   static const double shadowOffset = 4;
-  static const double borderWidth = 1.5;
+  static const double borderWidth = 1;
 
   static const BorderSide inkBorder =
-      BorderSide(color: AppColors.ink, width: borderWidth);
+      BorderSide(color: AppColors.line, width: borderWidth);
+
+  /// Bayangan lembut khas kartu.
+  static List<BoxShadow> softShadow([Color color = AppColors.ink]) => [
+        BoxShadow(
+          color: color.withValues(alpha: color == AppColors.ink ? 0.06 : 0.22),
+          blurRadius: 24,
+          offset: const Offset(0, 8),
+        ),
+      ];
 
   static ThemeData get lightTheme {
     final colorScheme = ColorScheme.fromSeed(
@@ -261,22 +283,19 @@ class AppTheme {
     ).copyWith(
       primary: AppColors.primary,
       onPrimary: AppColors.white,
-      secondary: AppColors.success,
+      secondary: AppColors.accent,
       error: AppColors.danger,
-      surface: AppColors.paper,
+      surface: AppColors.white,
       onSurface: AppColors.ink,
-      outline: AppColors.ink,
+      outline: AppColors.line,
     );
 
-    const zeroShape = RoundedRectangleBorder(borderRadius: BorderRadius.zero);
-    const inkShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.zero,
-      side: BorderSide(color: AppColors.ink, width: 2),
-    );
+    RoundedRectangleBorder rounded(double r) =>
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(r));
 
     OutlineInputBorder inputBorder(Color color, double width) {
       return OutlineInputBorder(
-        borderRadius: BorderRadius.zero,
+        borderRadius: BorderRadius.circular(radiusControl),
         borderSide: BorderSide(color: color, width: width),
       );
     }
@@ -286,28 +305,27 @@ class AppTheme {
       colorScheme: colorScheme,
       fontFamily: AppFonts.body,
       scaffoldBackgroundColor: AppColors.paper,
-      splashFactory: NoSplash.splashFactory,
-      highlightColor: Colors.transparent,
+      splashFactory: InkSparkle.splashFactory,
       textTheme: const TextTheme(
         bodyMedium: AppText.body,
         bodySmall: AppText.caption,
         titleMedium: AppText.title,
       ).apply(bodyColor: AppColors.ink, displayColor: AppColors.ink),
-      // Ikon bawaan (tombol kembali/tutup/menu) ikut bergaya piksel.
+      // Ikon bawaan (kembali/tutup/menu) memakai set ikon Iconsax.
       actionIconTheme: ActionIconThemeData(
-        backButtonIconBuilder: (_) => const Icon(Pixel.chevronleft, size: 30),
-        closeButtonIconBuilder: (_) => const Icon(Pixel.close),
-        drawerButtonIconBuilder: (_) => const Icon(Pixel.menu),
-        endDrawerButtonIconBuilder: (_) => const Icon(Pixel.menu),
+        backButtonIconBuilder: (_) => const Icon(Iconsax.arrow_left_2_copy, size: 22),
+        closeButtonIconBuilder: (_) => const Icon(Iconsax.close_circle_copy),
+        drawerButtonIconBuilder: (_) => const Icon(Iconsax.menu_1_copy),
+        endDrawerButtonIconBuilder: (_) => const Icon(Iconsax.menu_1_copy),
       ),
+      iconTheme: const IconThemeData(color: AppColors.ink, size: 22),
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.paper,
         foregroundColor: AppColors.ink,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: AppText.heading(size: 19),
-        shape: const Border(bottom: inkBorder),
+        titleTextStyle: AppText.heading(size: 18),
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.line,
@@ -319,79 +337,81 @@ class AppTheme {
         fillColor: AppColors.white,
         isDense: true,
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        labelStyle: AppText.mono(size: 12, color: AppColors.muted),
-        floatingLabelStyle: AppText.mono(size: 12, color: AppColors.primary),
-        hintStyle: AppText.caption,
-        border: inputBorder(AppColors.ink, borderWidth),
-        enabledBorder: inputBorder(AppColors.ink, borderWidth),
-        focusedBorder: inputBorder(AppColors.primary, 2),
-        errorBorder: inputBorder(AppColors.danger, borderWidth),
-        focusedErrorBorder: inputBorder(AppColors.danger, 2),
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        labelStyle: AppText.caption.copyWith(fontSize: 13),
+        floatingLabelStyle:
+            AppText.caption.copyWith(fontSize: 13, color: AppColors.primary),
+        hintStyle: AppText.caption.copyWith(fontSize: 13),
+        prefixIconColor: AppColors.muted,
+        suffixIconColor: AppColors.muted,
+        border: inputBorder(AppColors.line, 1),
+        enabledBorder: inputBorder(AppColors.line, 1),
+        focusedBorder: inputBorder(AppColors.primary, 1.6),
+        errorBorder: inputBorder(AppColors.danger, 1),
+        focusedErrorBorder: inputBorder(AppColors.danger, 1.6),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.paper,
-        shape: inkShape,
+        backgroundColor: AppColors.white,
+        shape: rounded(24),
         elevation: 0,
-        titleTextStyle: AppText.heading(size: 19),
+        titleTextStyle: AppText.heading(size: 18),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.paper,
-        modalBackgroundColor: AppColors.paper,
+        backgroundColor: AppColors.white,
+        modalBackgroundColor: AppColors.white,
         elevation: 0,
-        shape: Border(top: BorderSide(color: AppColors.ink, width: 2)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
       ),
-      snackBarTheme: const SnackBarThemeData(
+      snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.ink,
         behavior: SnackBarBehavior.floating,
-        shape: zeroShape,
-        contentTextStyle: TextStyle(
+        shape: rounded(14),
+        contentTextStyle: const TextStyle(
           fontFamily: AppFonts.body,
           color: AppColors.white,
           fontSize: 13,
         ),
       ),
       checkboxTheme: CheckboxThemeData(
-        shape: zeroShape,
-        side: const BorderSide(color: AppColors.ink, width: 2),
+        shape: rounded(6),
+        side: const BorderSide(color: AppColors.line, width: 1.6),
         fillColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppColors.success
+              ? AppColors.primary
               : AppColors.white,
         ),
         checkColor: const WidgetStatePropertyAll(AppColors.white),
       ),
       switchTheme: SwitchThemeData(
-        trackOutlineColor: const WidgetStatePropertyAll(AppColors.ink),
-        thumbColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? AppColors.white
-              : AppColors.ink,
-        ),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+        thumbColor: const WidgetStatePropertyAll(AppColors.white),
         trackColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppColors.success
-              : AppColors.paperDeep,
+              ? AppColors.primary
+              : AppColors.line,
         ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.primary,
-        linearTrackColor: AppColors.paperDeep,
+        linearTrackColor: AppColors.primarySoft,
       ),
-      popupMenuTheme: const PopupMenuThemeData(
-        color: AppColors.paper,
-        shape: inkShape,
-        elevation: 0,
+      popupMenuTheme: PopupMenuThemeData(
+        color: AppColors.white,
+        shape: rounded(16),
+        elevation: 6,
+        shadowColor: AppColors.ink.withValues(alpha: 0.15),
       ),
-      datePickerTheme: const DatePickerThemeData(
-        backgroundColor: AppColors.paper,
-        shape: inkShape,
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: AppColors.white,
+        shape: rounded(24),
         elevation: 0,
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.ink,
-          shape: zeroShape,
+          foregroundColor: AppColors.primary,
+          shape: rounded(radiusControl),
           textStyle: const TextStyle(
             fontFamily: AppFonts.body,
             fontWeight: FontWeight.w600,
@@ -403,7 +423,7 @@ class AppTheme {
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.white,
           elevation: 0,
-          shape: inkShape,
+          shape: rounded(radiusControl),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         ),
       ),
@@ -411,7 +431,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.ink,
           side: inkBorder,
-          shape: zeroShape,
+          shape: rounded(radiusControl),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),
       ),

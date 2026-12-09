@@ -8,7 +8,7 @@ import 'package:aiem/models/finance_model.dart';
 import 'package:aiem/models/universal_action_model.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
-import 'package:pixelarticons/pixel.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:aiem/views/widgets/division_label.dart';
 
 enum _FinanceTab { summary, rab, reimbursement, cashbook }
@@ -135,7 +135,7 @@ class _FinancePageState extends State<FinancePage> {
             child: PixelStat(
               value: Fmt.rupiahShort(s.approvedRab),
               label: 'RAB disahkan',
-              icon: Pixel.checkboxon,
+              icon: Iconsax.tick_square_copy,
               color: AppColors.success,
             ),
           ),
@@ -144,7 +144,7 @@ class _FinancePageState extends State<FinancePage> {
             child: PixelStat(
               value: Fmt.rupiahShort(s.balance),
               label: 'Saldo kas',
-              icon: Pixel.wallet,
+              icon: Iconsax.wallet_2_copy,
               color: s.balance < 0 ? AppColors.danger : AppColors.primary,
             ),
           ),
@@ -157,7 +157,7 @@ class _FinancePageState extends State<FinancePage> {
             child: PixelStat(
               value: Fmt.rupiahShort(s.totalExpense),
               label: 'Realisasi',
-              icon: Pixel.chartcolumndecreasing,
+              icon: Iconsax.trend_down_copy,
               color: AppColors.danger,
             ),
           ),
@@ -166,7 +166,7 @@ class _FinancePageState extends State<FinancePage> {
             child: PixelStat(
               value: '${s.realizationPercent.toStringAsFixed(0)}%',
               label: 'Serapan RAB',
-              icon: Pixel.analytics,
+              icon: Iconsax.chart_21_copy,
               color: AppColors.ink,
             ),
           ),
@@ -176,7 +176,7 @@ class _FinancePageState extends State<FinancePage> {
       const PixelSectionHeader(
         kicker: 'Per divisi',
         title: 'Alokasi RAB',
-        icon: Pixel.chartbarbig,
+        icon: Iconsax.chart_2_copy,
         color: AppColors.success,
       ),
       ...s.perDivision.map(
@@ -225,7 +225,7 @@ class _FinancePageState extends State<FinancePage> {
         children: [
           PixelButton(
             label: 'Usulkan Pos',
-            icon: Pixel.plus,
+            icon: Iconsax.add_copy,
             compact: true,
             onPressed: () => UniversalActionModal.show(
               context,
@@ -235,7 +235,7 @@ class _FinancePageState extends State<FinancePage> {
           ),
           PixelButton(
             label: 'Ekspor CSV',
-            icon: Pixel.download,
+            icon: Iconsax.document_download_copy,
             compact: true,
             variant: PixelButtonVariant.secondary,
             onPressed: () => _showExport(context, c, projectId),
@@ -243,7 +243,7 @@ class _FinancePageState extends State<FinancePage> {
           if (canManage)
             PixelButton(
               label: 'Impor',
-              icon: Pixel.upload,
+              icon: Iconsax.document_upload_copy,
               compact: true,
               variant: PixelButtonVariant.secondary,
               onPressed: () => _showImport(context),
@@ -287,7 +287,7 @@ class _FinancePageState extends State<FinancePage> {
       const SizedBox(height: 14),
       if (items.isEmpty)
         const EmptyStateBox(
-          icon: Pixel.invoice,
+          icon: Iconsax.receipt_text_copy,
           title: 'RAB kosong',
           message: 'Divisi mengusulkan pos anggaran; Bendahara mengonsolidasi.',
         )
@@ -375,7 +375,7 @@ class _FinancePageState extends State<FinancePage> {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: AppColors.paperDeep,
-              border: Border.all(color: AppColors.ink, width: 1.2),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: SingleChildScrollView(
               child: SelectableText(csv, style: AppText.mono(size: 10, color: AppColors.ink, letterSpacing: 0)),
@@ -384,7 +384,7 @@ class _FinancePageState extends State<FinancePage> {
           const SizedBox(height: 12),
           PixelButton(
             label: 'Salin ke Clipboard',
-            icon: Pixel.copy,
+            icon: Iconsax.copy_copy,
             expand: true,
             variant: PixelButtonVariant.success,
             onPressed: () async {
@@ -418,7 +418,7 @@ class _FinancePageState extends State<FinancePage> {
     return [
       PixelButton(
         label: 'Ajukan Reimbursement',
-        icon: Pixel.receipt,
+        icon: Iconsax.receipt_2_copy,
         expand: true,
         onPressed: () => UniversalActionModal.show(
           context,
@@ -436,7 +436,7 @@ class _FinancePageState extends State<FinancePage> {
         PixelSectionHeader(
           kicker: 'Perlu tindakan Anda',
           title: 'Antrean (${queue.length})',
-          icon: Pixel.hourglass,
+          icon: Iconsax.timer_1_copy,
           color: AppColors.warningDeep,
         ),
         ...queue.map((r) => _ReimbursementCard(request: r, actionable: true)),
@@ -445,7 +445,7 @@ class _FinancePageState extends State<FinancePage> {
       PixelSectionHeader(
         kicker: 'Sesuai hak akses',
         title: 'Riwayat',
-        icon: Pixel.script,
+        icon: Iconsax.clipboard_text_copy,
         color: AppColors.ink,
       ),
       if (others.isEmpty)
@@ -466,7 +466,7 @@ class _FinancePageState extends State<FinancePage> {
             child: PixelStat(
               value: Fmt.rupiahShort(s.totalIncome),
               label: 'Pemasukan',
-              icon: Pixel.cornerdownleft,
+              icon: Iconsax.import_1_copy,
               color: AppColors.success,
             ),
           ),
@@ -475,7 +475,7 @@ class _FinancePageState extends State<FinancePage> {
             child: PixelStat(
               value: Fmt.rupiahShort(s.totalExpense),
               label: 'Pengeluaran',
-              icon: Pixel.cornerrightup,
+              icon: Iconsax.export_3_copy,
               color: AppColors.danger,
             ),
           ),
@@ -485,7 +485,7 @@ class _FinancePageState extends State<FinancePage> {
       if (c.finance.canManageRab)
         PixelButton(
           label: 'Catat Transaksi',
-          icon: Pixel.plus,
+          icon: Iconsax.add_copy,
           expand: true,
           variant: PixelButtonVariant.secondary,
           onPressed: () => showPixelSheet<void>(
@@ -506,7 +506,7 @@ class _FinancePageState extends State<FinancePage> {
             child: Row(
               children: [
                 Icon(
-                  t.isIncome ? Pixel.cornerdownleft : Pixel.cornerrightup,
+                  t.isIncome ? Iconsax.import_1_copy : Iconsax.export_3_copy,
                   size: 18,
                   color: t.isIncome ? AppColors.success : AppColors.danger,
                 ),
@@ -605,9 +605,9 @@ class _ReimbursementCard extends StatelessWidget {
                 PixelTag(
                   label: r.hasReceipt ? 'Nota ada' : 'Tanpa nota',
                   color: r.hasReceipt ? AppColors.success : AppColors.danger,
-                  icon: Pixel.receipt,
+                  icon: Iconsax.receipt_2_copy,
                 ),
-                PixelTag(label: Fmt.dateShort(r.expenseDate), icon: Pixel.calendar),
+                PixelTag(label: Fmt.dateShort(r.expenseDate), icon: Iconsax.calendar_1_copy),
               ],
             ),
             if (r.rejectionReason != null) ...[
@@ -700,13 +700,13 @@ class _ImportFormState extends State<_ImportForm> {
           controller: _raw,
           maxLines: 6,
           style: AppText.mono(size: 11, color: AppColors.ink, letterSpacing: 0),
-          decoration: const InputDecoration(labelText: 'DATA CSV'),
+          decoration: const InputDecoration(labelText: 'Data CSV'),
           onChanged: (_) => setState(() => _preview = null),
         ),
         const SizedBox(height: 10),
         PixelButton(
           label: 'Pratinjau',
-          icon: Pixel.eye,
+          icon: Iconsax.eye_copy,
           variant: PixelButtonVariant.secondary,
           expand: true,
           onPressed: () => setState(() => _preview = c.finance.parseImportCsv(_raw.text)),
@@ -734,7 +734,7 @@ class _ImportFormState extends State<_ImportForm> {
           const SizedBox(height: 12),
           PixelButton(
             label: 'Simpan ${preview.rows.length} Pos',
-            icon: Pixel.check,
+            icon: Iconsax.tick_circle_copy,
             expand: true,
             variant: PixelButtonVariant.success,
             onPressed: preview.rows.isEmpty
@@ -790,23 +790,23 @@ class _TransactionFormState extends State<_TransactionForm> {
         const SizedBox(height: 12),
         TextField(
           controller: _title,
-          decoration: const InputDecoration(labelText: 'KETERANGAN *'),
+          decoration: const InputDecoration(labelText: 'Keterangan *'),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _amount,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'NOMINAL *', prefixText: 'Rp '),
+          decoration: const InputDecoration(labelText: 'Nominal *', prefixText: 'Rp '),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _ref,
-          decoration: const InputDecoration(labelText: 'REFERENSI (OPSIONAL)'),
+          decoration: const InputDecoration(labelText: 'Referensi (opsional)'),
         ),
         const SizedBox(height: 14),
         PixelButton(
           label: 'Simpan',
-          icon: Pixel.check,
+          icon: Iconsax.tick_circle_copy,
           expand: true,
           variant: PixelButtonVariant.success,
           onPressed: () {

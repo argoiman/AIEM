@@ -5,7 +5,7 @@ import 'package:aiem/models/comms_docs_model.dart';
 import 'package:aiem/models/universal_action_model.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
-import 'package:pixelarticons/pixel.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:aiem/views/widgets/division_label.dart';
 
 /// Alur persuratan: divisi meminta → Sekretaris membuat draf →
@@ -46,7 +46,7 @@ class LettersPage extends StatelessWidget {
             children: [
               PixelButton(
                 label: 'Minta Surat',
-                icon: Pixel.mail,
+                icon: Iconsax.sms_copy,
                 expand: true,
                 onPressed: () => UniversalActionModal.show(
                   context,
@@ -71,7 +71,7 @@ class LettersPage extends StatelessWidget {
               const SizedBox(height: 16),
               if (letters.isEmpty)
                 const EmptyStateBox(
-                  icon: Pixel.mailopen,
+                  icon: Iconsax.directbox_send_copy,
                   title: 'Belum ada surat',
                   message: 'Ajukan permintaan surat peminjaman, undangan, atau perizinan.',
                 )
@@ -128,7 +128,10 @@ class LettersPage extends StatelessWidget {
                               Expanded(
                                 child: DivisionLabel(name: l.divisionName, trailing: l.requestedBy),
                               ),
-                              PixelTag(label: l.status.label, color: statusColor(l.status)),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: PixelTag(label: l.status.label, color: statusColor(l.status)),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 6),

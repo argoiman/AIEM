@@ -5,7 +5,7 @@ import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
-import 'package:pixelarticons/pixel.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:aiem/views/widgets/division_label.dart';
 
 /// Dialog konfirmasi undangan (README 9.2). Penerima wajib memeriksa
@@ -63,7 +63,7 @@ class _InviteConfirmDialogState extends State<InviteConfirmDialog> {
     final preview = auth.findInviteByToken(tokenController.text);
 
     return AlertDialog(
-      title: const Text('TERIMA UNDANGAN'),
+      title: const Text('Terima undangan'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -79,7 +79,7 @@ class _InviteConfirmDialogState extends State<InviteConfirmDialog> {
               textCapitalization: TextCapitalization.characters,
               style: AppText.mono(size: 13, color: AppColors.ink),
               decoration: const InputDecoration(
-                labelText: 'TOKEN UNDANGAN',
+                labelText: 'Token undangan',
                 hintText: 'AIEM-KOOR-ACARA-2026',
               ),
               onChanged: (_) => setState(() => _errorMessage = null),
@@ -125,11 +125,11 @@ class _InviteConfirmDialogState extends State<InviteConfirmDialog> {
                         ),
                         PixelTag(
                           label: preview.divisionName,
-                          icon: Pixel.tournament,
+                          icon: Iconsax.hierarchy_square_2_copy,
                         ),
                         PixelTag(
                           label: 'Berlaku s.d. ${Fmt.dateTime(preview.expiresAt)}',
-                          icon: Pixel.clock,
+                          icon: Iconsax.clock_copy,
                           color: AppColors.muted,
                         ),
                       ],
@@ -147,7 +147,7 @@ class _InviteConfirmDialogState extends State<InviteConfirmDialog> {
                 padding: const EdgeInsets.all(10),
                 child: Row(
                   children: [
-                    const Icon(Pixel.squarealert,
+                    const Icon(Iconsax.warning_2_copy,
                         color: AppColors.danger, size: 18),
                     const SizedBox(width: 8),
                     Expanded(
@@ -216,7 +216,7 @@ class _CreateInviteSheetState extends State<CreateInviteSheet> {
     ];
     if (allowedRoles.isEmpty) {
       return const EmptyStateBox(
-        icon: Pixel.lock,
+        icon: Iconsax.lock_copy,
         title: 'Tidak memiliki akses',
         message: 'Hanya Ketua dan Koordinator Divisi yang dapat membuat undangan.',
       );
@@ -231,7 +231,7 @@ class _CreateInviteSheetState extends State<CreateInviteSheet> {
         : project.divisions;
     if (divisions.isEmpty) {
       return const EmptyStateBox(
-        icon: Pixel.tournament,
+        icon: Iconsax.hierarchy_square_2_copy,
         title: 'Divisi tidak ditemukan',
         message: 'Anda belum terdaftar di divisi mana pun pada proyek ini.',
       );
@@ -256,10 +256,10 @@ class _CreateInviteSheetState extends State<CreateInviteSheet> {
         ),
         const SizedBox(height: 14),
         DropdownButtonFormField<String>(
-          icon: const Icon(Pixel.chevrondown, size: 20),
+          icon: const Icon(Iconsax.arrow_down_1_copy, size: 20),
           initialValue: divisionId,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'DIVISI TUJUAN'),
+          decoration: const InputDecoration(labelText: 'Divisi tujuan'),
           items: divisions
               .map((d) => DropdownMenuItem(
                 value: d.id,
@@ -300,7 +300,7 @@ class _CreateInviteSheetState extends State<CreateInviteSheet> {
         ],
         PixelButton(
           label: 'Buat Tautan',
-          icon: Pixel.link,
+          icon: Iconsax.link_21_copy,
           expand: true,
           variant: PixelButtonVariant.success,
           onPressed: () {

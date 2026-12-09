@@ -6,7 +6,7 @@ import 'package:aiem/models/task_timer_model.dart';
 import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
-import 'package:pixelarticons/pixel.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:aiem/views/widgets/division_label.dart';
 
 /// Satu baris checklist tugas.
@@ -93,19 +93,19 @@ class TaskTile extends StatelessWidget {
                               ? AppColors.danger
                               : (dueSoon ? AppColors.warning : AppColors.muted),
                           filled: overdue,
-                          icon: Pixel.clock,
+                          icon: Iconsax.clock_copy,
                         ),
                       if (task.priority == TaskPriority.high)
                         const PixelTag(
                           label: 'Prioritas',
                           color: AppColors.danger,
-                          icon: Pixel.warningdiamond,
+                          icon: Iconsax.info_circle_copy,
                         ),
                       if (task.hasReminder)
                         Icon(
                           task.reminderForWholeDivision
-                              ? Pixel.bellring
-                              : Pixel.bell,
+                              ? Iconsax.notification_bing_copy
+                              : Iconsax.notification_copy,
                           size: 15,
                           color: AppColors.muted,
                         ),
@@ -154,7 +154,7 @@ class TaskRequestCard extends StatelessWidget {
           Row(
             children: [
               Icon(
-                incoming ? Pixel.cornerdownleft : Pixel.cornerrightup,
+                incoming ? Iconsax.import_1_copy : Iconsax.export_3_copy,
                 size: 14,
                 color: AppColors.ink,
               ),
@@ -194,7 +194,7 @@ class TaskRequestCard extends StatelessWidget {
                   Expanded(
                     child: PixelButton(
                       label: 'Terima',
-                      icon: Pixel.check,
+                      icon: Iconsax.tick_circle_copy,
                       compact: true,
                       expand: true,
                       variant: PixelButtonVariant.success,
@@ -216,7 +216,7 @@ class TaskRequestCard extends StatelessWidget {
                   Expanded(
                     child: PixelButton(
                       label: 'Tolak',
-                      icon: Pixel.close,
+                      icon: Iconsax.close_circle_copy,
                       compact: true,
                       expand: true,
                       variant: PixelButtonVariant.secondary,
@@ -336,7 +336,7 @@ Future<void> showTaskDetailSheet(BuildContext context, TaskItem initial) {
               const SizedBox(height: 16),
               PixelButton(
                 label: 'Batalkan Tugas',
-                icon: Pixel.cancel,
+                icon: Iconsax.forbidden_copy,
                 variant: PixelButtonVariant.secondary,
                 onPressed: () async {
                   final ok = await showPixelConfirm(
@@ -410,7 +410,7 @@ class _AddTaskFormState extends State<_AddTaskForm> {
             controller: _title,
             autofocus: true,
             decoration: const InputDecoration(
-              labelText: 'NAMA TUGAS *',
+              labelText: 'Nama tugas *',
               hintText: 'Contoh: Verifikasi daftar peserta sesi pagi',
             ),
             validator: (v) =>
@@ -420,14 +420,14 @@ class _AddTaskFormState extends State<_AddTaskForm> {
           TextFormField(
             controller: _desc,
             maxLines: 2,
-            decoration: const InputDecoration(labelText: 'DESKRIPSI (OPSIONAL)'),
+            decoration: const InputDecoration(labelText: 'Deskripsi (opsional)'),
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: pic,
             decoration: const InputDecoration(
-              labelText: 'PENANGGUNG JAWAB (PIC)',
-              prefixIcon: Icon(Pixel.user, size: 18),
+              labelText: 'Penanggung jawab (PIC)',
+              prefixIcon: Icon(Iconsax.user_copy, size: 18),
             ),
           ),
           const SizedBox(height: 12),
@@ -443,8 +443,8 @@ class _AddTaskFormState extends State<_AddTaskForm> {
             },
             child: InputDecorator(
               decoration: const InputDecoration(
-                labelText: 'DEADLINE',
-                prefixIcon: Icon(Pixel.calendar, size: 18),
+                labelText: 'Deadline',
+                prefixIcon: Icon(Iconsax.calendar_1_copy, size: 18),
               ),
               child: Text(
                 _due == null ? 'Tanpa deadline' : Fmt.dayDate(_due!),
@@ -484,7 +484,7 @@ class _AddTaskFormState extends State<_AddTaskForm> {
           const SizedBox(height: 12),
           PixelButton(
             label: 'Simpan Tugas',
-            icon: Pixel.check,
+            icon: Iconsax.tick_circle_copy,
             expand: true,
             variant: PixelButtonVariant.success,
             onPressed: () {

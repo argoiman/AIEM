@@ -6,7 +6,7 @@ import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/comms_docs_model.dart';
 import 'package:aiem/views/modules/letters_page.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
-import 'package:pixelarticons/pixel.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:aiem/views/widgets/division_label.dart';
 
 /// Tab 5 — Asisten AI kontekstual & Brankas Dokumen.
@@ -100,7 +100,7 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                     child: Row(
                       children: [
                         const PixelIconBox(
-                          icon: Pixel.sparkles,
+                          icon: Iconsax.magic_star_copy,
                           color: AppColors.warning,
                           iconColor: AppColors.ink,
                         ),
@@ -109,7 +109,7 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('ASISTEN AIEM',
+                              Text('Asisten AIEM',
                                   style: AppText.pixel(size: 15, color: AppColors.white)),
                               const SizedBox(height: 3),
                               Text(
@@ -131,7 +131,7 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                     color: ApiConfig.isAiGatewayConfigured
                         ? AppColors.success
                         : AppColors.muted,
-                    icon: Pixel.robot,
+                    icon: Iconsax.cpu_copy,
                   ),
                   const SizedBox(height: 14),
                   if (thread.isEmpty) ...[
@@ -147,7 +147,7 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                           child: Row(
                             children: [
-                              const Icon(Pixel.cornerrightup, size: 14, color: AppColors.primary),
+                              const Icon(Iconsax.export_3_copy, size: 14, color: AppColors.primary),
                               const SizedBox(width: 8),
                               Expanded(child: Text(s, style: AppText.body.copyWith(fontSize: 13))),
                             ],
@@ -177,7 +177,7 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
                         onPressed: () => c.ai.clearThread(project.id),
-                        icon: const Icon(Pixel.refresh, size: 16),
+                        icon: const Icon(Iconsax.refresh_copy, size: 16),
                         label: const Text('Mulai percakapan baru'),
                       ),
                     ),
@@ -207,7 +207,7 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                   const SizedBox(width: 8),
                   PixelButton(
                     label: 'Tanya',
-                    icon: Pixel.sparkles,
+                    icon: Iconsax.magic_star_copy,
                     compact: true,
                     variant: PixelButtonVariant.dark,
                     onPressed: loading ? null : () => _ask(c, _input.text),
@@ -250,7 +250,7 @@ class _AiBubble extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Pixel.sparkles, size: 12, color: AppColors.warningDeep),
+                        const Icon(Iconsax.magic_star_copy, size: 12, color: AppColors.warningDeep),
                         const SizedBox(width: 4),
                         MonoKicker('AIEM AI', size: 9.5, color: AppColors.ink),
                         if (message.isFallback) ...[
@@ -267,7 +267,7 @@ class _AiBubble extends StatelessWidget {
                     spacing: 5,
                     runSpacing: 5,
                     children: message.sources
-                        .map((s) => PixelTag(label: s, color: AppColors.primary, icon: Pixel.database))
+                        .map((s) => PixelTag(label: s, color: AppColors.primary, icon: Iconsax.data_copy))
                         .toList(),
                   ),
                 ],
@@ -334,11 +334,11 @@ class _VaultPanelState extends State<_VaultPanel> {
             PixelSectionHeader(
               kicker: '${all.length} dokumen dapat diakses',
               title: 'Brankas Dokumen',
-              icon: Pixel.archive,
+              icon: Iconsax.archive_book_copy,
               color: AppColors.warningDeep,
               trailing: PixelButton(
                 label: 'Unggah',
-                icon: Pixel.upload,
+                icon: Iconsax.document_upload_copy,
                 compact: true,
                 onPressed: () => _showUploadSheet(context),
               ),
@@ -349,7 +349,7 @@ class _VaultPanelState extends State<_VaultPanel> {
               shadow: 3,
               child: Row(
                 children: [
-                  const PixelIconBox(icon: Pixel.mail, color: AppColors.primary, size: 34),
+                  const PixelIconBox(icon: Iconsax.sms_copy, color: AppColors.primary, size: 34),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -364,7 +364,7 @@ class _VaultPanelState extends State<_VaultPanel> {
                   if (pendingLetters > 0)
                     PixelTag(label: '$pendingLetters proses', color: AppColors.warning, filled: true),
                   const SizedBox(width: 4),
-                  const Icon(Pixel.chevronright, color: AppColors.ink),
+                  const Icon(Iconsax.arrow_right_3_copy, color: AppColors.ink),
                 ],
               ),
             ),
@@ -373,7 +373,7 @@ class _VaultPanelState extends State<_VaultPanel> {
               onChanged: (v) => setState(() => _query = v),
               decoration: const InputDecoration(
                 hintText: 'Cari judul atau divisi…',
-                prefixIcon: Icon(Pixel.search, size: 18),
+                prefixIcon: Icon(Iconsax.search_normal_1_copy, size: 18),
                 isDense: true,
               ),
             ),
@@ -397,12 +397,12 @@ class _VaultPanelState extends State<_VaultPanel> {
                 child: PixelTag(
                   label: '$hidden dokumen disembunyikan sesuai hak akses',
                   color: AppColors.muted,
-                  icon: Pixel.lock,
+                  icon: Iconsax.lock_copy,
                 ),
               ),
             if (docs.isEmpty)
               const EmptyStateBox(
-                icon: Pixel.filetext,
+                icon: Iconsax.document_text_copy,
                 title: 'Tidak ada dokumen',
                 message: 'Ubah kata kunci atau filter kategori.',
               )
@@ -421,7 +421,7 @@ class _VaultPanelState extends State<_VaultPanel> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: AppColors.paperDeep,
-                            border: Border.all(color: AppColors.ink, width: 1.2),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(d.fileType, style: AppText.pixel(size: 10)),
                         ),
@@ -453,14 +453,14 @@ class _VaultPanelState extends State<_VaultPanel> {
                                     label: d.access.label,
                                     color: accessColor(d.access),
                                     icon: d.access == DocumentAccess.restricted
-                                        ? Pixel.lock
+                                        ? Iconsax.lock_copy
                                         : null,
                                   ),
                                   if (d.isApproved)
                                     const PixelTag(
                                       label: 'Disahkan',
                                       color: AppColors.success,
-                                      icon: Pixel.checkboxon,
+                                      icon: Iconsax.tick_square_copy,
                                     ),
                                 ],
                               ),
@@ -540,13 +540,13 @@ class _UploadFormState extends State<_UploadForm> {
       children: [
         TextField(
           controller: _title,
-          decoration: const InputDecoration(labelText: 'JUDUL DOKUMEN *'),
+          decoration: const InputDecoration(labelText: 'Judul dokumen *'),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<DocumentCategory>(
-          icon: const Icon(Pixel.chevrondown, size: 20),
+          icon: const Icon(Iconsax.arrow_down_1_copy, size: 20),
           initialValue: _category,
-          decoration: const InputDecoration(labelText: 'KATEGORI'),
+          decoration: const InputDecoration(labelText: 'Kategori'),
           items: DocumentCategory.values
               .map((cat) => DropdownMenuItem(value: cat, child: Text(cat.label)))
               .toList(),
@@ -554,9 +554,9 @@ class _UploadFormState extends State<_UploadForm> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<DocumentAccess>(
-          icon: const Icon(Pixel.chevrondown, size: 20),
+          icon: const Icon(Iconsax.arrow_down_1_copy, size: 20),
           initialValue: _access,
-          decoration: const InputDecoration(labelText: 'HAK AKSES'),
+          decoration: const InputDecoration(labelText: 'Hak akses'),
           items: DocumentAccess.values
               .map((a) => DropdownMenuItem(value: a, child: Text(a.label)))
               .toList(),
@@ -579,7 +579,7 @@ class _UploadFormState extends State<_UploadForm> {
         const SizedBox(height: 14),
         PixelButton(
           label: 'Unggah ke Brankas',
-          icon: Pixel.upload,
+          icon: Iconsax.document_upload_copy,
           expand: true,
           variant: PixelButtonVariant.success,
           onPressed: () {

@@ -6,7 +6,7 @@ import 'package:aiem/models/pubdok_model.dart';
 import 'package:aiem/models/universal_action_model.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
-import 'package:pixelarticons/pixel.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 enum _PubdokTab { design, shots, calendar, captions }
 
@@ -62,7 +62,7 @@ class _PubdokPageState extends State<PubdokPage> {
                 const PixelTag(
                   label: 'Mode lihat • dikelola divisi Pubdok',
                   color: AppColors.muted,
-                  icon: Pixel.eye,
+                  icon: Iconsax.eye_copy,
                 ),
               ],
               const SizedBox(height: 16),
@@ -85,7 +85,7 @@ class _PubdokPageState extends State<PubdokPage> {
     return [
       PixelButton(
         label: 'Request Desain',
-        icon: Pixel.brush,
+        icon: Iconsax.brush_2_copy,
         expand: true,
         variant: PixelButtonVariant.danger,
         onPressed: () => UniversalActionModal.show(
@@ -97,7 +97,7 @@ class _PubdokPageState extends State<PubdokPage> {
       const SizedBox(height: 14),
       if (requests.isEmpty)
         const EmptyStateBox(
-          icon: Pixel.colorsswatch,
+          icon: Iconsax.color_swatch_copy,
           title: 'Antrean kosong',
           message: 'Divisi lain dapat mengajukan poster, twibbon, atau sertifikat.',
         )
@@ -155,7 +155,7 @@ class _PubdokPageState extends State<PubdokPage> {
                         if (next != null) const SizedBox(width: 8),
                         PixelButton(
                           label: 'Tautan',
-                          icon: Pixel.link,
+                          icon: Iconsax.link_21_copy,
                           compact: true,
                           variant: PixelButtonVariant.secondary,
                           onPressed: () async {
@@ -202,7 +202,7 @@ class _PubdokPageState extends State<PubdokPage> {
       if (canManage)
         PixelButton(
           label: 'Tambah Momen',
-          icon: Pixel.camera,
+          icon: Iconsax.camera_copy,
           compact: true,
           variant: PixelButtonVariant.secondary,
           onPressed: () async {
@@ -290,7 +290,7 @@ class _PubdokPageState extends State<PubdokPage> {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   decoration: BoxDecoration(
                     color: p.isPublished ? AppColors.success : AppColors.paperDeep,
-                    border: Border.all(color: AppColors.ink, width: 1.2),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(
                     children: [
@@ -333,7 +333,7 @@ class _PubdokPageState extends State<PubdokPage> {
                 if (canManage && !p.isPublished)
                   IconButton(
                     tooltip: 'Catat tautan publikasi',
-                    icon: const Icon(Pixel.link, color: AppColors.ink),
+                    icon: const Icon(Iconsax.link_21_copy, color: AppColors.ink),
                     onPressed: () async {
                       final link = await showPixelInputDialog(
                         context,
@@ -362,7 +362,7 @@ class _PubdokPageState extends State<PubdokPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('DRAF CAPTION DENGAN AI',
+            Text('Draf caption dengan AI',
                 style: AppText.pixel(size: 13, color: AppColors.white)),
             const SizedBox(height: 4),
             const Text(
@@ -373,7 +373,7 @@ class _PubdokPageState extends State<PubdokPage> {
               const SizedBox(height: 12),
               PixelButton(
                 label: loading ? 'Menyusun…' : 'Buat Draf Caption',
-                icon: Pixel.sparkles,
+                icon: Iconsax.magic_star_copy,
                 variant: PixelButtonVariant.warning,
                 expand: true,
                 onPressed: loading
@@ -395,7 +395,7 @@ class _PubdokPageState extends State<PubdokPage> {
       const SizedBox(height: 14),
       if (drafts.isEmpty)
         const EmptyStateBox(
-          icon: Pixel.textalignleft,
+          icon: Iconsax.textalign_left_copy,
           title: 'Belum ada draf',
           message: 'Draf caption & rilis pers akan muncul di sini.',
         )
@@ -414,7 +414,7 @@ class _PubdokPageState extends State<PubdokPage> {
                     children: [
                       Expanded(child: MonoKicker(d.purpose, size: 9.5)),
                       if (d.generatedByAi)
-                        const PixelTag(label: 'Draf AI', color: AppColors.warning, icon: Pixel.sparkles),
+                        const PixelTag(label: 'Draf AI', color: AppColors.warning, icon: Iconsax.magic_star_copy),
                       const SizedBox(width: 5),
                       PixelTag(
                         label: d.approved ? 'Disetujui' : 'Perlu review',
@@ -430,7 +430,7 @@ class _PubdokPageState extends State<PubdokPage> {
                       children: [
                         PixelButton(
                           label: 'Edit',
-                          icon: Pixel.pencil,
+                          icon: Iconsax.edit_2_copy,
                           compact: true,
                           variant: PixelButtonVariant.secondary,
                           onPressed: () async {
@@ -447,7 +447,7 @@ class _PubdokPageState extends State<PubdokPage> {
                         Expanded(
                           child: PixelButton(
                             label: 'Setujui',
-                            icon: Pixel.check,
+                            icon: Iconsax.tick_circle_copy,
                             compact: true,
                             expand: true,
                             variant: PixelButtonVariant.success,

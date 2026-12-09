@@ -27,10 +27,7 @@ class DivisionSwatch extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: color,
-        border: Border.all(color: AppColors.ink, width: 1),
-      ),
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }
@@ -72,17 +69,22 @@ class DivisionLabel extends StatelessWidget {
             ),
           ),
           TextSpan(
-            text: name.toUpperCase(),
-            style: AppText.mono(
-              size: size,
+            text: name,
+            style: TextStyle(
+              fontFamily: AppFonts.body,
+              fontSize: size + 1.5,
               color: AppColors.textOf(color),
-              weight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           if (trailing != null)
             TextSpan(
-              text: ' • ${trailing!.toUpperCase()}',
-              style: AppText.mono(size: size),
+              text: ' • ${trailing!}',
+              style: TextStyle(
+                fontFamily: AppFonts.body,
+                fontSize: size + 1.5,
+                color: AppColors.muted,
+              ),
             ),
         ],
       ),

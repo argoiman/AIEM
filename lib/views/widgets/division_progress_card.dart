@@ -28,23 +28,31 @@ class DivisionProgressCard extends StatelessWidget {
     return PixelCard(
       onTap: onTap,
       semanticLabel: division.name,
-      // Bayangan keras memakai warna khas divisi agar mudah dibedakan.
-      shadow: 4,
-      shadowColor: AppColors.identityAt(index),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              DivisionSwatch(color: AppColors.identityAt(index), size: 12),
-              const SizedBox(width: 8),
+              // Ikon bulat berwarna khas divisi agar mudah dibedakan.
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.softOf(AppColors.identityAt(index)),
+                  shape: BoxShape.circle,
+                ),
+                child: DivisionSwatch(
+                    color: AppColors.identityAt(index), size: 12),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   division.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.title.copyWith(fontSize: 13.5),
+                  style: AppText.title.copyWith(fontSize: 14),
                 ),
               ),
               if (highlight) ...[
@@ -53,24 +61,25 @@ class DivisionProgressCard extends StatelessWidget {
               ],
               Text(
                 summary.hasItems ? summary.formattedPercentage : '—',
-                style: AppText.pixel(size: 14, color: textColor),
+                style: AppText.heading(size: 15, color: textColor, weight: FontWeight.w700),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           PixelProgressBar(
             value: summary.hasItems ? summary.percentage / 100 : 0,
             // Bar progres divisi memakai warna teks utama (#1E293B).
             color: AppColors.ink,
-            height: 10,
+            height: 8,
+            trackColor: AppColors.line,
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             summary.hasItems
                 ? 'Tugas ${summary.tasksCompleted}/${summary.tasksTotal} • Deliverable ${summary.deliverablesCompleted}/${summary.deliverablesTotal}'
                     '${division.coordinatorName != null ? ' • ${division.coordinatorName}' : ''}'
                 : 'Belum ada tugas atau deliverable',
-            style: AppText.mono(size: 10, letterSpacing: 0.3),
+            style: AppText.caption.copyWith(fontSize: 11.5),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

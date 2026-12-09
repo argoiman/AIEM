@@ -7,7 +7,7 @@ import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/rundown_model.dart';
 import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
-import 'package:pixelarticons/pixel.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 /// Tab 3 — Rundown & F1 Delta Timing (README 17 & 23).
 /// Koorlap mengendalikan live; Ketua dapat override; peran lain hanya melihat.
@@ -115,7 +115,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
             padding: const EdgeInsets.all(16),
             children: const [
               EmptyStateBox(
-                icon: Pixel.clock,
+                icon: Iconsax.clock_copy,
                 title: 'Rundown belum dibuat',
                 message:
                     'Divisi Acara menyusun rundown; Ketua mengesahkan sebelum hari-H.',
@@ -198,7 +198,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                 padding: const EdgeInsets.only(top: 6),
                 child: PixelTag(
                   label: 'Mode lihat • kendali live oleh Koorlap / Ketua',
-                  icon: Pixel.eye,
+                  icon: Iconsax.eye_copy,
                   color: AppColors.muted,
                 ),
               ),
@@ -233,7 +233,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                           Expanded(
                             child: PixelButton(
                               label: 'Mulai Sesi',
-                              icon: Pixel.play,
+                              icon: Iconsax.play_circle_copy,
                               variant: PixelButtonVariant.danger,
                               expand: true,
                               onPressed: () => c.rundown.startSession(next.id),
@@ -242,7 +242,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                           const SizedBox(width: 8),
                           PixelButton(
                             label: 'Geser',
-                            icon: Pixel.clock,
+                            icon: Iconsax.clock_copy,
                             variant: PixelButtonVariant.secondary,
                             onPressed: () => _manualShift(c, next),
                           ),
@@ -254,14 +254,14 @@ class _RundownLiveViewState extends State<RundownLiveView> {
               )
             else
               EmptyStateBox(
-                icon: Pixel.flag,
+                icon: Iconsax.flag_copy,
                 title: 'Rundown selesai',
                 message: 'Semua sesi telah dijalankan.',
                 action: canControl
                     ? PixelButton(
                         label: 'Ulang Gladi',
                         compact: true,
-                        icon: Pixel.reload,
+                        icon: Iconsax.refresh_copy,
                         variant: PixelButtonVariant.secondary,
                         onPressed: () => c.rundown.resetRehearsal(project.id),
                       )
@@ -273,7 +273,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
             const PixelSectionHeader(
               kicker: 'Hari-H',
               title: 'Susunan Acara',
-              icon: Pixel.bulletlist,
+              icon: Iconsax.task_copy,
               color: AppColors.danger,
             ),
             ...sessions.map(
@@ -294,7 +294,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
               const PixelSectionHeader(
                 kicker: 'Jejak perubahan',
                 title: 'Schedule Change Log',
-                icon: Pixel.script,
+                icon: Iconsax.clipboard_text_copy,
                 color: AppColors.ink,
               ),
               PixelCard(
@@ -369,7 +369,7 @@ class _LiveSessionPanel extends StatelessWidget {
                 label: overtime ? 'Overtime' : 'Live',
                 color: AppColors.danger,
                 filled: true,
-                icon: Pixel.circle,
+                icon: Iconsax.record_copy,
               ),
               const Spacer(),
               MonoKicker('Mulai ${Fmt.time(session.actualStart!)}'),
@@ -405,7 +405,7 @@ class _LiveSessionPanel extends StatelessWidget {
                 Expanded(
                   child: PixelButton(
                     label: 'Selesaikan',
-                    icon: Pixel.stop,
+                    icon: Iconsax.stop_circle_copy,
                     variant: PixelButtonVariant.dark,
                     expand: true,
                     onPressed: onFinish,
@@ -414,7 +414,7 @@ class _LiveSessionPanel extends StatelessWidget {
                 const SizedBox(width: 8),
                 PixelButton(
                   label: 'Geser',
-                  icon: Pixel.clock,
+                  icon: Iconsax.clock_copy,
                   variant: PixelButtonVariant.secondary,
                   onPressed: onShift,
                 ),
@@ -471,7 +471,7 @@ class _SessionRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 6),
             decoration: BoxDecoration(
               color: isLive ? AppColors.danger : AppColors.paperDeep,
-              border: Border.all(color: AppColors.ink, width: 1.2),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
               children: [

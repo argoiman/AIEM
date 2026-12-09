@@ -6,11 +6,10 @@ import 'package:aiem/models/task_timer_model.dart';
 import 'package:aiem/models/universal_action_model.dart';
 import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/widgets/division_progress_card.dart';
-import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/task_widgets.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
-import 'package:pixelarticons/pixel.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 /// Tab 1 — Beranda (Command Center): Progress Dashboard proyek.
 class HomeCommandView extends StatelessWidget {
@@ -71,14 +70,14 @@ class HomeCommandView extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Pixel.siren,
+                    const Icon(Iconsax.danger_copy,
                         color: AppColors.white, size: 26),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('SIARAN DARURAT',
+                          Text('Siaran darurat',
                               style: AppText.pixel(size: 13, color: AppColors.white)),
                           const SizedBox(height: 4),
                           Text(
@@ -98,7 +97,7 @@ class HomeCommandView extends StatelessWidget {
                       IconButton(
                         tooltip: 'Tandai sudah ditangani',
                         onPressed: () => c.comms.resolveEmergency(emergency.id),
-                        icon: const Icon(Pixel.checkboxon,
+                        icon: const Icon(Iconsax.tick_square_copy,
                             color: AppColors.white),
                       ),
                   ],
@@ -123,7 +122,7 @@ class HomeCommandView extends StatelessWidget {
                   child: PixelStat(
                     value: '${stats.tasksDone}/${stats.tasksTotal}',
                     label: 'Tugas selesai',
-                    icon: Pixel.checkdouble,
+                    icon: Iconsax.task_square_copy,
                     color: AppColors.ink,
                   ),
                 ),
@@ -132,7 +131,7 @@ class HomeCommandView extends StatelessWidget {
                   child: PixelStat(
                     value: '${stats.overdue}',
                     label: 'Terlambat',
-                    icon: Pixel.squarealert,
+                    icon: Iconsax.warning_2_copy,
                     color: AppColors.ink,
                   ),
                 ),
@@ -145,7 +144,7 @@ class HomeCommandView extends StatelessWidget {
                   child: PixelStat(
                     value: '${stats.dueSoon}',
                     label: 'Deadline ≤ 3 hari',
-                    icon: Pixel.clock,
+                    icon: Iconsax.clock_copy,
                     color: AppColors.ink,
                   ),
                 ),
@@ -154,7 +153,7 @@ class HomeCommandView extends StatelessWidget {
                   child: PixelStat(
                     value: '${stats.pendingRequests}',
                     label: 'Permintaan divisi',
-                    icon: Pixel.sorthorizontal,
+                    icon: Iconsax.arrow_swap_horizontal_copy,
                     color: AppColors.ink,
                   ),
                 ),
@@ -166,7 +165,7 @@ class HomeCommandView extends StatelessWidget {
             const PixelSectionHeader(
               kicker: 'Aksi cepat',
               title: 'Pengajuan',
-              icon: Pixel.zap,
+              icon: Iconsax.flash_1_copy,
               color: AppColors.warning,
             ),
             SingleChildScrollView(
@@ -196,7 +195,7 @@ class HomeCommandView extends StatelessWidget {
             PixelSectionHeader(
               kicker: 'Rundown',
               title: live != null ? 'Sedang Berlangsung' : 'Sesi Berikutnya',
-              icon: Pixel.hourglass,
+              icon: Iconsax.timer_1_copy,
               color: AppColors.danger,
               trailing: TextButton(
                 onPressed: () => onNavigate(2),
@@ -214,7 +213,7 @@ class HomeCommandView extends StatelessWidget {
                       ? 'Ringkasan yang diizinkan'
                       : 'Progres proyek'),
               title: 'Progress Divisi',
-              icon: Pixel.chartbarbig,
+              icon: Iconsax.chart_2_copy,
               color: AppColors.primary,
             ),
             ...List.generate(divisionsToShow.length, (index) {
@@ -238,7 +237,7 @@ class HomeCommandView extends StatelessWidget {
                 child: PixelTag(
                   label: '${stats.deliverablesOpen} deliverable kunci belum terpenuhi',
                   color: AppColors.warning,
-                  icon: Pixel.flag,
+                  icon: Iconsax.flag_copy,
                 ),
               ),
             const SizedBox(height: 10),
@@ -247,12 +246,12 @@ class HomeCommandView extends StatelessWidget {
             PixelSectionHeader(
               kicker: role.canViewAllProgress ? 'Seluruh proyek' : 'Divisi Anda',
               title: 'Butuh Perhatian',
-              icon: Pixel.bellring,
+              icon: Iconsax.notification_bing_copy,
               color: AppColors.danger,
             ),
             if (attention.isEmpty)
               const EmptyStateBox(
-                icon: Pixel.partypopper,
+                icon: Iconsax.cake_copy,
                 title: 'Semua aman',
                 message: 'Tidak ada tugas terlambat atau mendekati deadline.',
               )
@@ -274,7 +273,7 @@ class HomeCommandView extends StatelessWidget {
               PixelSectionHeader(
                 kicker: 'Belum direspons',
                 title: 'Permintaan Masuk',
-                icon: Pixel.cornerdownleft,
+                icon: Iconsax.import_1_copy,
                 color: AppColors.warningDeep,
                 trailing: TextButton(
                   onPressed: () => onNavigate(1),
@@ -299,7 +298,7 @@ class HomeCommandView extends StatelessWidget {
               const PixelSectionHeader(
                 kicker: 'Audit identitas',
                 title: 'Aktivitas Terbaru',
-                icon: Pixel.script,
+                icon: Iconsax.clipboard_text_copy,
                 color: AppColors.ink,
               ),
               _AuditList(projectId: project.id),
@@ -313,15 +312,15 @@ class HomeCommandView extends StatelessWidget {
   IconData _iconFor(UniversalRequestType type) {
     switch (type) {
       case UniversalRequestType.letterRequest:
-        return Pixel.mail;
+        return Iconsax.sms_copy;
       case UniversalRequestType.rabProposal:
-        return Pixel.invoice;
+        return Iconsax.receipt_text_copy;
       case UniversalRequestType.reimbursement:
-        return Pixel.receipt;
+        return Iconsax.receipt_2_copy;
       case UniversalRequestType.designRequest:
-        return Pixel.brush;
+        return Iconsax.brush_2_copy;
       case UniversalRequestType.divisionTaskRequest:
-        return Pixel.sorthorizontal;
+        return Iconsax.arrow_swap_horizontal_copy;
     }
   }
 }
@@ -337,7 +336,7 @@ class _RundownSummary extends StatelessWidget {
     final s = session;
     if (s == null) {
       return const EmptyStateBox(
-        icon: Pixel.goal,
+        icon: Iconsax.flag_2_copy,
         title: 'Rundown selesai',
         message: 'Seluruh sesi sudah dijalankan.',
       );
@@ -351,7 +350,7 @@ class _RundownSummary extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
             decoration: BoxDecoration(
               color: isLive ? AppColors.danger : AppColors.paperDeep,
-              border: Border.all(color: AppColors.ink, width: 1.2),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               Fmt.time(s.plannedStart),
@@ -461,8 +460,8 @@ class _AuditList extends StatelessWidget {
   }
 }
 
-/// Kartu hero Beranda: countdown, info acara, dan progres keseluruhan
-/// dengan dekorasi piksel (grid samar, gugus piksel, dan tangga piksel).
+/// Kartu hero Beranda bergaya dasbor: kartu biru utama dengan lingkaran
+/// dekoratif, countdown, info acara, dan panel putih progres keseluruhan.
 class _HeroCountdownCard extends StatelessWidget {
   final ProjectModel project;
   final ProjectRole role;
@@ -479,123 +478,177 @@ class _HeroCountdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final level = ProgressLevel.of(progress);
+    const radius = BorderRadius.all(Radius.circular(24));
 
-    return PixelCard(
-      color: AppColors.ink,
-      shadowColor: AppColors.primary,
-      padding: EdgeInsets.zero,
-      child: Stack(
-        children: [
-          const Positioned.fill(
-            child: CustomPaint(painter: _HeroPixelPainter()),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: MonoKicker(
-                            'Command Center • ${project.templateName}',
-                            color: AppColors.line,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        PixelTag(
-                          label: role.shortLabel,
-                          color: role.color,
-                          filled: true,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        _CountdownBlock(
-                          eventDate: project.eventDate,
-                          value: countdown,
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _HeroInfoLine(
-                                icon: Pixel.calendar2,
-                                text: Fmt.dayDate(project.eventDate),
-                                emphasize: true,
-                              ),
-                              if (project.location != null) ...[
-                                const SizedBox(height: 6),
-                                _HeroInfoLine(
-                                  icon: Pixel.mappin,
-                                  text: project.location!,
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    const DashedDivider(color: Color(0x40FFFFFF)),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: MonoKicker(
-                            role == ProjectRole.anggotaDivisi
-                                ? 'Progres event (ringkasan)'
-                                : 'Progres keseluruhan event',
-                            color: AppColors.line,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        PixelTag(
-                          label: level.label,
-                          color: level.color,
-                          filled: true,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${progress.toStringAsFixed(0)}%',
-                          style: AppText.pixel(size: 16, color: level.color),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    PixelProgressBar(
-                      value: progress / 100,
-                      color: level.color,
-                      segments: 24,
-                      markers: const [
-                        ProgressLevel.lumayanMin / 100,
-                        ProgressLevel.bagusMin / 100,
-                      ],
-                      markerColor: AppColors.white,
-                    ),
-                    const SizedBox(height: 10),
-                    const Wrap(
-                      spacing: 12,
-                      runSpacing: 4,
-                      children: [
-                        _LegendItem(level: ProgressLevel.rendah, range: '<40%'),
-                        _LegendItem(
-                            level: ProgressLevel.lumayan, range: '40–69%'),
-                        _LegendItem(level: ProgressLevel.bagus, range: '≥70%'),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.primary, Color(0xFF1D4ED8)],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.28),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
         ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Stack(
+          children: [
+            const Positioned.fill(
+              child: CustomPaint(painter: _HeroCirclesPainter()),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Command Center',
+                              style: AppText.heading(
+                                  size: 17, color: AppColors.white),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              project.templateName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.caption.copyWith(
+                                color: const Color(0xCCFFFFFF),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0x2EFFFFFF),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          role.shortLabel,
+                          style: const TextStyle(
+                            fontFamily: AppFonts.body,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      _CountdownBlock(
+                        eventDate: project.eventDate,
+                        value: countdown,
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _HeroInfoLine(
+                              icon: Iconsax.calendar_copy,
+                              text: Fmt.dayDate(project.eventDate),
+                              emphasize: true,
+                            ),
+                            if (project.location != null) ...[
+                              const SizedBox(height: 8),
+                              _HeroInfoLine(
+                                icon: Iconsax.location_copy,
+                                text: project.location!,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  // Panel putih progres keseluruhan.
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.white,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                role == ProjectRole.anggotaDivisi
+                                    ? 'Progres event (ringkasan)'
+                                    : 'Progres keseluruhan event',
+                                style: AppText.caption.copyWith(
+                                  color: AppColors.muted,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            PixelTag(label: level.label, color: level.color),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${progress.toStringAsFixed(0)}%',
+                          style: AppText.heading(
+                            size: 26,
+                            height: 1.1,
+                            color: level.textColor,
+                          ).copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 10),
+                        PixelProgressBar(
+                          value: progress / 100,
+                          color: level.color,
+                          height: 10,
+                          trackColor: AppColors.line,
+                          markers: const [
+                            ProgressLevel.lumayanMin / 100,
+                            ProgressLevel.bagusMin / 100,
+                          ],
+                          markerColor: AppColors.white,
+                        ),
+                        const SizedBox(height: 10),
+                        const Wrap(
+                          spacing: 14,
+                          runSpacing: 4,
+                          children: [
+                            _LegendItem(
+                                level: ProgressLevel.rendah, range: '<40%'),
+                            _LegendItem(
+                                level: ProgressLevel.lumayan, range: '40–69%'),
+                            _LegendItem(
+                                level: ProgressLevel.bagus, range: '≥70%'),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -639,8 +692,8 @@ enum _CountdownStage {
   }
 }
 
-/// Blok countdown putih dengan bayangan keras oranye; warna angkanya
-/// berubah tinta → kuning (≤ H-30) → merah (≤ H-7) mendekati hari-H.
+/// Blok countdown putih membulat dengan bayangan oranye #F97316; warna
+/// angkanya berubah tinta → kuning (≤ H-30) → merah (≤ H-7) mendekati hari-H.
 class _CountdownBlock extends StatelessWidget {
   final DateTime eventDate;
   final String value;
@@ -651,23 +704,36 @@ class _CountdownBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final stage = _CountdownStage.of(eventDate);
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
+      padding: const EdgeInsets.fromLTRB(14, 9, 14, 10),
       decoration: BoxDecoration(
         color: AppColors.white,
-        border: Border.all(color: AppColors.white, width: 2),
-        boxShadow: const [
-          BoxShadow(color: AppColors.accent, offset: Offset(4, 4)),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.accent.withValues(alpha: 0.55),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          MonoKicker(stage.label, color: stage.color, size: 8.5),
-          const SizedBox(height: 2),
+          Text(
+            stage.label,
+            style: TextStyle(
+              fontFamily: AppFonts.body,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: stage.color,
+            ),
+          ),
+          const SizedBox(height: 1),
           Text(
             value,
-            style: AppText.heading(size: 28, height: 1.05, color: stage.color),
+            style: AppText.heading(size: 28, height: 1.05, color: stage.color)
+                .copyWith(fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -691,21 +757,26 @@ class _HeroInfoLine extends StatelessWidget {
     return Row(
       children: [
         Container(
-          padding: const EdgeInsets.all(3),
-          color: emphasize ? AppColors.primary : const Color(0x26FFFFFF),
-          child: Icon(icon, size: 12, color: AppColors.white),
+          width: 28,
+          height: 28,
+          decoration: const BoxDecoration(
+            color: Color(0x2EFFFFFF),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, size: 15, color: AppColors.white),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         Expanded(
           child: Text(
             text,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: AppFonts.body,
-              color: emphasize ? AppColors.white : AppColors.line,
+              color: emphasize ? AppColors.white : const Color(0xD9FFFFFF),
               fontWeight: emphasize ? FontWeight.w600 : FontWeight.w400,
-              fontSize: emphasize ? 13.5 : 12,
+              fontSize: emphasize ? 13.5 : 12.5,
+              height: 1.25,
             ),
           ),
         ),
@@ -725,59 +796,36 @@ class _LegendItem extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(width: 8, height: 8, color: level.color),
+        Container(
+          width: 8,
+          height: 8,
+          decoration:
+              BoxDecoration(color: level.color, shape: BoxShape.circle),
+        ),
         const SizedBox(width: 5),
         Text(
           '$range ${level.label}',
-          style: AppText.mono(size: 9, color: AppColors.line, letterSpacing: 0.4),
+          style: AppText.caption.copyWith(fontSize: 11, color: AppColors.muted),
         ),
       ],
     );
   }
 }
 
-/// Dekorasi latar kartu hero: grid samar, gugus piksel di kanan atas,
-/// dan tangga piksel di kanan bawah.
-class _HeroPixelPainter extends CustomPainter {
-  const _HeroPixelPainter();
+/// Dekorasi latar kartu hero: lingkaran-lingkaran putih transparan.
+class _HeroCirclesPainter extends CustomPainter {
+  const _HeroCirclesPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
-    const cell = 12.0;
-    final grid = Paint()
-      ..color = const Color(0x0DFFFFFF)
-      ..strokeWidth = 1;
-    for (var x = cell; x < size.width; x += cell) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
-    }
-    for (var y = cell; y < size.height; y += cell) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
-    }
-
-    void pixel(double col, double row, Color color, {required bool fromRight, required bool fromBottom}) {
-      final x = fromRight ? size.width - (col + 1) * cell : col * cell;
-      final y = fromBottom ? size.height - (row + 1) * cell : row * cell;
-      canvas.drawRect(
-        Rect.fromLTWH(x + 1, y + 1, cell - 2, cell - 2),
-        Paint()..color = color,
-      );
-    }
-
-    // Gugus piksel abu-abu kecil di kanan atas, di bawah tag peran
-    // (senada dengan tangga piksel di kanan bawah).
-    const cluster = [(0.0, 4.0), (1.0, 4.0), (0.0, 5.0), (2.0, 5.0)];
-    for (final (col, row) in cluster) {
-      pixel(col, row, const Color(0x1AFFFFFF),
-          fromRight: true, fromBottom: false);
-    }
-
-    // Tangga piksel di kanan bawah.
-    for (var step = 0; step < 4; step++) {
-      for (var h = 0; h <= step; h++) {
-        pixel(3.0 - step, h.toDouble(), const Color(0x1AFFFFFF),
-            fromRight: true, fromBottom: true);
-      }
-    }
+    final soft = Paint()..color = const Color(0x14FFFFFF);
+    final ring = Paint()
+      ..color = const Color(0x1FFFFFFF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 18;
+    canvas.drawCircle(Offset(size.width + 10, -10), 90, soft);
+    canvas.drawCircle(Offset(size.width - 30, size.height * 0.42), 46, ring);
+    canvas.drawCircle(Offset(-30, size.height * 0.55), 60, soft);
   }
 
   @override

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
-import 'package:pixelarticons/pixel.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 // =========================================================================
-// AIEM Pixel UI Kit — komponen dasar bergaya GDGoC IPB:
-// sudut tajam, garis tinta navy, bayangan keras, label mono & judul piksel.
+// AIEM UI Kit — gaya dasbor modern: kartu putih membulat, bayangan lembut,
+// kontrol berbentuk pil, ikon garis (Iconsax). Nama kelas `Pixel*`
+// dipertahankan agar seluruh layar otomatis ikut gaya baru.
 // =========================================================================
 
 /// Membangun ulang widget setiap kali salah satu controller berubah.
@@ -24,7 +25,7 @@ class AiemBuilder extends StatelessWidget {
   }
 }
 
-/// Latar kertas dengan grid tipis seperti situs GDGoC.
+/// Latar halaman polos (#F8FAFC).
 class GridPaperBackground extends StatelessWidget {
   final Widget child;
   final Color color;
@@ -38,40 +39,12 @@ class GridPaperBackground extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return ColoredBox(
-      color: color,
-      child: CustomPaint(
-        painter: _GridPainter(cell),
-        child: child,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ColoredBox(color: color, child: child);
 }
 
-class _GridPainter extends CustomPainter {
-  final double cell;
-
-  _GridPainter(this.cell);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.gridLine
-      ..strokeWidth = 1;
-    for (double x = 0; x <= size.width; x += cell) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-    for (double y = 0; y <= size.height; y += cell) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_GridPainter oldDelegate) => oldDelegate.cell != cell;
-}
-
-/// Kotak dasar: border tinta + bayangan keras. Bisa ditekan.
+/// Kartu dasar: putih, sudut membulat, bayangan lembut. Bisa ditekan.
+/// [shadowColor] selain tinta menghasilkan pendar berwarna lembut
+/// (misal warna divisi); [borderColor] selain tinta menjadi garis tepi tipis.
 class PixelCard extends StatefulWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -80,18 +53,20 @@ class PixelCard extends StatefulWidget {
   final Color shadowColor;
   final double shadow;
   final double borderWidth;
+  final BorderRadius? borderRadius;
   final VoidCallback? onTap;
   final String? semanticLabel;
 
   const PixelCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(14),
+    this.padding = const EdgeInsets.all(16),
     this.color = AppColors.white,
     this.borderColor = AppColors.ink,
     this.shadowColor = AppColors.ink,
     this.shadow = AppTheme.shadowOffset,
-    this.borderWidth = AppTheme.borderWidth,
+    this.borderWidth = 1.2,
+    this.borderRadius,
     this.onTap,
     this.semanticLabel,
   });
@@ -110,34 +85,32 @@ class _PixelCardState extends State<PixelCard> {
 
   @override
   Widget build(BuildContext context) {
-    final shadow = _pressed ? 0.0 : widget.shadow;
-    final travel = _pressed ? widget.shadow : 0.0;
+    final radius =
+        widget.borderRadius ?? BorderRadius.circular(AppTheme.radiusCard);
+    final hasBorder = widget.borderColor != AppColors.ink;
 
-    final box = AnimatedContainer(
-      duration: const Duration(milliseconds: 70),
-      transform: Matrix4.translationValues(travel, travel, 0),
-      padding: widget.padding,
-      decoration: BoxDecoration(
-        color: widget.color,
-        border: Border.all(color: widget.borderColor, width: widget.borderWidth),
-        boxShadow: shadow <= 0
-            ? null
-            : [
-                BoxShadow(
-                  color: widget.shadowColor,
-                  offset: Offset(shadow, shadow),
-                ),
-              ],
+    final box = AnimatedScale(
+      duration: const Duration(milliseconds: 90),
+      scale: _pressed ? 0.98 : 1,
+      child: Container(
+        padding: widget.padding,
+        decoration: BoxDecoration(
+          color: widget.color,
+          borderRadius: radius,
+          border: hasBorder
+              ? Border.all(
+                  color: widget.borderColor.withValues(alpha: 0.55),
+                  width: widget.borderWidth,
+                )
+              : null,
+          boxShadow:
+              widget.shadow <= 0 ? null : AppTheme.softShadow(widget.shadowColor),
+        ),
+        child: widget.child,
       ),
-      child: widget.child,
     );
 
-    final padded = Padding(
-      padding: EdgeInsets.only(right: widget.shadow, bottom: widget.shadow),
-      child: box,
-    );
-
-    if (widget.onTap == null) return padded;
+    if (widget.onTap == null) return box;
 
     return Semantics(
       button: true,
@@ -148,7 +121,7 @@ class _PixelCardState extends State<PixelCard> {
         onTapUp: (_) => _setPressed(false),
         onTapCancel: () => _setPressed(false),
         onTap: widget.onTap,
-        child: padded,
+        child: box,
       ),
     );
   }
@@ -180,13 +153,13 @@ class PixelButton extends StatelessWidget {
     switch (variant) {
       case PixelButtonVariant.primary:
         // Tombol aksi utama (CTA) memakai warna aksen oranye.
-        return (AppColors.accent, AppColors.onAccent(AppColors.accent));
+        return (AppColors.accent, AppColors.white);
       case PixelButtonVariant.secondary:
-        return (AppColors.white, AppColors.ink);
+        return (AppColors.surfaceMuted, AppColors.ink);
       case PixelButtonVariant.danger:
         return (AppColors.danger, AppColors.white);
       case PixelButtonVariant.success:
-        return (AppColors.success, AppColors.onAccent(AppColors.success));
+        return (AppColors.success, AppColors.white);
       case PixelButtonVariant.dark:
         return (AppColors.ink, AppColors.white);
       case PixelButtonVariant.warning:
@@ -198,9 +171,9 @@ class PixelButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final disabled = onPressed == null;
     final (bg, fg) = _colors;
-    final color = disabled ? AppColors.paperDeep : bg;
+    final color = disabled ? AppColors.surfaceMuted : bg;
     final textColor = disabled ? AppColors.muted : fg;
-    final size = compact ? 12.5 : 14.0;
+    final size = compact ? 13.0 : 14.5;
 
     final content = Row(
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
@@ -229,22 +202,26 @@ class PixelButton extends StatelessWidget {
       ],
     );
 
+    final filled = !disabled &&
+        variant != PixelButtonVariant.secondary &&
+        variant != PixelButtonVariant.dark;
     return PixelCard(
       onTap: onPressed,
       semanticLabel: label,
       color: color,
-      borderColor: disabled ? AppColors.line : AppColors.ink,
-      shadow: disabled ? 0 : (compact ? 2 : 3),
+      shadow: filled ? 1 : 0,
+      shadowColor: filled ? bg : AppColors.ink,
+      borderRadius: BorderRadius.circular(compact ? 12 : AppTheme.radiusControl),
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 12 : 18,
-        vertical: compact ? 8 : 13,
+        horizontal: compact ? 14 : 20,
+        vertical: compact ? 9 : 15,
       ),
       child: content,
     );
   }
 }
 
-/// Blok label besar seperti "BELAJAR TEKNOLOGI" di hero GDGoC.
+/// Judul besar berlatar warna (dipakai di halaman login).
 class PixelBanner extends StatelessWidget {
   final String text;
   final Color color;
@@ -262,24 +239,20 @@ class PixelBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(right: 4, bottom: 4),
-      padding: EdgeInsets.symmetric(horizontal: size * 0.6, vertical: size * 0.3),
+      padding: EdgeInsets.symmetric(horizontal: size * 0.7, vertical: size * 0.35),
       decoration: BoxDecoration(
         color: color,
-        border: Border.all(color: AppColors.ink, width: AppTheme.borderWidth),
-        boxShadow: const [
-          BoxShadow(color: AppColors.ink, offset: Offset(4, 4)),
-        ],
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Text(
-        text.toUpperCase(),
-        style: AppText.pixel(size: size, color: textColor),
+        text,
+        style: AppText.heading(size: size, color: textColor, weight: FontWeight.w700),
       ),
     );
   }
 }
 
-/// Label kecil mono, misal "MISI 01 / 03".
+/// Label kecil abu-abu (meta/keterangan di atas judul).
 class MonoKicker extends StatelessWidget {
   final String text;
   final Color color;
@@ -295,18 +268,26 @@ class MonoKicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      text.toUpperCase(),
-      style: AppText.mono(size: size, color: color),
+      _sentenceCase(text),
+      style: AppText.mono(size: size + 0.5, color: color),
     );
   }
 }
 
-/// Kotak ikon persegi berwarna (seperti ikon </> di situs GDGoC).
+/// Huruf besar di awal kalimat saja; teks yang sudah bercampur dibiarkan.
+String _sentenceCase(String text) {
+  if (text.isEmpty) return text;
+  final isAllCaps = text == text.toUpperCase() && text != text.toLowerCase();
+  if (!isAllCaps) return text[0].toUpperCase() + text.substring(1);
+  final lower = text.toLowerCase();
+  return lower[0].toUpperCase() + lower.substring(1);
+}
+
+/// Ikon dalam lingkaran berlatar lembut sesuai warna.
 class PixelIconBox extends StatelessWidget {
   final IconData icon;
   final Color color;
   final double size;
-  /// Default: tinta untuk aksen terang (kuning/mint), putih untuk lainnya.
   final Color? iconColor;
   final bool outlined;
 
@@ -324,30 +305,20 @@ class PixelIconBox extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      margin: const EdgeInsets.only(right: 2, bottom: 2),
       decoration: BoxDecoration(
-        color: outlined ? AppColors.white : color,
-        border: Border.all(
-          color: outlined ? color : AppColors.ink,
-          width: AppTheme.borderWidth,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: outlined ? color : AppColors.ink,
-            offset: const Offset(2, 2),
-          ),
-        ],
+        color: outlined ? AppColors.surfaceMuted : AppColors.softOf(color),
+        shape: BoxShape.circle,
       ),
       child: Icon(
         icon,
         size: size * 0.5,
-        color: outlined ? color : (iconColor ?? AppColors.onAccent(color)),
+        color: outlined ? AppColors.muted : (iconColor ?? AppColors.textOf(color)),
       ),
     );
   }
 }
 
-/// Header bagian: ikon kotak berwarna + kicker mono + judul Poppins.
+/// Header bagian: ikon bulat lembut + judul + keterangan kecil.
 class PixelSectionHeader extends StatelessWidget {
   final String kicker;
   final String title;
@@ -367,22 +338,18 @@ class PixelSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 6, bottom: 12),
+      padding: const EdgeInsets.only(top: 10, bottom: 12),
       child: Row(
         children: [
-          PixelIconBox(icon: icon, color: color, size: 36),
+          PixelIconBox(icon: icon, color: color, size: 38),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(title, style: AppText.heading(size: 18)),
+                const SizedBox(height: 1),
                 MonoKicker(kicker),
-                const SizedBox(height: 3),
-                Text(
-                  title,
-                  // Judul selalu warna teks utama; warna aksen cukup di ikon.
-                  style: AppText.heading(size: 20, color: AppColors.ink),
-                ),
               ],
             ),
           ),
@@ -393,7 +360,7 @@ class PixelSectionHeader extends StatelessWidget {
   }
 }
 
-/// Chip status kecil bergaya label mono.
+/// Chip status kecil: latar lembut + teks berwarna (atau terisi penuh).
 class PixelTag extends StatelessWidget {
   final String label;
   final Color color;
@@ -410,14 +377,17 @@ class PixelTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = filled
-        ? AppColors.onAccent(color)
-        : AppColors.textOf(color);
+    final fg = filled ? AppColors.onAccent(color) : AppColors.textOf(color);
+    final bg = filled
+        ? color
+        : (color == AppColors.ink || color == AppColors.muted
+            ? AppColors.surfaceMuted
+            : AppColors.softOf(color));
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: filled ? color : AppColors.softOf(color),
-        border: Border.all(color: filled ? AppColors.ink : color, width: 1),
+        color: bg,
+        borderRadius: BorderRadius.circular(AppTheme.radiusChip),
       ),
       // Text.rich (bukan Row) agar label panjang membungkus di ruang sempit
       // tanpa overflow, namun tetap aman di dalam Row yang lebarnya tak terbatas.
@@ -429,26 +399,27 @@ class PixelTag extends StatelessWidget {
                 alignment: PlaceholderAlignment.middle,
                 child: Padding(
                   padding: const EdgeInsets.only(right: 4),
-                  child: Icon(icon, size: 11, color: fg),
+                  child: Icon(icon, size: 12, color: fg),
                 ),
               ),
-            TextSpan(text: label.toUpperCase()),
+            TextSpan(text: _sentenceCase(label)),
           ],
         ),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: AppText.mono(
-          size: 9.5,
+        style: TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
           color: fg,
-          weight: FontWeight.w700,
-          letterSpacing: 0.8,
+          height: 1.25,
         ),
       ),
     );
   }
 }
 
-/// Progress bar bersegmen ala piksel.
+/// Progress bar berbentuk pil dengan track lembut.
 class PixelProgressBar extends StatelessWidget {
   final double value;
   final Color color;
@@ -459,62 +430,74 @@ class PixelProgressBar extends StatelessWidget {
   final List<double> markers;
   final Color markerColor;
 
+  /// Warna track; default turunan lembut dari [color].
+  final Color? trackColor;
+
   const PixelProgressBar({
     super.key,
     required this.value,
     this.color = AppColors.primary,
     this.segments = 20,
-    this.height = 12,
+    this.height = 8,
     this.markers = const [],
     this.markerColor = AppColors.ink,
+    this.trackColor,
   });
 
   @override
   Widget build(BuildContext context) {
     final clamped = value.clamp(0.0, 1.0);
-    final filled = (clamped * segments).round();
-    final bar = Container(
-        height: height,
-        padding: const EdgeInsets.all(1.5),
-        decoration: BoxDecoration(
-          color: AppColors.paperDeep,
-          border: Border.all(color: AppColors.ink, width: 1.2),
-        ),
-        child: Row(
-          children: List.generate(segments, (i) {
-            return Expanded(
-              child: Container(
-                margin: EdgeInsets.only(right: i == segments - 1 ? 0 : 1.5),
-                color: i < filled ? color : Colors.transparent,
-              ),
-            );
-          }),
-        ),
-      );
+    final track = trackColor ?? color.withValues(alpha: 0.14);
     return Semantics(
       value: '${(clamped * 100).round()}%',
-      child: markers.isEmpty
-          ? bar
-          : LayoutBuilder(
-              builder: (context, constraints) => Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  bar,
-                  for (final m in markers)
-                    Positioned(
-                      left: constraints.maxWidth * m.clamp(0.0, 1.0) - 1,
-                      top: -4,
-                      bottom: -4,
-                      child: Container(width: 2, color: markerColor),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          return SizedBox(
+            width: width,
+            height: height,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: track,
+                      borderRadius: BorderRadius.circular(height),
                     ),
-                ],
-              ),
+                  ),
+                ),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  width: width * clamped,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(height),
+                  ),
+                ),
+                for (final m in markers)
+                  Positioned(
+                    left: width * m.clamp(0.0, 1.0) - 1,
+                    top: -3,
+                    bottom: -3,
+                    child: Container(
+                      width: 2,
+                      decoration: BoxDecoration(
+                        color: markerColor,
+                        borderRadius: BorderRadius.circular(1),
+                      ),
+                    ),
+                  ),
+              ],
             ),
+          );
+        },
+      ),
     );
   }
 }
 
-/// Segmented control / tab kecil.
+/// Segmented control berbentuk pil (pilihan aktif = pil putih).
 class PixelSegmented<T> extends StatelessWidget {
   final List<(T, String)> options;
   final T selected;
@@ -529,40 +512,70 @@ class PixelSegmented<T> extends StatelessWidget {
     this.activeColor = AppColors.primary,
   });
 
+  Widget _option((T, String) option, {required bool fill}) {
+    final isActive = option.$1 == selected;
+    final pill = Semantics(
+      button: true,
+      selected: isActive,
+      label: option.$2,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onChanged(option.$1),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          alignment: fill ? Alignment.center : null,
+          decoration: BoxDecoration(
+            color: isActive ? AppColors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(11),
+            boxShadow: isActive
+                ? [
+                    BoxShadow(
+                      color: AppColors.ink.withValues(alpha: 0.08),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Text(
+            option.$2,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: AppFonts.body,
+              fontSize: 13,
+              fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+              color: isActive ? AppColors.ink : AppColors.muted,
+            ),
+          ),
+        ),
+      ),
+    );
+    return fill ? Expanded(child: pill) : pill;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: options.map((option) {
-          final isActive = option.$1 == selected;
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: PixelCard(
-              onTap: () => onChanged(option.$1),
-              semanticLabel: option.$2,
-              color: isActive ? AppColors.ink : AppColors.white,
-              shadowColor: isActive ? activeColor : AppColors.ink,
-              shadow: isActive ? 3 : 2,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Text(
-                option.$2,
-                style: TextStyle(
-                  fontFamily: AppFonts.body,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: isActive ? AppColors.white : AppColors.ink,
-                ),
-              ),
-            ),
-          );
-        }).toList(),
+    final fill = options.length <= 3;
+    final row = Row(
+      mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+      children: [for (final o in options) _option(o, fill: fill)],
+    );
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
       ),
+      child: fill
+          ? row
+          : SingleChildScrollView(scrollDirection: Axis.horizontal, child: row),
     );
   }
 }
 
-/// Angka statistik besar dengan label mono.
+/// Kartu statistik: label + ikon bulat di atas, angka besar di bawah.
 class PixelStat extends StatelessWidget {
   final String value;
   final String label;
@@ -580,23 +593,28 @@ class PixelStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PixelCard(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-      shadow: 3,
+      padding: const EdgeInsets.fromLTRB(16, 14, 14, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (icon != null) ...[
-                Icon(icon, size: 14, color: color),
-                const SizedBox(width: 5),
-              ],
               Expanded(
-                child: MonoKicker(label, size: 9.5),
+                child: Text(
+                  label,
+                  style: AppText.body.copyWith(fontSize: 13.5),
+                ),
               ),
+              if (icon != null)
+                PixelIconBox(
+                  icon: icon!,
+                  color: color == AppColors.ink ? AppColors.primary : color,
+                  size: 30,
+                ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -604,6 +622,7 @@ class PixelStat extends StatelessWidget {
               value,
               style: AppText.heading(
                 size: 26,
+                weight: FontWeight.w700,
                 // Kuning terlalu pucat untuk angka: pakai versi gelapnya.
                 color: color == AppColors.warning ? AppColors.warningDeep : color,
                 height: 1.1,
@@ -633,24 +652,22 @@ class EmptyStateBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PixelCard(
-      color: AppColors.paperDeep,
-      shadow: 0,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(22),
       child: Column(
         children: [
-          PixelIconBox(icon: icon, color: AppColors.muted, outlined: true),
-          const SizedBox(height: 10),
+          PixelIconBox(icon: icon, color: AppColors.muted, outlined: true, size: 52),
+          const SizedBox(height: 12),
           Text(title, style: AppText.title, textAlign: TextAlign.center),
           const SizedBox(height: 4),
           Text(message, style: AppText.caption, textAlign: TextAlign.center),
-          if (action != null) ...[const SizedBox(height: 12), action!],
+          if (action != null) ...[const SizedBox(height: 14), action!],
         ],
       ),
     );
   }
 }
 
-/// Avatar persegi berisi inisial.
+/// Avatar bulat berisi inisial dengan warna khas tiap orang.
 class PixelAvatar extends StatelessWidget {
   final String initials;
   final Color color;
@@ -675,16 +692,24 @@ class PixelAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = AppColors.onAccent(color);
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: color,
-        border: Border.all(color: AppColors.ink, width: AppTheme.borderWidth),
+        shape: BoxShape.circle,
+        border: Border.all(color: AppColors.white, width: 2),
       ),
-      child: Text(initials, style: AppText.pixel(size: size * 0.36, color: fg)),
+      child: Text(
+        initials,
+        style: TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: size * 0.36,
+          fontWeight: FontWeight.w600,
+          color: AppColors.onAccent(color),
+        ),
+      ),
     );
   }
 }
@@ -716,8 +741,16 @@ class AiemLogo extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         mark,
-        SizedBox(width: size * 0.35),
-        Text('AIEM', style: AppText.pixel(size: size * 0.78, color: wordColor)),
+        SizedBox(width: size * 0.3),
+        Text(
+          'AIEM',
+          style: AppText.heading(
+            size: size * 0.72,
+            color: wordColor,
+            weight: FontWeight.w700,
+            height: 1,
+          ),
+        ),
       ],
     );
   }
@@ -771,15 +804,15 @@ class AiemBrandKicker extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const AiemLogo(size: 18),
+        const AiemLogo(size: 16),
         if (text != null) ...[
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-              '• ${text!.toUpperCase()}',
+              '• $text',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppText.mono(size: 9.5, letterSpacing: 0.8),
+              style: AppText.caption.copyWith(fontSize: 11.5),
             ),
           ),
         ],
@@ -788,7 +821,53 @@ class AiemBrandKicker extends StatelessWidget {
   }
 }
 
-/// Tombol kembali "<" berbingkai piksel, lebih besar dari ikon bawaan.
+/// Tombol ikon bulat berlatar abu-abu muda (kembali, aksi app bar).
+class PixelIconButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final String tooltip;
+  final Color? color;
+  final double size;
+
+  const PixelIconButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    required this.tooltip,
+    this.color,
+    this.size = 42,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: Material(
+          color: AppColors.white,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.line),
+              ),
+              child: Icon(icon, size: size * 0.48, color: color ?? AppColors.ink),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tombol kembali "<" bulat, lebih besar dari ikon bawaan.
 class PixelBackButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final String tooltip;
@@ -802,53 +881,26 @@ class PixelBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Tooltip(
-        message: tooltip,
-        child: PixelCard(
-          onTap: onPressed ?? () => Navigator.of(context).maybePop(),
-          semanticLabel: tooltip,
-          shadow: 2,
-          padding: EdgeInsets.zero,
-          child: const SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(Pixel.chevronleft, size: 30, color: AppColors.ink),
-          ),
-        ),
+      child: PixelIconButton(
+        icon: Iconsax.arrow_left_2_copy,
+        tooltip: tooltip,
+        onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
       ),
     );
   }
 }
 
-/// Garis putus-putus horizontal ala jalan di situs GDGoC.
+/// Garis pemisah tipis.
 class DashedDivider extends StatelessWidget {
   final Color color;
 
   const DashedDivider({super.key, this.color = AppColors.line});
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final count = (constraints.maxWidth / 10).floor();
-        return Row(
-          children: List.generate(
-            count,
-            (_) => Expanded(
-              child: Container(
-                height: 1.5,
-                margin: const EdgeInsets.symmetric(horizontal: 2),
-                color: color,
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => Container(height: 1, color: color);
 }
 
-/// Bottom sheet standar AIEM: judul piksel + tombol tutup.
+/// Bottom sheet standar AIEM: pegangan, judul, dan tombol tutup.
 Future<T?> showPixelSheet<T>(
   BuildContext context, {
   required String kicker,
@@ -868,40 +920,43 @@ Future<T?> showPixelSheet<T>(
         child: Padding(
           padding: EdgeInsets.only(bottom: bottomInset),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Center(
-                  child: Container(width: 44, height: 5, color: AppColors.ink),
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.line,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 Row(
                   children: [
-                    Container(width: 10, height: 26, color: color),
-                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          MonoKicker(kicker),
+                          Text(title, style: AppText.heading(size: 19)),
                           const SizedBox(height: 2),
-                          Text(
-                            title,
-                            style: AppText.heading(size: 20),
-                          ),
+                          MonoKicker(kicker, color: AppColors.textOf(color)),
                         ],
                       ),
                     ),
-                    IconButton(
+                    PixelIconButton(
+                      icon: Iconsax.close_circle_copy,
                       tooltip: 'Tutup',
+                      size: 38,
                       onPressed: () => Navigator.of(sheetContext).pop(),
-                      icon: const Icon(Pixel.close, color: AppColors.ink),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 Builder(builder: builder),
               ],
             ),
@@ -999,7 +1054,7 @@ Future<T?> pushAiemPage<T>(BuildContext context, WidgetBuilder builder) {
   );
 }
 
-/// Kerangka halaman modul: AppBar piksel + latar grid.
+/// Kerangka halaman modul: app bar bersih + tombol kembali bulat.
 class PixelPageScaffold extends StatelessWidget {
   final String kicker;
   final String title;
@@ -1022,28 +1077,20 @@ class PixelPageScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 68,
-        titleSpacing: 0,
-        leadingWidth: 64,
+        toolbarHeight: 72,
+        titleSpacing: 4,
+        leadingWidth: 66,
         automaticallyImplyLeading: false,
         leading: Navigator.of(context).canPop() ? const PixelBackButton() : null,
-        title: Row(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(width: 6, height: 36, color: accent),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AiemBrandKicker(text: kicker),
-                  const SizedBox(height: 3),
-                  Text(
-                    title,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.heading(size: 20),
-                  ),
-                ],
-              ),
+            AiemBrandKicker(text: kicker),
+            const SizedBox(height: 4),
+            Text(
+              title,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.heading(size: 19),
             ),
           ],
         ),

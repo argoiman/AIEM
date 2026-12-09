@@ -10,7 +10,7 @@ import 'package:aiem/views/tabs/home_command_view.dart';
 import 'package:aiem/views/tabs/rundown_live_view.dart';
 import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
-import 'package:pixelarticons/pixel.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:aiem/views/widgets/division_label.dart';
 
 class MainTabShell extends StatefulWidget {
@@ -32,11 +32,11 @@ class _MainTabShellState extends State<MainTabShell> {
   int _currentIndex = 0;
 
   static const _items = [
-    _NavItem('Beranda', Pixel.home, AppColors.primary),
-    _NavItem('Divisi Saya', Pixel.briefcase, AppColors.success),
-    _NavItem('Rundown', Pixel.hourglass, AppColors.danger),
-    _NavItem('Komunikasi', Pixel.messagetext, AppColors.warning),
-    _NavItem('AI & Dokumen', Pixel.sparkle, AppColors.ink),
+    _NavItem('Beranda', Iconsax.home_2_copy, AppColors.primary),
+    _NavItem('Divisi Saya', Iconsax.briefcase_copy, AppColors.success),
+    _NavItem('Rundown', Iconsax.timer_1_copy, AppColors.danger),
+    _NavItem('Komunikasi', Iconsax.messages_2_copy, AppColors.warning),
+    _NavItem('AI & Dokumen', Iconsax.magicpen_copy, AppColors.ink),
   ];
 
   void _goTo(int index) => setState(() => _currentIndex = index);
@@ -56,7 +56,7 @@ class _MainTabShellState extends State<MainTabShell> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: const Text('MODE SIMULASI PERAN'),
+              title: const Text('Mode Simulasi Peran'),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -95,7 +95,7 @@ class _MainTabShellState extends State<MainTabShell> {
                                 ),
                               ),
                               if (active)
-                                const Icon(Pixel.check, size: 18, color: AppColors.ink),
+                                const Icon(Iconsax.tick_circle_copy, size: 18, color: AppColors.ink),
                             ],
                           ),
                         ),
@@ -104,10 +104,10 @@ class _MainTabShellState extends State<MainTabShell> {
                     if (divisions.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
-                        icon: const Icon(Pixel.chevrondown, size: 20),
+                        icon: const Icon(Iconsax.arrow_down_1_copy, size: 20),
                         initialValue: selectedDivisionId,
                         isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'DIVISI UJI'),
+                        decoration: const InputDecoration(labelText: 'Divisi uji'),
                         items: divisions
                             .map((d) => DropdownMenuItem(
                                   value: d.id,
@@ -190,19 +190,24 @@ class _MainTabShellState extends State<MainTabShell> {
                   project.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.title.copyWith(fontSize: 14.5),
+                  style: AppText.title.copyWith(fontSize: 15.5),
                 ),
                 const SizedBox(height: 3),
                 Row(
                   children: [
-                    Container(width: 8, height: 8, color: role.color),
-                    const SizedBox(width: 5),
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                          color: role.color, shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        '${role.shortLabel.toUpperCase()} • ${division?.name ?? "Semua Divisi"}',
+                        '${role.shortLabel} • ${division?.name ?? "Semua Divisi"}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppText.mono(size: 9.5, letterSpacing: 0.6),
+                        style: AppText.caption.copyWith(fontSize: 11.5),
                       ),
                     ),
                   ],
@@ -210,22 +215,21 @@ class _MainTabShellState extends State<MainTabShell> {
               ],
             ),
             actions: [
-              IconButton(
+              PixelIconButton(
                 tooltip: 'Mode Simulasi Peran',
                 onPressed: () => _showSimulationDialog(c),
-                icon: Icon(
-                  auth.isSimulationMode
-                      ? Pixel.spotlight
-                      : Pixel.spotlight,
-                  color: auth.isSimulationMode ? AppColors.danger : AppColors.ink,
-                ),
+                icon: Iconsax.microphone_2_copy,
+                color: auth.isSimulationMode ? AppColors.danger : AppColors.ink,
               ),
-              if (role.canInviteMember)
-                IconButton(
+              if (role.canInviteMember) ...[
+                const SizedBox(width: 8),
+                PixelIconButton(
                   tooltip: 'Buat Undangan',
                   onPressed: () => CreateInviteSheet.show(context),
-                  icon: const Icon(Pixel.userplus),
+                  icon: Iconsax.user_add_copy,
                 ),
+              ],
+              const SizedBox(width: 14),
             ],
           ),
           body: Column(
@@ -234,15 +238,12 @@ class _MainTabShellState extends State<MainTabShell> {
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  decoration: const BoxDecoration(
-                    color: AppColors.warning,
-                    border: Border(bottom: AppTheme.inkBorder),
-                  ),
+                  decoration: const BoxDecoration(color: AppColors.warningSoft),
                   child: Text(
-                    'SIMULASI: ${role.label.toUpperCase()} — audit tetap atas nama ${auth.currentUser?.name ?? "-"}',
+                    'Simulasi: ${role.label} — audit tetap atas nama ${auth.currentUser?.name ?? "-"}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppText.mono(size: 9.5, color: AppColors.ink, weight: FontWeight.w700),
+                    style: AppText.caption.copyWith(color: AppColors.warningDeep, fontWeight: FontWeight.w600),
                   ),
                 ),
               Expanded(
@@ -261,6 +262,8 @@ class _MainTabShellState extends State<MainTabShell> {
   }
 }
 
+/// Bilah navigasi bawah bergaya dasbor: putih membulat di atas dengan
+/// bayangan lembut; tab aktif = kotak biru membulat berikon putih.
 class _PixelNavBar extends StatelessWidget {
   final List<_NavItem> items;
   final int currentIndex;
@@ -275,21 +278,25 @@ class _PixelNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.paper,
-        border: Border(top: BorderSide(color: AppColors.ink, width: 2)),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.ink.withValues(alpha: 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, -6),
+          ),
+        ],
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+          padding: const EdgeInsets.fromLTRB(2, 10, 2, 8),
           child: Row(
             children: List.generate(items.length, (index) {
               final item = items[index];
               final active = index == currentIndex;
-              final fg = active
-                  ? AppColors.onAccent(item.color)
-                  : AppColors.ink;
               return Expanded(
                 child: Semantics(
                   button: true,
@@ -303,25 +310,29 @@ class _PixelNavBar extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         AnimatedContainer(
-                          duration: const Duration(milliseconds: 120),
-                          width: 44,
-                          height: 30,
+                          duration: const Duration(milliseconds: 180),
+                          curve: Curves.easeOut,
+                          width: 46,
+                          height: 38,
                           decoration: BoxDecoration(
-                            color: active ? item.color : Colors.transparent,
-                            border: Border.all(
-                              color: active ? AppColors.ink : Colors.transparent,
-                              width: 1.5,
-                            ),
+                            color: active ? AppColors.primary : Colors.transparent,
+                            borderRadius: BorderRadius.circular(14),
                             boxShadow: active
-                                ? const [
+                                ? [
                                     BoxShadow(
-                                      color: AppColors.ink,
-                                      offset: Offset(2, 2),
+                                      color: AppColors.primary
+                                          .withValues(alpha: 0.30),
+                                      blurRadius: 12,
+                                      offset: const Offset(0, 5),
                                     ),
                                   ]
                                 : null,
                           ),
-                          child: Icon(item.icon, size: 19, color: fg),
+                          child: Icon(
+                            item.icon,
+                            size: 21,
+                            color: active ? AppColors.white : AppColors.muted,
+                          ),
                         ),
                         const SizedBox(height: 5),
                         Text(
@@ -329,9 +340,11 @@ class _PixelNavBar extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
+                            fontFamily: AppFonts.body,
                             fontSize: 10,
-                            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                            color: active ? AppColors.ink : AppColors.muted,
+                            letterSpacing: -0.2,
+                            fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                            color: active ? AppColors.primary : AppColors.muted,
                           ),
                         ),
                       ],

@@ -15,7 +15,7 @@ import 'package:aiem/views/modules/finance_page.dart';
 import 'package:aiem/views/modules/letters_page.dart';
 import 'package:aiem/views/modules/pubdok_page.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
-import 'package:pixelarticons/pixel.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 TaskItem _task(String id, TaskStatus status) => TaskItem(
       id: id,
@@ -285,18 +285,18 @@ void main() {
       await openMainProject(tester);
 
       // Tab 1: Beranda
-      expect(find.textContaining('COMMAND CENTER'), findsOneWidget);
+      expect(find.text('Command Center'), findsOneWidget);
 
       // Tab 2: Divisi Saya
       await tester.tap(find.text('Divisi Saya'));
       await tester.pumpAndSettle();
-      expect(find.text('DIVISI ANDA'), findsWidgets);
+      expect(find.text('Divisi Anda'), findsWidgets);
       expect(find.textContaining('Tugas ('), findsOneWidget);
 
       // Tab 3: Rundown
       await tester.tap(find.text('Rundown'));
       await tester.pump();
-      expect(find.text('TOTAL EVENT DELTA'), findsOneWidget);
+      expect(find.text('Total event delta'), findsOneWidget);
 
       // Tab 4: Komunikasi
       await tester.tap(find.text('Komunikasi'));
@@ -307,7 +307,7 @@ void main() {
       // Tab 5: AI & Dokumen
       await tester.tap(find.text('AI & Dokumen'));
       await tester.pumpAndSettle();
-      expect(find.text('ASISTEN AIEM'), findsOneWidget);
+      expect(find.text('Asisten AIEM'), findsOneWidget);
       await tester.tap(find.text('Brankas Dokumen'));
       await tester.pumpAndSettle();
       expect(find.text('Brankas Dokumen'), findsWidgets);
@@ -429,7 +429,7 @@ void main() {
       await tester.tap(find.text('Komunikasi'));
       await tester.pumpAndSettle();
       expect(find.text('Terkunci untuk peran Anda'), findsNWidgets(2));
-      expect(find.byIcon(Pixel.lock), findsNWidgets(2));
+      expect(find.byIcon(Iconsax.lock_copy), findsNWidgets(2));
     });
   });
 }

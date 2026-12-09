@@ -6,7 +6,7 @@ import 'package:aiem/views/auth/create_project_wizard.dart';
 import 'package:aiem/views/auth/invite_confirm_dialog.dart';
 import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
-import 'package:pixelarticons/pixel.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 /// Project Switcher: berpindah proyek seperti berpindah server
 /// pada aplikasi komunitas (README 7.1).
@@ -34,16 +34,18 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
             toolbarHeight: 60,
             title: const AiemLogo(size: 24),
             actions: [
-              IconButton(
+              PixelIconButton(
                 tooltip: 'Terima Undangan Proyek',
                 onPressed: () => InviteConfirmDialog.show(context),
-                icon: const Icon(Pixel.link),
+                icon: Iconsax.link_21_copy,
               ),
-              IconButton(
+              const SizedBox(width: 8),
+              PixelIconButton(
                 tooltip: 'Keluar Akun',
                 onPressed: auth.logout,
-                icon: const Icon(Pixel.logout),
+                icon: Iconsax.logout_copy,
               ),
+              const SizedBox(width: 14),
             ],
           ),
           body: GridPaperBackground(
@@ -52,7 +54,7 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
               children: [
                 if (user != null)
                   PixelCard(
-                    color: AppColors.ink,
+                    color: AppColors.primary,
                     shadowColor: AppColors.primary,
                     child: Row(
                       children: [
@@ -66,21 +68,29 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              MonoKicker('Halo, panitia',
-                                  color: AppColors.line),
+                              const Text(
+                                'Halo, panitia',
+                                style: TextStyle(
+                                  fontFamily: AppFonts.body,
+                                  color: Color(0xD9FFFFFF),
+                                  fontSize: 12,
+                                ),
+                              ),
                               const SizedBox(height: 3),
                               Text(
                                 user.name,
                                 style: const TextStyle(
                                   color: AppColors.white,
+                                  fontFamily: AppFonts.body,
                                   fontWeight: FontWeight.w700,
-                                  fontSize: 15,
+                                  fontSize: 16,
                                 ),
                               ),
                               Text(
                                 user.email,
                                 style: const TextStyle(
-                                  color: AppColors.line,
+                                  fontFamily: AppFonts.body,
+                                  color: Color(0xD9FFFFFF),
                                   fontSize: 12,
                                 ),
                               ),
@@ -112,8 +122,8 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
                 if (projects.isEmpty)
                   EmptyStateBox(
                     icon: _showArchived
-                        ? Pixel.archive
-                        : Pixel.target,
+                        ? Iconsax.archive_book_copy
+                        : Iconsax.calendar_add_copy,
                     title: _showArchived
                         ? 'Belum ada arsip'
                         : 'Belum ada proyek aktif',
@@ -139,16 +149,24 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
           bottomNavigationBar: SafeArea(
             child: Container(
               padding: const EdgeInsets.fromLTRB(18, 12, 14, 10),
-              decoration: const BoxDecoration(
-                color: AppColors.paper,
-                border: Border(top: AppTheme.inkBorder),
+              decoration: BoxDecoration(
+                color: AppColors.white,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(28)),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.ink.withValues(alpha: 0.08),
+                    blurRadius: 24,
+                    offset: const Offset(0, -6),
+                  ),
+                ],
               ),
               child: Row(
                 children: [
                   Expanded(
                     child: PixelButton(
                       label: 'Buat Proyek',
-                      icon: Pixel.plus,
+                      icon: Iconsax.add_copy,
                       expand: true,
                       onPressed: () => pushAiemPage<void>(
                         context,
@@ -160,7 +178,7 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
                   Expanded(
                     child: PixelButton(
                       label: 'Gabung',
-                      icon: Pixel.link,
+                      icon: Iconsax.link_21_copy,
                       variant: PixelButtonVariant.secondary,
                       expand: true,
                       onPressed: () => InviteConfirmDialog.show(context),
@@ -202,21 +220,25 @@ class _ProjectCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              width: 10,
-              decoration: BoxDecoration(
-                color: accent,
-                border: const Border(right: AppTheme.inkBorder),
-              ),
-            ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: AppColors.softOf(accent),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(Iconsax.calendar_1_copy,
+                              size: 19, color: AppColors.textOf(accent)),
+                        ),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: MonoKicker(
                             'Proyek ${(index + 1).toString().padLeft(2, '0')} • ${project.templateName}',
@@ -227,7 +249,6 @@ class _ProjectCard extends StatelessWidget {
                               ? Fmt.dueLabel(project.eventDate)
                               : 'Arsip',
                           color: isActive ? AppColors.success : AppColors.muted,
-                          filled: isActive,
                         ),
                       ],
                     ),
@@ -252,11 +273,11 @@ class _ProjectCard extends StatelessWidget {
                         ),
                         PixelTag(
                           label: Fmt.date(project.eventDate),
-                          icon: Pixel.calendar,
+                          icon: Iconsax.calendar_1_copy,
                         ),
                         PixelTag(
                           label: '${project.divisions.length} divisi',
-                          icon: Pixel.tournament,
+                          icon: Iconsax.hierarchy_square_2_copy,
                         ),
                       ],
                     ),
@@ -264,7 +285,7 @@ class _ProjectCard extends StatelessWidget {
                       const SizedBox(height: 8),
                       Row(
                         children: [
-                          const Icon(Pixel.mappin,
+                          const Icon(Iconsax.location_copy,
                               size: 14, color: AppColors.muted),
                           const SizedBox(width: 4),
                           Expanded(

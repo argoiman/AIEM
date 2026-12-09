@@ -6,7 +6,7 @@ import 'package:aiem/models/finance_model.dart';
 import 'package:aiem/models/pubdok_model.dart';
 import 'package:aiem/models/universal_action_model.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
-import 'package:pixelarticons/pixel.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:aiem/views/widgets/division_label.dart';
 
 /// Komponen aksi universal (README 11.3). Satu komponen reusable, tetapi
@@ -234,7 +234,7 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
           ],
           PixelButton(
             label: _type.submitLabel,
-            trailingIcon: Pixel.send,
+            trailingIcon: Iconsax.send_2_copy,
             expand: true,
             onPressed: () => _submit(c),
           ),
@@ -244,7 +244,7 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
   }
 
   Widget _buildField(AiemControllers c, ActionFieldSpec spec) {
-    final label = '${spec.label.toUpperCase()}${spec.required ? ' *' : ''}';
+    final label = '${spec.label}${spec.required ? ' *' : ''}';
     switch (spec.kind) {
       case ActionFieldKind.text:
       case ActionFieldKind.multiline:
@@ -288,7 +288,7 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
           child: InputDecorator(
             decoration: InputDecoration(
               labelText: label,
-              prefixIcon: const Icon(Pixel.calendar, size: 18),
+              prefixIcon: const Icon(Iconsax.calendar_1_copy, size: 18),
             ),
             child: Text(
               _date == null ? 'Pilih tanggal' : Fmt.dayDate(_date!),
@@ -302,7 +302,7 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
         final ownId = c.auth.effectiveDivisionId;
         final options = project?.divisions.where((d) => d.id != ownId).toList() ?? [];
         return DropdownButtonFormField<String>(
-          icon: const Icon(Pixel.chevrondown, size: 20),
+          icon: const Icon(Iconsax.arrow_down_1_copy, size: 20),
           initialValue: _targetDivisionId,
           isExpanded: true,
           decoration: InputDecoration(labelText: label),
@@ -361,7 +361,7 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             DropdownButtonFormField<String?>(
-              icon: const Icon(Pixel.chevrondown, size: 20),
+              icon: const Icon(Iconsax.arrow_down_1_copy, size: 20),
               initialValue: _budgetItemId,
               isExpanded: true,
               decoration: InputDecoration(labelText: label),
@@ -388,7 +388,7 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
                   ? 'Perlu persetujuan koordinator'
                   : 'Langsung ke Bendahara',
               color: needsCoordinator ? AppColors.warning : AppColors.success,
-              icon: needsCoordinator ? Pixel.contact : Pixel.zap,
+              icon: needsCoordinator ? Iconsax.user_search_copy : Iconsax.flash_1_copy,
             ),
           ],
         );
@@ -403,7 +403,7 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
           child: Row(
             children: [
               PixelIconBox(
-                icon: _receiptAttached ? Pixel.check : Pixel.camera,
+                icon: _receiptAttached ? Iconsax.tick_circle_copy : Iconsax.camera_copy,
                 color: _receiptAttached ? AppColors.success : AppColors.primary,
                 size: 34,
               ),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/models/task_timer_model.dart';
 import 'package:aiem/models/user_project_model.dart';
-import 'package:pixelarticons/pixel.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 /// Pemetaan visual (ikon & warna) untuk model domain. Ditaruh di View
 /// agar Model tetap bebas dari dependensi Flutter UI.
@@ -10,25 +10,25 @@ extension CapabilityModuleStyle on CapabilityModule {
   IconData get icon {
     switch (this) {
       case CapabilityModule.taskChecklist:
-        return Pixel.checkboxon;
+        return Iconsax.tick_square_copy;
       case CapabilityModule.documentsLetters:
-        return Pixel.filetext;
+        return Iconsax.document_text_copy;
       case CapabilityModule.financeRab:
-        return Pixel.wallet;
+        return Iconsax.wallet_2_copy;
       case CapabilityModule.blueprint2d:
-        return Pixel.grid3x3;
+        return Iconsax.grid_1_copy;
       case CapabilityModule.logisticsInventory:
-        return Pixel.archive;
+        return Iconsax.archive_book_copy;
       case CapabilityModule.rundownCoordination:
-        return Pixel.hourglass;
+        return Iconsax.timer_1_copy;
       case CapabilityModule.medicalP3k:
-        return Pixel.heart;
+        return Iconsax.health_copy;
       case CapabilityModule.securityEmergency:
-        return Pixel.shield;
+        return Iconsax.shield_tick_copy;
       case CapabilityModule.publicationDocumentation:
-        return Pixel.camera;
+        return Iconsax.camera_copy;
       case CapabilityModule.communication:
-        return Pixel.messagetext;
+        return Iconsax.messages_2_copy;
     }
   }
 
@@ -69,13 +69,13 @@ extension ProjectRoleStyle on ProjectRole {
   IconData get icon {
     switch (this) {
       case ProjectRole.ketuaPelaksana:
-        return Pixel.crown;
+        return Iconsax.crown_1_copy;
       case ProjectRole.koorlap:
-        return Pixel.megaphone;
+        return Iconsax.volume_high_copy;
       case ProjectRole.koordinatorDivisi:
-        return Pixel.users;
+        return Iconsax.people_copy;
       case ProjectRole.anggotaDivisi:
-        return Pixel.user;
+        return Iconsax.user_copy;
     }
   }
 }
