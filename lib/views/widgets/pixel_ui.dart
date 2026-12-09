@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
+import 'package:pixelarticons/pixel.dart';
 
 // =========================================================================
 // AIEM Pixel UI Kit — komponen dasar bergaya GDGoC IPB:
@@ -178,17 +179,18 @@ class PixelButton extends StatelessWidget {
   (Color, Color) get _colors {
     switch (variant) {
       case PixelButtonVariant.primary:
-        return (AppColors.blue, AppColors.white);
+        // Tombol aksi utama (CTA) memakai warna aksen oranye.
+        return (AppColors.accent, AppColors.onAccent(AppColors.accent));
       case PixelButtonVariant.secondary:
         return (AppColors.white, AppColors.ink);
       case PixelButtonVariant.danger:
-        return (AppColors.red, AppColors.white);
+        return (AppColors.danger, AppColors.white);
       case PixelButtonVariant.success:
-        return (AppColors.green, AppColors.white);
+        return (AppColors.success, AppColors.onAccent(AppColors.success));
       case PixelButtonVariant.dark:
         return (AppColors.ink, AppColors.white);
       case PixelButtonVariant.warning:
-        return (AppColors.yellow, AppColors.ink);
+        return (AppColors.warning, AppColors.ink);
     }
   }
 
@@ -252,7 +254,7 @@ class PixelBanner extends StatelessWidget {
   const PixelBanner({
     super.key,
     required this.text,
-    this.color = AppColors.blue,
+    this.color = AppColors.primary,
     this.textColor = AppColors.white,
     this.size = 20,
   });
@@ -304,15 +306,16 @@ class PixelIconBox extends StatelessWidget {
   final IconData icon;
   final Color color;
   final double size;
-  final Color iconColor;
+  /// Default: tinta untuk aksen terang (kuning/mint), putih untuk lainnya.
+  final Color? iconColor;
   final bool outlined;
 
   const PixelIconBox({
     super.key,
     required this.icon,
-    this.color = AppColors.blue,
+    this.color = AppColors.primary,
     this.size = 40,
-    this.iconColor = AppColors.white,
+    this.iconColor,
     this.outlined = false,
   });
 
@@ -338,13 +341,13 @@ class PixelIconBox extends StatelessWidget {
       child: Icon(
         icon,
         size: size * 0.5,
-        color: outlined ? color : iconColor,
+        color: outlined ? color : (iconColor ?? AppColors.onAccent(color)),
       ),
     );
   }
 }
 
-/// Header bagian: ikon kotak + kicker mono + judul piksel berwarna.
+/// Header bagian: ikon kotak berwarna + kicker mono + judul Poppins.
 class PixelSectionHeader extends StatelessWidget {
   final String kicker;
   final String title;
@@ -357,7 +360,7 @@ class PixelSectionHeader extends StatelessWidget {
     required this.kicker,
     required this.title,
     required this.icon,
-    this.color = AppColors.blue,
+    this.color = AppColors.primary,
     this.trailing,
   });
 
@@ -375,7 +378,11 @@ class PixelSectionHeader extends StatelessWidget {
               children: [
                 MonoKicker(kicker),
                 const SizedBox(height: 3),
-                Text(title.toUpperCase(), style: AppText.pixel(size: 15, color: color)),
+                Text(
+                  title,
+                  // Judul selalu warna teks utama; warna aksen cukup di ikon.
+                  style: AppText.heading(size: 20, color: AppColors.ink),
+                ),
               ],
             ),
           ),
@@ -404,8 +411,8 @@ class PixelTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = filled
-        ? (color == AppColors.yellow ? AppColors.ink : AppColors.white)
-        : (color == AppColors.yellow ? AppColors.yellowDeep : color);
+        ? AppColors.onAccent(color)
+        : AppColors.textOf(color);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
@@ -448,21 +455,25 @@ class PixelProgressBar extends StatelessWidget {
   final int segments;
   final double height;
 
+  /// Posisi penanda ambang (0–1), misal `[0.4, 0.7]`.
+  final List<double> markers;
+  final Color markerColor;
+
   const PixelProgressBar({
     super.key,
     required this.value,
-    this.color = AppColors.blue,
+    this.color = AppColors.primary,
     this.segments = 20,
     this.height = 12,
+    this.markers = const [],
+    this.markerColor = AppColors.ink,
   });
 
   @override
   Widget build(BuildContext context) {
     final clamped = value.clamp(0.0, 1.0);
     final filled = (clamped * segments).round();
-    return Semantics(
-      value: '${(clamped * 100).round()}%',
-      child: Container(
+    final bar = Container(
         height: height,
         padding: const EdgeInsets.all(1.5),
         decoration: BoxDecoration(
@@ -479,7 +490,26 @@ class PixelProgressBar extends StatelessWidget {
             );
           }),
         ),
-      ),
+      );
+    return Semantics(
+      value: '${(clamped * 100).round()}%',
+      child: markers.isEmpty
+          ? bar
+          : LayoutBuilder(
+              builder: (context, constraints) => Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  bar,
+                  for (final m in markers)
+                    Positioned(
+                      left: constraints.maxWidth * m.clamp(0.0, 1.0) - 1,
+                      top: -4,
+                      bottom: -4,
+                      child: Container(width: 2, color: markerColor),
+                    ),
+                ],
+              ),
+            ),
     );
   }
 }
@@ -496,7 +526,7 @@ class PixelSegmented<T> extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.onChanged,
-    this.activeColor = AppColors.blue,
+    this.activeColor = AppColors.primary,
   });
 
   @override
@@ -570,7 +600,15 @@ class PixelStat extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(value, style: AppText.pixel(size: 22, color: color)),
+            child: Text(
+              value,
+              style: AppText.heading(
+                size: 26,
+                // Kuning terlalu pucat untuk angka: pakai versi gelapnya.
+                color: color == AppColors.warning ? AppColors.warningDeep : color,
+                height: 1.1,
+              ),
+            ),
           ),
         ],
       ),
@@ -621,12 +659,12 @@ class PixelAvatar extends StatelessWidget {
   const PixelAvatar({
     super.key,
     required this.initials,
-    this.color = AppColors.blue,
+    this.color = AppColors.primary,
     this.size = 36,
   });
 
-  static Color colorFor(String seed) =>
-      AppColors.accentAt(seed.codeUnits.fold(0, (a, b) => a + b));
+  /// Warna identitas tetap untuk satu orang (sama di chat & daftar anggota).
+  static Color colorFor(String seed) => AppColors.personColor(seed);
 
   static String initialsOf(String name) {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -637,7 +675,7 @@ class PixelAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = color == AppColors.yellow ? AppColors.ink : AppColors.white;
+    final fg = AppColors.onAccent(color);
     return Container(
       width: size,
       height: size,
@@ -651,8 +689,8 @@ class PixelAvatar extends StatelessWidget {
   }
 }
 
-/// Logo sementara AIEM. Ganti isi widget ini dengan aset logo resmi
-/// (misalnya `Image.asset('assets/logo/aiem_logo.png')`) saat sudah siap.
+/// Logo AIEM: kalender piksel berisi tim. Digambar dari grid 16x16 yang
+/// sama persis dengan `assets/logo/aiem_logo.svg`.
 class AiemLogo extends StatelessWidget {
   final double size;
   final bool showWordmark;
@@ -667,25 +705,10 @@ class AiemLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cell = size / 2;
-    Widget block(Color c) => Container(
-          width: cell,
-          height: cell,
-          decoration: BoxDecoration(
-            color: c,
-            border: Border.all(color: AppColors.ink, width: 1.2),
-          ),
-        );
-
     final mark = SizedBox(
       width: size,
       height: size,
-      child: Column(
-        children: [
-          Row(children: [block(AppColors.blue), block(AppColors.red)]),
-          Row(children: [block(AppColors.yellow), block(AppColors.green)]),
-        ],
-      ),
+      child: const CustomPaint(painter: _AiemMarkPainter()),
     );
 
     if (!showWordmark) return mark;
@@ -696,6 +719,103 @@ class AiemLogo extends StatelessWidget {
         SizedBox(width: size * 0.35),
         Text('AIEM', style: AppText.pixel(size: size * 0.78, color: wordColor)),
       ],
+    );
+  }
+}
+
+/// Penggambar logo AIEM. Setiap entri: (x, y, lebar, tinggi, warna) dalam
+/// satuan sel grid 16x16 — selaraskan dengan `assets/logo/aiem_logo.svg`.
+class _AiemMarkPainter extends CustomPainter {
+  const _AiemMarkPainter();
+
+  static const List<(double, double, double, double, Color)> _rects = [
+    (2, 15, 12, 1, AppColors.ink), // bayangan keras
+    (1, 1, 14, 1, AppColors.primary), // bingkai kalender
+    (0, 2, 16, 2, AppColors.primary),
+    (0, 4, 1, 10, AppColors.primary),
+    (15, 4, 1, 10, AppColors.primary),
+    (1, 14, 14, 1, AppColors.primary),
+    (1, 4, 14, 10, AppColors.white), // isi kertas
+    (3, 0, 2, 2, AppColors.accent), // ring kalender
+    (11, 0, 2, 2, AppColors.accent),
+    (7, 6, 2, 2, AppColors.accent), // ketua (tengah)
+    (6, 9, 4, 4, AppColors.accent),
+    (3, 8, 2, 2, AppColors.primary), // anggota kiri
+    (2, 11, 4, 2, AppColors.primary),
+    (11, 8, 2, 2, AppColors.primary), // anggota kanan
+    (10, 11, 4, 2, AppColors.primary),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cell = size.shortestSide / 16;
+    final paint = Paint()..isAntiAlias = false;
+    for (final (x, y, w, h, color) in _rects) {
+      paint.color = color;
+      canvas.drawRect(Rect.fromLTWH(x * cell, y * cell, w * cell, h * cell), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Baris merek kecil "logo + AIEM" untuk app bar setiap halaman,
+/// opsional diikuti keterangan (misal nama proyek).
+class AiemBrandKicker extends StatelessWidget {
+  final String? text;
+
+  const AiemBrandKicker({super.key, this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const AiemLogo(size: 18),
+        if (text != null) ...[
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              '• ${text!.toUpperCase()}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.mono(size: 9.5, letterSpacing: 0.8),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Tombol kembali "<" berbingkai piksel, lebih besar dari ikon bawaan.
+class PixelBackButton extends StatelessWidget {
+  final VoidCallback? onPressed;
+  final String tooltip;
+
+  const PixelBackButton({
+    super.key,
+    this.onPressed,
+    this.tooltip = 'Kembali',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Tooltip(
+        message: tooltip,
+        child: PixelCard(
+          onTap: onPressed ?? () => Navigator.of(context).maybePop(),
+          semanticLabel: tooltip,
+          shadow: 2,
+          padding: EdgeInsets.zero,
+          child: const SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(Pixel.chevronleft, size: 30, color: AppColors.ink),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -734,7 +854,7 @@ Future<T?> showPixelSheet<T>(
   required String kicker,
   required String title,
   required WidgetBuilder builder,
-  Color color = AppColors.blue,
+  Color color = AppColors.primary,
 }) {
   final controllers = AiemScope.of(context);
   return showModalBottomSheet<T>(
@@ -768,8 +888,8 @@ Future<T?> showPixelSheet<T>(
                           MonoKicker(kicker),
                           const SizedBox(height: 2),
                           Text(
-                            title.toUpperCase(),
-                            style: AppText.pixel(size: 16),
+                            title,
+                            style: AppText.heading(size: 20),
                           ),
                         ],
                       ),
@@ -777,7 +897,7 @@ Future<T?> showPixelSheet<T>(
                     IconButton(
                       tooltip: 'Tutup',
                       onPressed: () => Navigator.of(sheetContext).pop(),
-                      icon: const Icon(Icons.close, color: AppColors.ink),
+                      icon: const Icon(Pixel.close, color: AppColors.ink),
                     ),
                   ],
                 ),
@@ -806,7 +926,7 @@ Future<String?> showPixelInputDialog(
   return showDialog<String>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: Text(title.toUpperCase()),
+      title: Text(title),
       content: TextField(
         controller: controller,
         autofocus: true,
@@ -841,7 +961,7 @@ Future<bool> showPixelConfirm(
   final result = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: Text(title.toUpperCase()),
+      title: Text(title),
       content: Text(message, style: AppText.body),
       actions: [
         TextButton(
@@ -894,7 +1014,7 @@ class PixelPageScaffold extends StatelessWidget {
     required this.title,
     required this.body,
     this.actions,
-    this.accent = AppColors.blue,
+    this.accent = AppColors.primary,
     this.floatingActionButton,
   });
 
@@ -902,22 +1022,25 @@ class PixelPageScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 64,
+        toolbarHeight: 68,
         titleSpacing: 0,
+        leadingWidth: 64,
+        automaticallyImplyLeading: false,
+        leading: Navigator.of(context).canPop() ? const PixelBackButton() : null,
         title: Row(
           children: [
-            Container(width: 8, height: 30, color: accent),
+            Container(width: 6, height: 36, color: accent),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  MonoKicker(kicker),
-                  const SizedBox(height: 2),
+                  AiemBrandKicker(text: kicker),
+                  const SizedBox(height: 3),
                   Text(
-                    title.toUpperCase(),
+                    title,
                     overflow: TextOverflow.ellipsis,
-                    style: AppText.pixel(size: 15),
+                    style: AppText.heading(size: 20),
                   ),
                 ],
               ),

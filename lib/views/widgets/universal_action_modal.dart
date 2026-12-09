@@ -6,6 +6,8 @@ import 'package:aiem/models/finance_model.dart';
 import 'package:aiem/models/pubdok_model.dart';
 import 'package:aiem/models/universal_action_model.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:pixelarticons/pixel.dart';
+import 'package:aiem/views/widgets/division_label.dart';
 
 /// Komponen aksi universal (README 11.3). Satu komponen reusable, tetapi
 /// field yang tampil mengikuti konfigurasi jenis aksi sehingga setiap
@@ -29,7 +31,7 @@ class UniversalActionModal extends StatefulWidget {
       context,
       kicker: 'Aksi universal',
       title: 'Pengajuan Baru',
-      color: AppColors.yellow,
+      color: AppColors.warning,
       builder: (_) => UniversalActionModal(
         initialType: initialType,
         allowTypeSwitch: allowTypeSwitch,
@@ -183,7 +185,7 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
             const SizedBox(height: 8),
             PixelSegmented<UniversalRequestType>(
               selected: _type,
-              activeColor: AppColors.yellow,
+              activeColor: AppColors.warning,
               onChanged: (t) => setState(() {
                 _type = t;
                 _resetFor(t);
@@ -227,12 +229,12 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
             ),
           ),
           if (_formError != null) ...[
-            Text(_formError!, style: AppText.caption.copyWith(color: AppColors.red)),
+            Text(_formError!, style: AppText.caption.copyWith(color: AppColors.danger)),
             const SizedBox(height: 10),
           ],
           PixelButton(
             label: _type.submitLabel,
-            trailingIcon: Icons.send_rounded,
+            trailingIcon: Pixel.send,
             expand: true,
             onPressed: () => _submit(c),
           ),
@@ -286,7 +288,7 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
           child: InputDecorator(
             decoration: InputDecoration(
               labelText: label,
-              prefixIcon: const Icon(Icons.event_outlined, size: 18),
+              prefixIcon: const Icon(Pixel.calendar, size: 18),
             ),
             child: Text(
               _date == null ? 'Pilih tanggal' : Fmt.dayDate(_date!),
@@ -300,11 +302,15 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
         final ownId = c.auth.effectiveDivisionId;
         final options = project?.divisions.where((d) => d.id != ownId).toList() ?? [];
         return DropdownButtonFormField<String>(
+          icon: const Icon(Pixel.chevrondown, size: 20),
           initialValue: _targetDivisionId,
           isExpanded: true,
           decoration: InputDecoration(labelText: label),
           items: options
-              .map((d) => DropdownMenuItem(value: d.id, child: Text(d.name)))
+              .map((d) => DropdownMenuItem(
+                value: d.id,
+                child: DivisionMenuItemLabel(division: d, project: project!),
+              ))
               .toList(),
           onChanged: (v) => setState(() => _targetDivisionId = v),
         );
@@ -324,7 +330,7 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
                   onTap: () => setState(() => _asset = t),
                   child: PixelTag(
                     label: t.label,
-                    color: active ? AppColors.red : AppColors.muted,
+                    color: active ? AppColors.danger : AppColors.muted,
                     filled: active,
                   ),
                 );
@@ -355,6 +361,7 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             DropdownButtonFormField<String?>(
+              icon: const Icon(Pixel.chevrondown, size: 20),
               initialValue: _budgetItemId,
               isExpanded: true,
               decoration: InputDecoration(labelText: label),
@@ -380,8 +387,8 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
               label: needsCoordinator
                   ? 'Perlu persetujuan koordinator'
                   : 'Langsung ke Bendahara',
-              color: needsCoordinator ? AppColors.yellow : AppColors.green,
-              icon: needsCoordinator ? Icons.person_search_outlined : Icons.bolt,
+              color: needsCoordinator ? AppColors.warning : AppColors.success,
+              icon: needsCoordinator ? Pixel.contact : Pixel.zap,
             ),
           ],
         );
@@ -390,14 +397,14 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
         return PixelCard(
           onTap: () => setState(() => _receiptAttached = !_receiptAttached),
           semanticLabel: 'Lampirkan foto nota',
-          color: _receiptAttached ? AppColors.greenSoft : AppColors.white,
+          color: _receiptAttached ? AppColors.successSoft : AppColors.white,
           shadow: 2,
-          shadowColor: _receiptAttached ? AppColors.green : AppColors.ink,
+          shadowColor: _receiptAttached ? AppColors.success : AppColors.ink,
           child: Row(
             children: [
               PixelIconBox(
-                icon: _receiptAttached ? Icons.check : Icons.add_a_photo_outlined,
-                color: _receiptAttached ? AppColors.green : AppColors.blue,
+                icon: _receiptAttached ? Pixel.check : Pixel.camera,
+                color: _receiptAttached ? AppColors.success : AppColors.primary,
                 size: 34,
               ),
               const SizedBox(width: 12),

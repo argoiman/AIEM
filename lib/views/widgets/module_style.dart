@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/models/task_timer_model.dart';
 import 'package:aiem/models/user_project_model.dart';
+import 'package:pixelarticons/pixel.dart';
 
 /// Pemetaan visual (ikon & warna) untuk model domain. Ditaruh di View
 /// agar Model tetap bebas dari dependensi Flutter UI.
@@ -9,25 +10,25 @@ extension CapabilityModuleStyle on CapabilityModule {
   IconData get icon {
     switch (this) {
       case CapabilityModule.taskChecklist:
-        return Icons.checklist_rounded;
+        return Pixel.checkboxon;
       case CapabilityModule.documentsLetters:
-        return Icons.description_outlined;
+        return Pixel.filetext;
       case CapabilityModule.financeRab:
-        return Icons.account_balance_wallet_outlined;
+        return Pixel.wallet;
       case CapabilityModule.blueprint2d:
-        return Icons.grid_on_rounded;
+        return Pixel.grid3x3;
       case CapabilityModule.logisticsInventory:
-        return Icons.inventory_2_outlined;
+        return Pixel.archive;
       case CapabilityModule.rundownCoordination:
-        return Icons.timer_outlined;
+        return Pixel.hourglass;
       case CapabilityModule.medicalP3k:
-        return Icons.medical_services_outlined;
+        return Pixel.heart;
       case CapabilityModule.securityEmergency:
-        return Icons.shield_outlined;
+        return Pixel.shield;
       case CapabilityModule.publicationDocumentation:
-        return Icons.photo_camera_outlined;
+        return Pixel.camera;
       case CapabilityModule.communication:
-        return Icons.forum_outlined;
+        return Pixel.messagetext;
     }
   }
 
@@ -36,17 +37,17 @@ extension CapabilityModuleStyle on CapabilityModule {
       case CapabilityModule.taskChecklist:
       case CapabilityModule.rundownCoordination:
       case CapabilityModule.communication:
-        return AppColors.blue;
+        return AppColors.primary;
       case CapabilityModule.financeRab:
       case CapabilityModule.logisticsInventory:
-        return AppColors.green;
+        return AppColors.success;
       case CapabilityModule.documentsLetters:
       case CapabilityModule.blueprint2d:
-        return AppColors.yellow;
+        return AppColors.warning;
       case CapabilityModule.medicalP3k:
       case CapabilityModule.securityEmergency:
       case CapabilityModule.publicationDocumentation:
-        return AppColors.red;
+        return AppColors.danger;
     }
   }
 }
@@ -55,26 +56,26 @@ extension ProjectRoleStyle on ProjectRole {
   Color get color {
     switch (this) {
       case ProjectRole.ketuaPelaksana:
-        return AppColors.blue;
+        return AppColors.primary;
       case ProjectRole.koorlap:
-        return AppColors.red;
+        return AppColors.danger;
       case ProjectRole.koordinatorDivisi:
-        return AppColors.green;
+        return AppColors.success;
       case ProjectRole.anggotaDivisi:
-        return AppColors.yellow;
+        return AppColors.warning;
     }
   }
 
   IconData get icon {
     switch (this) {
       case ProjectRole.ketuaPelaksana:
-        return Icons.workspace_premium_outlined;
+        return Pixel.crown;
       case ProjectRole.koorlap:
-        return Icons.campaign_outlined;
+        return Pixel.megaphone;
       case ProjectRole.koordinatorDivisi:
-        return Icons.groups_2_outlined;
+        return Pixel.users;
       case ProjectRole.anggotaDivisi:
-        return Icons.person_outline;
+        return Pixel.user;
     }
   }
 }
@@ -83,17 +84,17 @@ extension TaskStatusStyle on TaskStatus {
   Color get color {
     switch (this) {
       case TaskStatus.requested:
-        return AppColors.yellow;
+        return AppColors.warning;
       case TaskStatus.todo:
         return AppColors.muted;
       case TaskStatus.inProgress:
-        return AppColors.blue;
+        return AppColors.primary;
       case TaskStatus.waiting:
-        return AppColors.yellow;
+        return AppColors.warning;
       case TaskStatus.done:
-        return AppColors.green;
+        return AppColors.success;
       case TaskStatus.cancelled:
-        return AppColors.red;
+        return AppColors.danger;
     }
   }
 }
@@ -104,9 +105,22 @@ extension TaskPriorityStyle on TaskPriority {
       case TaskPriority.low:
         return AppColors.muted;
       case TaskPriority.medium:
-        return AppColors.blue;
+        return AppColors.primary;
       case TaskPriority.high:
-        return AppColors.red;
+        return AppColors.danger;
     }
+  }
+}
+
+/// Warna khusus tiap divisi, ditentukan dari urutannya di proyek
+/// sehingga setiap divisi dalam satu proyek mendapat warna berbeda.
+extension ProjectDivisionColors on ProjectModel {
+  int divisionIndex({String? id, String? name}) => divisions.indexWhere(
+        (d) => (id != null && d.id == id) || (id == null && d.name == name),
+      );
+
+  Color divisionColor({String? id, String? name}) {
+    final index = divisionIndex(id: id, name: name);
+    return index < 0 ? AppColors.muted : AppColors.identityAt(index);
   }
 }

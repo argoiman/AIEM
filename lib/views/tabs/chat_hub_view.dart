@@ -4,6 +4,7 @@ import 'package:aiem/config/formatters.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/comms_docs_model.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:pixelarticons/pixel.dart';
 
 /// Tab 4 — Komunikasi Terpadu: lima ruang resmi dengan akses sesuai peran.
 class ChatHubView extends StatelessWidget {
@@ -12,30 +13,30 @@ class ChatHubView extends StatelessWidget {
   static IconData iconFor(ChatRoomType room) {
     switch (room) {
       case ChatRoomType.allCommittee:
-        return Icons.campaign_outlined;
+        return Pixel.megaphone;
       case ChatRoomType.bphCoordinators:
-        return Icons.groups_2_outlined;
+        return Pixel.users;
       case ChatRoomType.divisionInternal:
-        return Icons.workspaces_outline;
+        return Pixel.buildingcommunity;
       case ChatRoomType.coordinatorDirect:
-        return Icons.swap_calls;
+        return Pixel.messagereply;
       case ChatRoomType.emergency:
-        return Icons.warning_amber_rounded;
+        return Pixel.siren;
     }
   }
 
   static Color colorFor(ChatRoomType room) {
     switch (room) {
       case ChatRoomType.allCommittee:
-        return AppColors.blue;
+        return AppColors.primary;
       case ChatRoomType.bphCoordinators:
         return AppColors.ink;
       case ChatRoomType.divisionInternal:
-        return AppColors.green;
+        return AppColors.success;
       case ChatRoomType.coordinatorDirect:
-        return AppColors.yellow;
+        return AppColors.warning;
       case ChatRoomType.emergency:
-        return AppColors.red;
+        return AppColors.danger;
     }
   }
 
@@ -53,8 +54,8 @@ class ChatHubView extends StatelessWidget {
             const PixelSectionHeader(
               kicker: 'Komunikasi terpadu',
               title: 'Chat Hub',
-              icon: Icons.forum_outlined,
-              color: AppColors.blue,
+              icon: Pixel.messagetext,
+              color: AppColors.primary,
             ),
             Text(
               'Diskusi resmi tetap terhubung dengan proyek. Ruang yang terkunci '
@@ -65,9 +66,9 @@ class ChatHubView extends StatelessWidget {
             if (emergency != null) ...[
               PixelTag(
                 label: 'Ada siaran darurat aktif',
-                color: AppColors.red,
+                color: AppColors.danger,
                 filled: true,
-                icon: Icons.warning_amber_rounded,
+                icon: Pixel.siren,
               ),
               const SizedBox(height: 12),
             ],
@@ -96,11 +97,8 @@ class ChatHubView extends StatelessWidget {
                   child: Row(
                     children: [
                       PixelIconBox(
-                        icon: allowed ? iconFor(room) : Icons.lock_outline,
+                        icon: allowed ? iconFor(room) : Pixel.lock,
                         color: allowed ? color : AppColors.muted,
-                        iconColor: color == AppColors.yellow
-                            ? AppColors.ink
-                            : AppColors.white,
                         outlined: !allowed,
                       ),
                       const SizedBox(width: 12),
@@ -141,14 +139,14 @@ class ChatHubView extends StatelessWidget {
             }),
             const SizedBox(height: 6),
             PixelCard(
-              color: AppColors.yellowSoft,
-              borderColor: AppColors.yellowDeep,
+              color: AppColors.warningSoft,
+              borderColor: AppColors.warningDeep,
               shadow: 0,
               padding: const EdgeInsets.all(12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline, size: 18, color: AppColors.yellowDeep),
+                  const Icon(Pixel.infobox, size: 18, color: AppColors.warningDeep),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -239,7 +237,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(10),
-                  color: AppColors.red,
+                  color: AppColors.danger,
                   child: Text(
                     'Untuk laporan kejadian lapangan. Gunakan seperlunya.',
                     style: AppText.mono(size: 10, color: AppColors.white),
@@ -251,7 +249,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                         child: Padding(
                           padding: EdgeInsets.all(24),
                           child: EmptyStateBox(
-                            icon: Icons.chat_bubble_outline,
+                            icon: Pixel.message,
                             title: 'Belum ada pesan',
                             message: 'Mulai percakapan resmi di ruang ini.',
                           ),
@@ -302,7 +300,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                       const SizedBox(width: 8),
                       PixelButton(
                         label: isEmergency ? 'Siarkan' : 'Kirim',
-                        icon: Icons.send_rounded,
+                        icon: Pixel.send,
                         compact: true,
                         variant: isEmergency
                             ? PixelButtonVariant.danger
@@ -338,18 +336,17 @@ class _Bubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final emergency = message.isEmergency;
     final bg = emergency
-        ? (message.isResolved ? AppColors.paperDeep : AppColors.redSoft)
-        : (mine ? AppColors.blueSoft : AppColors.white);
-    final shadow = emergency ? AppColors.red : (mine ? AppColors.blue : AppColors.ink);
+        ? (message.isResolved ? AppColors.paperDeep : AppColors.dangerSoft)
+        : (mine ? AppColors.primarySoft : AppColors.white);
+    final shadow = emergency ? AppColors.danger : (mine ? AppColors.primary : AppColors.ink);
+    final personColor = PixelAvatar.colorFor(message.senderName);
 
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
+    final bubble = ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.8,
+          maxWidth: MediaQuery.of(context).size.width * (mine ? 0.8 : 0.72),
         ),
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.only(bottom: 12),
           child: PixelCard(
             color: bg,
             shadow: 2,
@@ -360,13 +357,26 @@ class _Bubble extends StatelessWidget {
               children: [
                 if (!mine)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 3),
-                    child: Text(
-                      '${message.senderName} • ${message.senderRoleLabel}',
-                      style: AppText.mono(size: 9.5, color: AppColors.ink, weight: FontWeight.w700),
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: message.senderName,
+                            style: AppText.heading(
+                              size: 14,
+                              color: AppColors.textOf(personColor),
+                            ),
+                          ),
+                          TextSpan(
+                            text: '  ${message.senderRoleLabel.toUpperCase()}',
+                            style: AppText.mono(size: 9.5, letterSpacing: 0.8),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                Text(message.text, style: AppText.body.copyWith(fontSize: 13.5)),
+                Text(message.text, style: AppText.body.copyWith(fontSize: 14)),
                 const SizedBox(height: 4),
                 Row(
                   mainAxisSize: MainAxisSize.min,
@@ -377,7 +387,7 @@ class _Bubble extends StatelessWidget {
                       const SizedBox(width: 8),
                       PixelTag(
                         label: message.isResolved ? 'Ditangani' : 'Aktif',
-                        color: message.isResolved ? AppColors.green : AppColors.red,
+                        color: message.isResolved ? AppColors.success : AppColors.danger,
                       ),
                     ],
                     if (canResolve) ...[
@@ -386,9 +396,9 @@ class _Bubble extends StatelessWidget {
                         onTap: onResolve,
                         child: const PixelTag(
                           label: 'Tandai ditangani',
-                          color: AppColors.green,
+                          color: AppColors.success,
                           filled: true,
-                          icon: Icons.check,
+                          icon: Pixel.check,
                         ),
                       ),
                     ],
@@ -398,7 +408,23 @@ class _Bubble extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      );
+
+    if (mine) {
+      return Align(alignment: Alignment.centerRight, child: bubble);
+    }
+    // Pesan orang lain: avatar berwarna khas tiap orang di sebelah kiri.
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PixelAvatar(
+          initials: PixelAvatar.initialsOf(message.senderName),
+          color: personColor,
+          size: 34,
+        ),
+        const SizedBox(width: 8),
+        Flexible(child: bubble),
+      ],
     );
   }
 }

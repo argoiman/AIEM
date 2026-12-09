@@ -12,6 +12,7 @@ import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/task_widgets.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
+import 'package:pixelarticons/pixel.dart';
 
 enum _WorkspaceSection { tasks, requests, modules }
 
@@ -74,7 +75,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
             padding: const EdgeInsets.all(16),
             children: const [
               EmptyStateBox(
-                icon: Icons.account_tree_outlined,
+                icon: Pixel.tournament,
                 title: 'Belum ada divisi',
                 message: 'Ketua Pelaksana perlu membuat divisi terlebih dahulu.',
               ),
@@ -104,7 +105,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
             .where((m) => m.divisionId == division!.id && m.isActive)
             .toList();
         final index = project.divisions.indexOf(division);
-        final accent = AppColors.accentAt(index < 0 ? 0 : index);
+        final accent = AppColors.identityAt(index < 0 ? 0 : index);
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
@@ -135,11 +136,11 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
                         ),
                       ),
                       if (isOwn)
-                        const PixelTag(label: 'Divisi Anda', color: AppColors.blue, filled: true),
+                        const PixelTag(label: 'Divisi Anda', color: AppColors.primary, filled: true),
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Text(division.name, style: AppText.pixel(size: 18)),
+                  Text(division.name, style: AppText.heading(size: 22)),
                   const SizedBox(height: 4),
                   Text(
                     'Koordinator: ${division.coordinatorName ?? "belum ditunjuk"} • ${members.length} anggota',
@@ -151,13 +152,17 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
                       Expanded(
                         child: PixelProgressBar(
                           value: summary.hasItems ? summary.percentage / 100 : 0,
-                          color: AppColors.green,
+                          color: AppColors.ink,
                         ),
                       ),
                       const SizedBox(width: 10),
                       Text(
                         summary.hasItems ? summary.formattedPercentage : '—',
-                        style: AppText.pixel(size: 14, color: AppColors.green),
+                        style: AppText.pixel(
+                            size: 14,
+                            color: summary.hasItems
+                                ? ProgressLevel.of(summary.percentage).textColor
+                                : AppColors.muted),
                       ),
                     ],
                   ),
@@ -177,7 +182,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
                               message: '${m.userName} • ${m.role.label}',
                               child: PixelAvatar(
                                 initials: PixelAvatar.initialsOf(m.userName),
-                                color: m.role.color,
+                                color: PixelAvatar.colorFor(m.userName),
                                 size: 30,
                               ),
                             ),
@@ -191,7 +196,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
             const SizedBox(height: 16),
             PixelSegmented<_WorkspaceSection>(
               selected: _section,
-              activeColor: AppColors.green,
+              activeColor: AppColors.success,
               onChanged: (s) => setState(() => _section = s),
               options: [
                 (_WorkspaceSection.tasks, 'Tugas (${tasks.length})'),
@@ -233,7 +238,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
               child: Row(
                 children: [
                   Icon(
-                    _hideDone ? Icons.check_box : Icons.check_box_outline_blank,
+                    _hideDone ? Pixel.checkboxon : Pixel.checkbox,
                     size: 18,
                     color: AppColors.ink,
                   ),
@@ -252,7 +257,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
           if (canManage)
             PixelButton(
               label: 'Tugas',
-              icon: Icons.add,
+              icon: Pixel.plus,
               compact: true,
               variant: PixelButtonVariant.success,
               onPressed: () => showAddTaskSheet(context, division),
@@ -262,7 +267,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
       const SizedBox(height: 12),
       if (tasks.isEmpty)
         EmptyStateBox(
-          icon: Icons.checklist_rtl,
+          icon: Pixel.checkboxon,
           title: 'Checklist kosong',
           message: canManage
               ? 'Tambahkan tugas manual atau impor dari catatan rapat.'
@@ -302,7 +307,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
       if (isOwn)
         PixelButton(
           label: 'Minta Tugas ke Divisi Lain',
-          icon: Icons.swap_horiz,
+          icon: Pixel.sorthorizontal,
           expand: true,
           variant: PixelButtonVariant.secondary,
           onPressed: () => UniversalActionModal.show(
@@ -315,8 +320,8 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
       PixelSectionHeader(
         kicker: 'Menunggu keputusan',
         title: 'Masuk (${incoming.length})',
-        icon: Icons.call_received,
-        color: AppColors.yellowDeep,
+        icon: Pixel.cornerdownleft,
+        color: AppColors.warningDeep,
       ),
       if (incoming.isEmpty)
         Text('Tidak ada permintaan masuk.', style: AppText.caption)
@@ -331,8 +336,8 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
       PixelSectionHeader(
         kicker: 'Dari divisi ini',
         title: 'Keluar (${outgoing.length})',
-        icon: Icons.call_made,
-        color: AppColors.blue,
+        icon: Pixel.cornerrightup,
+        color: AppColors.primary,
       ),
       if (outgoing.isEmpty)
         Text('Belum pernah mengirim permintaan.', style: AppText.caption)
@@ -355,7 +360,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
     if (division.modules.isEmpty) {
       return const [
         EmptyStateBox(
-          icon: Icons.extension_off_outlined,
+          icon: Pixel.blocks,
           title: 'Belum ada modul aktif',
           message: 'Ketua dapat mengaktifkan modul saat membuat atau mengatur proyek.',
         ),
@@ -388,7 +393,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
                   color: module.color,
                   size: 34,
                   iconColor:
-                      module.color == AppColors.yellow ? AppColors.ink : AppColors.white,
+                      AppColors.onAccent(module.color),
                 ),
                 const Spacer(),
                 Text(

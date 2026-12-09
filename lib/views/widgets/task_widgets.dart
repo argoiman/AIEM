@@ -6,6 +6,8 @@ import 'package:aiem/models/task_timer_model.dart';
 import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:pixelarticons/pixel.dart';
+import 'package:aiem/views/widgets/division_label.dart';
 
 /// Satu baris checklist tugas.
 class TaskTile extends StatelessWidget {
@@ -37,7 +39,7 @@ class TaskTile extends StatelessWidget {
       onTap: onTap,
       semanticLabel: task.title,
       shadow: 2,
-      shadowColor: overdue ? AppColors.red : AppColors.ink,
+      shadowColor: overdue ? AppColors.danger : AppColors.ink,
       padding: const EdgeInsets.fromLTRB(4, 6, 12, 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,7 +59,11 @@ class TaskTile extends StatelessWidget {
                   if (showDivision && divisionName != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 2),
-                      child: MonoKicker(divisionName!, size: 9),
+                      child: DivisionLabel(
+                        name: divisionName!,
+                        divisionId: task.divisionId,
+                        size: 9,
+                      ),
                     ),
                   Text(
                     task.title,
@@ -84,22 +90,22 @@ class TaskTile extends StatelessWidget {
                         PixelTag(
                           label: Fmt.dueLabel(due, now: now),
                           color: overdue
-                              ? AppColors.red
-                              : (dueSoon ? AppColors.yellow : AppColors.muted),
+                              ? AppColors.danger
+                              : (dueSoon ? AppColors.warning : AppColors.muted),
                           filled: overdue,
-                          icon: Icons.schedule,
+                          icon: Pixel.clock,
                         ),
                       if (task.priority == TaskPriority.high)
                         const PixelTag(
                           label: 'Prioritas',
-                          color: AppColors.red,
-                          icon: Icons.priority_high,
+                          color: AppColors.danger,
+                          icon: Pixel.warningdiamond,
                         ),
                       if (task.hasReminder)
                         Icon(
                           task.reminderForWholeDivision
-                              ? Icons.notifications_active_outlined
-                              : Icons.notifications_none,
+                              ? Pixel.bellring
+                              : Pixel.bell,
                           size: 15,
                           color: AppColors.muted,
                         ),
@@ -139,16 +145,16 @@ class TaskRequestCard extends StatelessWidget {
     final auth = AiemScope.of(context).auth;
     final due = task.dueDate;
     return PixelCard(
-      color: incoming && task.isPendingRequest ? AppColors.yellowSoft : AppColors.white,
+      color: incoming && task.isPendingRequest ? AppColors.warningSoft : AppColors.white,
       shadow: 3,
-      shadowColor: incoming ? AppColors.yellow : AppColors.ink,
+      shadowColor: incoming ? AppColors.warning : AppColors.ink,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Icon(
-                incoming ? Icons.call_received : Icons.call_made,
+                incoming ? Pixel.cornerdownleft : Pixel.cornerrightup,
                 size: 14,
                 color: AppColors.ink,
               ),
@@ -178,7 +184,7 @@ class TaskRequestCard extends StatelessWidget {
           if (task.rejectionReason != null) ...[
             const SizedBox(height: 4),
             Text('Alasan: ${task.rejectionReason}',
-                style: AppText.caption.copyWith(color: AppColors.red)),
+                style: AppText.caption.copyWith(color: AppColors.danger)),
           ],
           if (incoming && task.isPendingRequest) ...[
             const SizedBox(height: 10),
@@ -188,7 +194,7 @@ class TaskRequestCard extends StatelessWidget {
                   Expanded(
                     child: PixelButton(
                       label: 'Terima',
-                      icon: Icons.check,
+                      icon: Pixel.check,
                       compact: true,
                       expand: true,
                       variant: PixelButtonVariant.success,
@@ -210,7 +216,7 @@ class TaskRequestCard extends StatelessWidget {
                   Expanded(
                     child: PixelButton(
                       label: 'Tolak',
-                      icon: Icons.close,
+                      icon: Pixel.close,
                       compact: true,
                       expand: true,
                       variant: PixelButtonVariant.secondary,
@@ -311,7 +317,7 @@ Future<void> showTaskDetailSheet(BuildContext context, TaskItem initial) {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: selected && status.color != AppColors.yellow
+                        color: selected && status.color != AppColors.warning
                             ? AppColors.white
                             : AppColors.ink,
                       ),
@@ -330,7 +336,7 @@ Future<void> showTaskDetailSheet(BuildContext context, TaskItem initial) {
               const SizedBox(height: 16),
               PixelButton(
                 label: 'Batalkan Tugas',
-                icon: Icons.block,
+                icon: Pixel.cancel,
                 variant: PixelButtonVariant.secondary,
                 onPressed: () async {
                   final ok = await showPixelConfirm(
@@ -358,7 +364,7 @@ Future<void> showAddTaskSheet(BuildContext context, DivisionModel division) {
     context,
     kicker: division.name,
     title: 'Tambah Tugas',
-    color: AppColors.green,
+    color: AppColors.success,
     builder: (_) => _AddTaskForm(division: division),
   );
 }
@@ -421,7 +427,7 @@ class _AddTaskFormState extends State<_AddTaskForm> {
             controller: pic,
             decoration: const InputDecoration(
               labelText: 'PENANGGUNG JAWAB (PIC)',
-              prefixIcon: Icon(Icons.person_outline, size: 18),
+              prefixIcon: Icon(Pixel.user, size: 18),
             ),
           ),
           const SizedBox(height: 12),
@@ -438,7 +444,7 @@ class _AddTaskFormState extends State<_AddTaskForm> {
             child: InputDecorator(
               decoration: const InputDecoration(
                 labelText: 'DEADLINE',
-                prefixIcon: Icon(Icons.event_outlined, size: 18),
+                prefixIcon: Icon(Pixel.calendar, size: 18),
               ),
               child: Text(
                 _due == null ? 'Tanpa deadline' : Fmt.dayDate(_due!),
@@ -478,7 +484,7 @@ class _AddTaskFormState extends State<_AddTaskForm> {
           const SizedBox(height: 12),
           PixelButton(
             label: 'Simpan Tugas',
-            icon: Icons.check,
+            icon: Pixel.check,
             expand: true,
             variant: PixelButtonVariant.success,
             onPressed: () {

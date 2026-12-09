@@ -60,13 +60,13 @@ class ModulePlaceholderPage extends StatelessWidget {
                   color: module.color,
                   size: 56,
                   iconColor:
-                      module.color == AppColors.yellow ? AppColors.ink : AppColors.white,
+                      AppColors.onAccent(module.color),
                 ),
                 const SizedBox(height: 12),
-                Text(module.label.toUpperCase(),
-                    textAlign: TextAlign.center, style: AppText.pixel(size: 16)),
+                Text(module.label,
+                    textAlign: TextAlign.center, style: AppText.heading(size: 20)),
                 const SizedBox(height: 6),
-                const PixelTag(label: 'Segera hadir', color: AppColors.yellow, filled: true),
+                const PixelTag(label: 'Segera hadir', color: AppColors.warning, filled: true),
                 const SizedBox(height: 10),
                 Text(
                   'Modul ini sudah aktif untuk divisi Anda. Tampilan lengkapnya dibangun '

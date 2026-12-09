@@ -10,6 +10,8 @@ import 'package:aiem/views/tabs/home_command_view.dart';
 import 'package:aiem/views/tabs/rundown_live_view.dart';
 import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:pixelarticons/pixel.dart';
+import 'package:aiem/views/widgets/division_label.dart';
 
 class MainTabShell extends StatefulWidget {
   const MainTabShell({super.key});
@@ -30,11 +32,11 @@ class _MainTabShellState extends State<MainTabShell> {
   int _currentIndex = 0;
 
   static const _items = [
-    _NavItem('Beranda', Icons.space_dashboard_outlined, AppColors.blue),
-    _NavItem('Divisi Saya', Icons.work_outline_rounded, AppColors.green),
-    _NavItem('Rundown', Icons.timer_outlined, AppColors.red),
-    _NavItem('Komunikasi', Icons.forum_outlined, AppColors.yellow),
-    _NavItem('AI & Dokumen', Icons.auto_awesome_outlined, AppColors.ink),
+    _NavItem('Beranda', Pixel.home, AppColors.primary),
+    _NavItem('Divisi Saya', Pixel.briefcase, AppColors.success),
+    _NavItem('Rundown', Pixel.hourglass, AppColors.danger),
+    _NavItem('Komunikasi', Pixel.messagetext, AppColors.warning),
+    _NavItem('AI & Dokumen', Pixel.sparkle, AppColors.ink),
   ];
 
   void _goTo(int index) => setState(() => _currentIndex = index);
@@ -93,7 +95,7 @@ class _MainTabShellState extends State<MainTabShell> {
                                 ),
                               ),
                               if (active)
-                                const Icon(Icons.check, size: 18, color: AppColors.ink),
+                                const Icon(Pixel.check, size: 18, color: AppColors.ink),
                             ],
                           ),
                         ),
@@ -102,11 +104,15 @@ class _MainTabShellState extends State<MainTabShell> {
                     if (divisions.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
+                        icon: const Icon(Pixel.chevrondown, size: 20),
                         initialValue: selectedDivisionId,
                         isExpanded: true,
                         decoration: const InputDecoration(labelText: 'DIVISI UJI'),
                         items: divisions
-                            .map((d) => DropdownMenuItem(value: d.id, child: Text(d.name)))
+                            .map((d) => DropdownMenuItem(
+                                  value: d.id,
+                                  child: DivisionMenuItemLabel(division: d, project: project),
+                                ))
                             .toList(),
                         onChanged: (v) {
                           if (v != null) setDialogState(() => selectedDivisionId = v);
@@ -168,16 +174,18 @@ class _MainTabShellState extends State<MainTabShell> {
 
         return Scaffold(
           appBar: AppBar(
-            toolbarHeight: 64,
-            titleSpacing: 6,
-            leading: IconButton(
-              tooltip: 'Ganti Proyek',
+            toolbarHeight: 74,
+            titleSpacing: 4,
+            leadingWidth: 64,
+            leading: PixelBackButton(
+              tooltip: 'Kembali ke daftar proyek',
               onPressed: auth.clearActiveProject,
-              icon: const Icon(Icons.swap_horiz_rounded),
             ),
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const AiemBrandKicker(),
+                const SizedBox(height: 3),
                 Text(
                   project.name,
                   maxLines: 1,
@@ -207,16 +215,16 @@ class _MainTabShellState extends State<MainTabShell> {
                 onPressed: () => _showSimulationDialog(c),
                 icon: Icon(
                   auth.isSimulationMode
-                      ? Icons.theater_comedy
-                      : Icons.theater_comedy_outlined,
-                  color: auth.isSimulationMode ? AppColors.red : AppColors.ink,
+                      ? Pixel.spotlight
+                      : Pixel.spotlight,
+                  color: auth.isSimulationMode ? AppColors.danger : AppColors.ink,
                 ),
               ),
               if (role.canInviteMember)
                 IconButton(
                   tooltip: 'Buat Undangan',
                   onPressed: () => CreateInviteSheet.show(context),
-                  icon: const Icon(Icons.person_add_alt_1_outlined),
+                  icon: const Icon(Pixel.userplus),
                 ),
             ],
           ),
@@ -227,7 +235,7 @@ class _MainTabShellState extends State<MainTabShell> {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                   decoration: const BoxDecoration(
-                    color: AppColors.yellow,
+                    color: AppColors.warning,
                     border: Border(bottom: AppTheme.inkBorder),
                   ),
                   child: Text(
@@ -280,7 +288,7 @@ class _PixelNavBar extends StatelessWidget {
               final item = items[index];
               final active = index == currentIndex;
               final fg = active
-                  ? (item.color == AppColors.yellow ? AppColors.ink : AppColors.white)
+                  ? AppColors.onAccent(item.color)
                   : AppColors.ink;
               return Expanded(
                 child: Semantics(

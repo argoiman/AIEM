@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:aiem/config/app_constants.dart';
 import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/config/formatters.dart';
 import 'package:aiem/models/user_project_model.dart';
@@ -7,6 +6,7 @@ import 'package:aiem/views/auth/create_project_wizard.dart';
 import 'package:aiem/views/auth/invite_confirm_dialog.dart';
 import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:pixelarticons/pixel.dart';
 
 /// Project Switcher: berpindah proyek seperti berpindah server
 /// pada aplikasi komunitas (README 7.1).
@@ -37,12 +37,12 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
               IconButton(
                 tooltip: 'Terima Undangan Proyek',
                 onPressed: () => InviteConfirmDialog.show(context),
-                icon: const Icon(Icons.link_rounded),
+                icon: const Icon(Pixel.link),
               ),
               IconButton(
                 tooltip: 'Keluar Akun',
                 onPressed: auth.logout,
-                icon: const Icon(Icons.logout_rounded),
+                icon: const Icon(Pixel.logout),
               ),
             ],
           ),
@@ -53,12 +53,12 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
                 if (user != null)
                   PixelCard(
                     color: AppColors.ink,
-                    shadowColor: AppColors.blue,
+                    shadowColor: AppColors.primary,
                     child: Row(
                       children: [
                         PixelAvatar(
                           initials: user.initials,
-                          color: AppColors.yellow,
+                          color: PixelAvatar.colorFor(user.name),
                           size: 44,
                         ),
                         const SizedBox(width: 12),
@@ -93,7 +93,7 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
                 const SizedBox(height: 20),
                 MonoKicker('Pilih ruang kerja'),
                 const SizedBox(height: 4),
-                Text('PROYEK ACARA', style: AppText.pixel(size: 22)),
+                Text('Proyek Acara', style: AppText.heading(size: 26)),
                 const SizedBox(height: 6),
                 Text(
                   'Role diatur per proyek — peran Anda bisa berbeda di setiap acara.',
@@ -112,8 +112,8 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
                 if (projects.isEmpty)
                   EmptyStateBox(
                     icon: _showArchived
-                        ? Icons.inventory_2_outlined
-                        : Icons.rocket_launch_outlined,
+                        ? Pixel.archive
+                        : Pixel.target,
                     title: _showArchived
                         ? 'Belum ada arsip'
                         : 'Belum ada proyek aktif',
@@ -133,12 +133,6 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
                       ),
                     );
                   }),
-                const SizedBox(height: 4),
-                PixelTag(
-                  label: AppConstants.simulationNotice,
-                  color: AppColors.muted,
-                  icon: Icons.info_outline,
-                ),
               ],
             ),
           ),
@@ -154,7 +148,7 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
                   Expanded(
                     child: PixelButton(
                       label: 'Buat Proyek',
-                      icon: Icons.add,
+                      icon: Pixel.plus,
                       expand: true,
                       onPressed: () => pushAiemPage<void>(
                         context,
@@ -166,7 +160,7 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
                   Expanded(
                     child: PixelButton(
                       label: 'Gabung',
-                      icon: Icons.link_rounded,
+                      icon: Pixel.link,
                       variant: PixelButtonVariant.secondary,
                       expand: true,
                       onPressed: () => InviteConfirmDialog.show(context),
@@ -232,7 +226,7 @@ class _ProjectCard extends StatelessWidget {
                           label: isActive
                               ? Fmt.dueLabel(project.eventDate)
                               : 'Arsip',
-                          color: isActive ? AppColors.green : AppColors.muted,
+                          color: isActive ? AppColors.success : AppColors.muted,
                           filled: isActive,
                         ),
                       ],
@@ -258,11 +252,11 @@ class _ProjectCard extends StatelessWidget {
                         ),
                         PixelTag(
                           label: Fmt.date(project.eventDate),
-                          icon: Icons.event_outlined,
+                          icon: Pixel.calendar,
                         ),
                         PixelTag(
                           label: '${project.divisions.length} divisi',
-                          icon: Icons.account_tree_outlined,
+                          icon: Pixel.tournament,
                         ),
                       ],
                     ),
@@ -270,7 +264,7 @@ class _ProjectCard extends StatelessWidget {
                       const SizedBox(height: 8),
                       Row(
                         children: [
-                          const Icon(Icons.place_outlined,
+                          const Icon(Pixel.mappin,
                               size: 14, color: AppColors.muted),
                           const SizedBox(width: 4),
                           Expanded(

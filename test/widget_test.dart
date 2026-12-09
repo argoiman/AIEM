@@ -15,6 +15,7 @@ import 'package:aiem/views/modules/finance_page.dart';
 import 'package:aiem/views/modules/letters_page.dart';
 import 'package:aiem/views/modules/pubdok_page.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:pixelarticons/pixel.dart';
 
 TaskItem _task(String id, TaskStatus status) => TaskItem(
       id: id,
@@ -274,7 +275,7 @@ void main() {
       );
       await tester.tap(find.text('Masuk dengan Google'));
       await tester.pumpAndSettle();
-      expect(find.text('PROYEK ACARA'), findsOneWidget);
+      expect(find.text('Proyek Acara'), findsOneWidget);
 
       await tester.tap(find.text('Seminar Nasional Ilmu Komputer 2026'));
       await tester.pumpAndSettle();
@@ -300,7 +301,7 @@ void main() {
       // Tab 4: Komunikasi
       await tester.tap(find.text('Komunikasi'));
       await tester.pumpAndSettle();
-      expect(find.text('CHAT HUB'), findsOneWidget);
+      expect(find.text('Chat Hub'), findsOneWidget);
       expect(find.text(ChatRoomType.emergency.label), findsOneWidget);
 
       // Tab 5: AI & Dokumen
@@ -309,7 +310,7 @@ void main() {
       expect(find.text('ASISTEN AIEM'), findsOneWidget);
       await tester.tap(find.text('Brankas Dokumen'));
       await tester.pumpAndSettle();
-      expect(find.text('BRANKAS DOKUMEN'), findsOneWidget);
+      expect(find.text('Brankas Dokumen'), findsWidgets);
     });
 
     testWidgets('UniversalActionModal menampilkan field sesuai jenis aksi', (tester) async {
@@ -392,8 +393,8 @@ void main() {
         await tester.tap(find.textContaining(tab).first);
         await tester.pumpAndSettle();
       }
-      expect(find.text('KEUANGAN & RAB'), findsOneWidget);
-      Navigator.of(tester.element(find.text('KEUANGAN & RAB'))).pop();
+      expect(find.text('Keuangan & RAB'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Keuangan & RAB'))).pop();
       await tester.pumpAndSettle();
 
       pushAiemPage<void>(context, (_) => const PubdokPage());
@@ -403,12 +404,12 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(c.pubdok.canManage, isTrue);
-      Navigator.of(tester.element(find.text('PUBLIKASI & DOKUMENTASI'))).pop();
+      Navigator.of(tester.element(find.text('Publikasi & Dokumentasi').last)).pop();
       await tester.pumpAndSettle();
 
       pushAiemPage<void>(context, (_) => const LettersPage());
       await tester.pumpAndSettle();
-      expect(find.text('PERSURATAN'), findsOneWidget);
+      expect(find.text('Persuratan'), findsOneWidget);
     });
 
     testWidgets('Anggota melihat ruang BPH terkunci', (tester) async {
@@ -428,7 +429,7 @@ void main() {
       await tester.tap(find.text('Komunikasi'));
       await tester.pumpAndSettle();
       expect(find.text('Terkunci untuk peran Anda'), findsNWidgets(2));
-      expect(find.byIcon(Icons.lock_outline), findsNWidgets(2));
+      expect(find.byIcon(Pixel.lock), findsNWidgets(2));
     });
   });
 }

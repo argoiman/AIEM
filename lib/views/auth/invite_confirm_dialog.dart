@@ -5,6 +5,8 @@ import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:pixelarticons/pixel.dart';
+import 'package:aiem/views/widgets/division_label.dart';
 
 /// Dialog konfirmasi undangan (README 9.2). Penerima wajib memeriksa
 /// proyek, peran, dan divisi sebelum menekan "Terima Join".
@@ -95,7 +97,7 @@ class _InviteConfirmDialogState extends State<InviteConfirmDialog> {
                       tokenController.text = invite.token;
                       _errorMessage = null;
                     }),
-                    child: PixelTag(label: invite.token, color: AppColors.blue),
+                    child: PixelTag(label: invite.token, color: AppColors.primary),
                   );
                 }).toList(),
               ),
@@ -123,11 +125,11 @@ class _InviteConfirmDialogState extends State<InviteConfirmDialog> {
                         ),
                         PixelTag(
                           label: preview.divisionName,
-                          icon: Icons.account_tree_outlined,
+                          icon: Pixel.tournament,
                         ),
                         PixelTag(
                           label: 'Berlaku s.d. ${Fmt.dateTime(preview.expiresAt)}',
-                          icon: Icons.schedule,
+                          icon: Pixel.clock,
                           color: AppColors.muted,
                         ),
                       ],
@@ -139,19 +141,19 @@ class _InviteConfirmDialogState extends State<InviteConfirmDialog> {
             if (_errorMessage != null) ...[
               const SizedBox(height: 12),
               PixelCard(
-                color: AppColors.redSoft,
-                borderColor: AppColors.red,
+                color: AppColors.dangerSoft,
+                borderColor: AppColors.danger,
                 shadow: 0,
                 padding: const EdgeInsets.all(10),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline,
-                        color: AppColors.red, size: 18),
+                    const Icon(Pixel.squarealert,
+                        color: AppColors.danger, size: 18),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         _errorMessage!,
-                        style: AppText.caption.copyWith(color: AppColors.red),
+                        style: AppText.caption.copyWith(color: AppColors.danger),
                       ),
                     ),
                   ],
@@ -187,7 +189,7 @@ class CreateInviteSheet extends StatefulWidget {
       context,
       kicker: 'Undangan berjenjang',
       title: 'Buat Tautan Undangan',
-      color: AppColors.green,
+      color: AppColors.success,
       builder: (_) => const CreateInviteSheet(),
     );
   }
@@ -214,7 +216,7 @@ class _CreateInviteSheetState extends State<CreateInviteSheet> {
     ];
     if (allowedRoles.isEmpty) {
       return const EmptyStateBox(
-        icon: Icons.lock_outline,
+        icon: Pixel.lock,
         title: 'Tidak memiliki akses',
         message: 'Hanya Ketua dan Koordinator Divisi yang dapat membuat undangan.',
       );
@@ -229,7 +231,7 @@ class _CreateInviteSheetState extends State<CreateInviteSheet> {
         : project.divisions;
     if (divisions.isEmpty) {
       return const EmptyStateBox(
-        icon: Icons.account_tree_outlined,
+        icon: Pixel.tournament,
         title: 'Divisi tidak ditemukan',
         message: 'Anda belum terdaftar di divisi mana pun pada proyek ini.',
       );
@@ -254,11 +256,15 @@ class _CreateInviteSheetState extends State<CreateInviteSheet> {
         ),
         const SizedBox(height: 14),
         DropdownButtonFormField<String>(
+          icon: const Icon(Pixel.chevrondown, size: 20),
           initialValue: divisionId,
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'DIVISI TUJUAN'),
           items: divisions
-              .map((d) => DropdownMenuItem(value: d.id, child: Text(d.name)))
+              .map((d) => DropdownMenuItem(
+                value: d.id,
+                child: DivisionMenuItemLabel(division: d, project: project),
+              ))
               .toList(),
           onChanged: (v) => setState(() {
             _divisionId = v;
@@ -273,13 +279,13 @@ class _CreateInviteSheetState extends State<CreateInviteSheet> {
         const SizedBox(height: 16),
         if (_createdToken != null) ...[
           PixelCard(
-            color: AppColors.greenSoft,
-            borderColor: AppColors.green,
-            shadowColor: AppColors.green,
+            color: AppColors.successSoft,
+            borderColor: AppColors.success,
+            shadowColor: AppColors.success,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                MonoKicker('Token dibuat', color: AppColors.green),
+                MonoKicker('Token dibuat', color: AppColors.success),
                 const SizedBox(height: 4),
                 SelectableText(
                   _createdToken!,
@@ -294,7 +300,7 @@ class _CreateInviteSheetState extends State<CreateInviteSheet> {
         ],
         PixelButton(
           label: 'Buat Tautan',
-          icon: Icons.link_rounded,
+          icon: Pixel.link,
           expand: true,
           variant: PixelButtonVariant.success,
           onPressed: () {

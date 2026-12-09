@@ -5,10 +5,7 @@ class AppConstants {
 
   static const String appName = 'AIEM';
   static const String appFullName = 'All In Event Management';
-  static const String appPronunciation = 'I Am';
   static const String appTagline = 'One Workspace for Every Event Team';
-  static const String simulationNotice =
-      'Mode Simulasi Lokal — Sinkronisasi Supabase menyusul';
 
   static const List<ProjectTemplatePreset> projectTemplates = [
     ProjectTemplatePreset(

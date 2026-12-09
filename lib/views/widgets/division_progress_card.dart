@@ -3,6 +3,7 @@ import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/models/task_timer_model.dart';
 import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:aiem/views/widgets/division_label.dart';
 
 class DivisionProgressCard extends StatelessWidget {
   final DivisionModel division;
@@ -20,32 +21,23 @@ class DivisionProgressCard extends StatelessWidget {
     this.onTap,
   });
 
-  Color get _progressColor {
-    if (!summary.hasItems) return AppColors.muted;
-    if (summary.percentage >= 75) return AppColors.green;
-    if (summary.percentage >= 40) return AppColors.blue;
-    return AppColors.red;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final color = _progressColor;
+    final level = ProgressLevel.of(summary.percentage);
+    final textColor = summary.hasItems ? level.textColor : AppColors.muted;
     return PixelCard(
       onTap: onTap,
       semanticLabel: division.name,
-      shadow: 3,
-      shadowColor: highlight ? AppColors.blue : AppColors.ink,
+      // Bayangan keras memakai warna khas divisi agar mudah dibedakan.
+      shadow: 4,
+      shadowColor: AppColors.identityAt(index),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 8,
-                height: 8,
-                color: AppColors.accentAt(index),
-              ),
+              DivisionSwatch(color: AppColors.identityAt(index), size: 12),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -56,19 +48,20 @@ class DivisionProgressCard extends StatelessWidget {
                 ),
               ),
               if (highlight) ...[
-                const PixelTag(label: 'Divisi Anda', color: AppColors.blue),
+                const PixelTag(label: 'Divisi Anda', color: AppColors.primary),
                 const SizedBox(width: 6),
               ],
               Text(
                 summary.hasItems ? summary.formattedPercentage : '—',
-                style: AppText.pixel(size: 14, color: color),
+                style: AppText.pixel(size: 14, color: textColor),
               ),
             ],
           ),
           const SizedBox(height: 8),
           PixelProgressBar(
             value: summary.hasItems ? summary.percentage / 100 : 0,
-            color: color,
+            // Bar progres divisi memakai warna teks utama (#1E293B).
+            color: AppColors.ink,
             height: 10,
           ),
           const SizedBox(height: 6),

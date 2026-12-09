@@ -8,6 +8,8 @@ import 'package:aiem/models/finance_model.dart';
 import 'package:aiem/models/universal_action_model.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
+import 'package:pixelarticons/pixel.dart';
+import 'package:aiem/views/widgets/division_label.dart';
 
 enum _FinanceTab { summary, rab, reimbursement, cashbook }
 
@@ -25,28 +27,28 @@ class _FinancePageState extends State<FinancePage> {
   static Color budgetStatusColor(BudgetItemStatus s) {
     switch (s) {
       case BudgetItemStatus.proposed:
-        return AppColors.yellow;
+        return AppColors.warning;
       case BudgetItemStatus.consolidated:
-        return AppColors.blue;
+        return AppColors.primary;
       case BudgetItemStatus.approved:
-        return AppColors.green;
+        return AppColors.success;
       case BudgetItemStatus.rejected:
-        return AppColors.red;
+        return AppColors.danger;
     }
   }
 
   static Color reimbursementColor(ReimbursementStatus s) {
     switch (s) {
       case ReimbursementStatus.waitingCoordinator:
-        return AppColors.yellow;
+        return AppColors.warning;
       case ReimbursementStatus.waitingTreasurer:
-        return AppColors.blue;
+        return AppColors.primary;
       case ReimbursementStatus.verified:
         return AppColors.ink;
       case ReimbursementStatus.paid:
-        return AppColors.green;
+        return AppColors.success;
       case ReimbursementStatus.rejected:
-        return AppColors.red;
+        return AppColors.danger;
     }
   }
 
@@ -59,13 +61,13 @@ class _FinancePageState extends State<FinancePage> {
         return PixelPageScaffold(
           kicker: project.name,
           title: 'Keuangan & RAB',
-          accent: AppColors.green,
+          accent: AppColors.success,
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             children: [
               PixelSegmented<_FinanceTab>(
                 selected: _tab,
-                activeColor: AppColors.green,
+                activeColor: AppColors.success,
                 onChanged: (t) => setState(() => _tab = t),
                 options: [
                   (_FinanceTab.summary, 'Ringkasan'),
@@ -100,7 +102,7 @@ class _FinancePageState extends State<FinancePage> {
     return [
       PixelCard(
         color: AppColors.ink,
-        shadowColor: s.isOverCeiling ? AppColors.red : AppColors.green,
+        shadowColor: s.isOverCeiling ? AppColors.danger : AppColors.success,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -113,14 +115,14 @@ class _FinancePageState extends State<FinancePage> {
               'Pagu ${Fmt.rupiah(s.budgetCeiling)} • '
               '${s.isOverCeiling ? "melebihi" : "sisa"} ${Fmt.rupiah(s.ceilingVariance.abs())}',
               style: TextStyle(
-                color: s.isOverCeiling ? AppColors.red : AppColors.line,
+                color: s.isOverCeiling ? AppColors.danger : AppColors.line,
                 fontSize: 12,
               ),
             ),
             const SizedBox(height: 10),
             PixelProgressBar(
               value: s.budgetCeiling == 0 ? 0 : s.totalRab / s.budgetCeiling,
-              color: s.isOverCeiling ? AppColors.red : AppColors.green,
+              color: s.isOverCeiling ? AppColors.danger : AppColors.success,
               segments: 24,
             ),
           ],
@@ -133,8 +135,8 @@ class _FinancePageState extends State<FinancePage> {
             child: PixelStat(
               value: Fmt.rupiahShort(s.approvedRab),
               label: 'RAB disahkan',
-              icon: Icons.verified_outlined,
-              color: AppColors.green,
+              icon: Pixel.checkboxon,
+              color: AppColors.success,
             ),
           ),
           const SizedBox(width: 8),
@@ -142,8 +144,8 @@ class _FinancePageState extends State<FinancePage> {
             child: PixelStat(
               value: Fmt.rupiahShort(s.balance),
               label: 'Saldo kas',
-              icon: Icons.account_balance_wallet_outlined,
-              color: s.balance < 0 ? AppColors.red : AppColors.blue,
+              icon: Pixel.wallet,
+              color: s.balance < 0 ? AppColors.danger : AppColors.primary,
             ),
           ),
         ],
@@ -155,8 +157,8 @@ class _FinancePageState extends State<FinancePage> {
             child: PixelStat(
               value: Fmt.rupiahShort(s.totalExpense),
               label: 'Realisasi',
-              icon: Icons.trending_down,
-              color: AppColors.red,
+              icon: Pixel.chartcolumndecreasing,
+              color: AppColors.danger,
             ),
           ),
           const SizedBox(width: 8),
@@ -164,7 +166,7 @@ class _FinancePageState extends State<FinancePage> {
             child: PixelStat(
               value: '${s.realizationPercent.toStringAsFixed(0)}%',
               label: 'Serapan RAB',
-              icon: Icons.donut_large,
+              icon: Pixel.analytics,
               color: AppColors.ink,
             ),
           ),
@@ -174,8 +176,8 @@ class _FinancePageState extends State<FinancePage> {
       const PixelSectionHeader(
         kicker: 'Per divisi',
         title: 'Alokasi RAB',
-        icon: Icons.stacked_bar_chart,
-        color: AppColors.green,
+        icon: Pixel.chartbarbig,
+        color: AppColors.success,
       ),
       ...s.perDivision.map(
         (d) => Padding(
@@ -185,6 +187,8 @@ class _FinancePageState extends State<FinancePage> {
             children: [
               Row(
                 children: [
+                  DivisionSwatch(color: divisionColorOf(context, name: d.divisionName)),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(d.divisionName,
                         style: AppText.title.copyWith(fontSize: 13)),
@@ -195,7 +199,7 @@ class _FinancePageState extends State<FinancePage> {
               const SizedBox(height: 5),
               PixelProgressBar(
                 value: maxDivision == 0 ? 0 : d.total / maxDivision,
-                color: AppColors.green,
+                color: divisionColorOf(context, name: d.divisionName),
                 height: 9,
               ),
               const SizedBox(height: 2),
@@ -221,7 +225,7 @@ class _FinancePageState extends State<FinancePage> {
         children: [
           PixelButton(
             label: 'Usulkan Pos',
-            icon: Icons.add,
+            icon: Pixel.plus,
             compact: true,
             onPressed: () => UniversalActionModal.show(
               context,
@@ -231,7 +235,7 @@ class _FinancePageState extends State<FinancePage> {
           ),
           PixelButton(
             label: 'Ekspor CSV',
-            icon: Icons.download_outlined,
+            icon: Pixel.download,
             compact: true,
             variant: PixelButtonVariant.secondary,
             onPressed: () => _showExport(context, c, projectId),
@@ -239,7 +243,7 @@ class _FinancePageState extends State<FinancePage> {
           if (canManage)
             PixelButton(
               label: 'Impor',
-              icon: Icons.upload_outlined,
+              icon: Pixel.upload,
               compact: true,
               variant: PixelButtonVariant.secondary,
               onPressed: () => _showImport(context),
@@ -249,9 +253,9 @@ class _FinancePageState extends State<FinancePage> {
       if (c.finance.canApproveFinalRab && consolidated > 0) ...[
         const SizedBox(height: 12),
         PixelCard(
-          color: AppColors.greenSoft,
-          borderColor: AppColors.green,
-          shadowColor: AppColors.green,
+          color: AppColors.successSoft,
+          borderColor: AppColors.success,
+          shadowColor: AppColors.success,
           child: Row(
             children: [
               Expanded(
@@ -283,7 +287,7 @@ class _FinancePageState extends State<FinancePage> {
       const SizedBox(height: 14),
       if (items.isEmpty)
         const EmptyStateBox(
-          icon: Icons.request_quote_outlined,
+          icon: Pixel.invoice,
           title: 'RAB kosong',
           message: 'Divisi mengusulkan pos anggaran; Bendahara mengonsolidasi.',
         )
@@ -300,7 +304,7 @@ class _FinancePageState extends State<FinancePage> {
                   Row(
                     children: [
                       Expanded(
-                        child: MonoKicker('${item.divisionName} • ${item.category}', size: 9.5),
+                        child: DivisionLabel(name: item.divisionName, trailing: item.category),
                       ),
                       PixelTag(label: item.status.label, color: budgetStatusColor(item.status)),
                     ],
@@ -357,7 +361,7 @@ class _FinancePageState extends State<FinancePage> {
       context,
       kicker: 'Spreadsheet',
       title: 'Ekspor RAB (CSV)',
-      color: AppColors.green,
+      color: AppColors.success,
       builder: (sheetContext) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -380,7 +384,7 @@ class _FinancePageState extends State<FinancePage> {
           const SizedBox(height: 12),
           PixelButton(
             label: 'Salin ke Clipboard',
-            icon: Icons.copy,
+            icon: Pixel.copy,
             expand: true,
             variant: PixelButtonVariant.success,
             onPressed: () async {
@@ -400,7 +404,7 @@ class _FinancePageState extends State<FinancePage> {
       context,
       kicker: 'Spreadsheet',
       title: 'Impor RAB',
-      color: AppColors.green,
+      color: AppColors.success,
       builder: (_) => const _ImportForm(),
     );
   }
@@ -414,7 +418,7 @@ class _FinancePageState extends State<FinancePage> {
     return [
       PixelButton(
         label: 'Ajukan Reimbursement',
-        icon: Icons.receipt_long_outlined,
+        icon: Pixel.receipt,
         expand: true,
         onPressed: () => UniversalActionModal.show(
           context,
@@ -432,8 +436,8 @@ class _FinancePageState extends State<FinancePage> {
         PixelSectionHeader(
           kicker: 'Perlu tindakan Anda',
           title: 'Antrean (${queue.length})',
-          icon: Icons.pending_actions,
-          color: AppColors.yellowDeep,
+          icon: Pixel.hourglass,
+          color: AppColors.warningDeep,
         ),
         ...queue.map((r) => _ReimbursementCard(request: r, actionable: true)),
         const SizedBox(height: 12),
@@ -441,7 +445,7 @@ class _FinancePageState extends State<FinancePage> {
       PixelSectionHeader(
         kicker: 'Sesuai hak akses',
         title: 'Riwayat',
-        icon: Icons.history,
+        icon: Pixel.script,
         color: AppColors.ink,
       ),
       if (others.isEmpty)
@@ -462,8 +466,8 @@ class _FinancePageState extends State<FinancePage> {
             child: PixelStat(
               value: Fmt.rupiahShort(s.totalIncome),
               label: 'Pemasukan',
-              icon: Icons.south_west,
-              color: AppColors.green,
+              icon: Pixel.cornerdownleft,
+              color: AppColors.success,
             ),
           ),
           const SizedBox(width: 8),
@@ -471,8 +475,8 @@ class _FinancePageState extends State<FinancePage> {
             child: PixelStat(
               value: Fmt.rupiahShort(s.totalExpense),
               label: 'Pengeluaran',
-              icon: Icons.north_east,
-              color: AppColors.red,
+              icon: Pixel.cornerrightup,
+              color: AppColors.danger,
             ),
           ),
         ],
@@ -481,14 +485,14 @@ class _FinancePageState extends State<FinancePage> {
       if (c.finance.canManageRab)
         PixelButton(
           label: 'Catat Transaksi',
-          icon: Icons.add,
+          icon: Pixel.plus,
           expand: true,
           variant: PixelButtonVariant.secondary,
           onPressed: () => showPixelSheet<void>(
             context,
             kicker: 'Buku kas',
             title: 'Catat Transaksi',
-            color: AppColors.green,
+            color: AppColors.success,
             builder: (_) => const _TransactionForm(),
           ),
         ),
@@ -502,9 +506,9 @@ class _FinancePageState extends State<FinancePage> {
             child: Row(
               children: [
                 Icon(
-                  t.isIncome ? Icons.south_west : Icons.north_east,
+                  t.isIncome ? Pixel.cornerdownleft : Pixel.cornerrightup,
                   size: 18,
-                  color: t.isIncome ? AppColors.green : AppColors.red,
+                  color: t.isIncome ? AppColors.success : AppColors.danger,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -524,7 +528,7 @@ class _FinancePageState extends State<FinancePage> {
                   style: AppText.mono(
                     size: 11,
                     weight: FontWeight.w700,
-                    color: t.isIncome ? AppColors.green : AppColors.red,
+                    color: t.isIncome ? AppColors.success : AppColors.danger,
                   ),
                 ),
               ],
@@ -567,7 +571,7 @@ class _ReimbursementCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: PixelCard(
         shadow: actionable ? 3 : 2,
-        shadowColor: actionable ? AppColors.yellow : AppColors.ink,
+        shadowColor: actionable ? AppColors.warning : AppColors.ink,
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -575,7 +579,7 @@ class _ReimbursementCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: MonoKicker('${r.divisionName} • ${r.submittedByName}', size: 9.5),
+                  child: DivisionLabel(name: r.divisionName, trailing: r.submittedByName),
                 ),
                 PixelTag(label: r.status.label, color: color),
               ],
@@ -596,20 +600,20 @@ class _ReimbursementCard extends StatelessWidget {
               children: [
                 PixelTag(
                   label: r.isOutsideRab ? 'Di luar RAB' : 'Pos: ${r.budgetItemTitle ?? "-"}',
-                  color: r.isOutsideRab ? AppColors.yellow : AppColors.blue,
+                  color: r.isOutsideRab ? AppColors.warning : AppColors.primary,
                 ),
                 PixelTag(
                   label: r.hasReceipt ? 'Nota ada' : 'Tanpa nota',
-                  color: r.hasReceipt ? AppColors.green : AppColors.red,
-                  icon: Icons.receipt_outlined,
+                  color: r.hasReceipt ? AppColors.success : AppColors.danger,
+                  icon: Pixel.receipt,
                 ),
-                PixelTag(label: Fmt.dateShort(r.expenseDate), icon: Icons.event_outlined),
+                PixelTag(label: Fmt.dateShort(r.expenseDate), icon: Pixel.calendar),
               ],
             ),
             if (r.rejectionReason != null) ...[
               const SizedBox(height: 6),
               Text('Alasan: ${r.rejectionReason}',
-                  style: AppText.caption.copyWith(color: AppColors.red)),
+                  style: AppText.caption.copyWith(color: AppColors.danger)),
             ],
             if (actionable) ...[
               const SizedBox(height: 10),
@@ -702,7 +706,7 @@ class _ImportFormState extends State<_ImportForm> {
         const SizedBox(height: 10),
         PixelButton(
           label: 'Pratinjau',
-          icon: Icons.preview_outlined,
+          icon: Pixel.eye,
           variant: PixelButtonVariant.secondary,
           expand: true,
           onPressed: () => setState(() => _preview = c.finance.parseImportCsv(_raw.text)),
@@ -722,7 +726,7 @@ class _ImportFormState extends State<_ImportForm> {
                       style: AppText.caption.copyWith(color: AppColors.ink)),
                 ),
                 ...preview.errors.map(
-                  (e) => Text('⚠ $e', style: AppText.caption.copyWith(color: AppColors.red)),
+                  (e) => Text('⚠ $e', style: AppText.caption.copyWith(color: AppColors.danger)),
                 ),
               ],
             ),
@@ -730,7 +734,7 @@ class _ImportFormState extends State<_ImportForm> {
           const SizedBox(height: 12),
           PixelButton(
             label: 'Simpan ${preview.rows.length} Pos',
-            icon: Icons.check,
+            icon: Pixel.check,
             expand: true,
             variant: PixelButtonVariant.success,
             onPressed: preview.rows.isEmpty
@@ -776,7 +780,7 @@ class _TransactionFormState extends State<_TransactionForm> {
       children: [
         PixelSegmented<CashFlowType>(
           selected: _type,
-          activeColor: _type == CashFlowType.income ? AppColors.green : AppColors.red,
+          activeColor: _type == CashFlowType.income ? AppColors.success : AppColors.danger,
           onChanged: (t) => setState(() => _type = t),
           options: const [
             (CashFlowType.income, 'Pemasukan'),
@@ -802,7 +806,7 @@ class _TransactionFormState extends State<_TransactionForm> {
         const SizedBox(height: 14),
         PixelButton(
           label: 'Simpan',
-          icon: Icons.check,
+          icon: Pixel.check,
           expand: true,
           variant: PixelButtonVariant.success,
           onPressed: () {

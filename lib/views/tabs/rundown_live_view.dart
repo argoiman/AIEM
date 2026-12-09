@@ -7,6 +7,7 @@ import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/rundown_model.dart';
 import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:pixelarticons/pixel.dart';
 
 /// Tab 3 — Rundown & F1 Delta Timing (README 17 & 23).
 /// Koorlap mengendalikan live; Ketua dapat override; peran lain hanya melihat.
@@ -37,8 +38,8 @@ class _RundownLiveViewState extends State<RundownLiveView> {
   }
 
   Color _deltaColor(Duration d) {
-    if (d.inSeconds > 60) return AppColors.red;
-    if (d.inSeconds < -60) return AppColors.green;
+    if (d.inSeconds > 60) return AppColors.danger;
+    if (d.inSeconds < -60) return AppColors.success;
     return AppColors.ink;
   }
 
@@ -114,7 +115,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
             padding: const EdgeInsets.all(16),
             children: const [
               EmptyStateBox(
-                icon: Icons.timer_off_outlined,
+                icon: Pixel.clock,
                 title: 'Rundown belum dibuat',
                 message:
                     'Divisi Acara menyusun rundown; Ketua mengesahkan sebelum hari-H.',
@@ -130,7 +131,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
             PixelCard(
               color: AppColors.ink,
               shadowColor: _deltaColor(total) == AppColors.ink
-                  ? AppColors.blue
+                  ? AppColors.primary
                   : _deltaColor(total),
               child: Row(
                 children: [
@@ -145,9 +146,9 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                           style: AppText.pixel(
                             size: 30,
                             color: total.inSeconds > 60
-                                ? AppColors.red
+                                ? AppColors.danger
                                 : (total.inSeconds < -60
-                                    ? AppColors.green
+                                    ? AppColors.success
                                     : AppColors.white),
                           ),
                         ),
@@ -167,7 +168,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(Fmt.time(_now),
-                          style: AppText.pixel(size: 16, color: AppColors.yellow)),
+                          style: AppText.pixel(size: 16, color: AppColors.warning)),
                       const SizedBox(height: 6),
                       MonoKicker(
                         'Siap ${c.rundown.readyCount(project.id)}/${sessions.length}',
@@ -184,7 +185,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                 Expanded(
                   child: PixelSegmented<bool>(
                     selected: _crewView,
-                    activeColor: AppColors.red,
+                    activeColor: AppColors.danger,
                     onChanged: (v) => setState(() => _crewView = v),
                     options: const [(true, 'Rundown Inti'), (false, 'Rundown Umum')],
                   ),
@@ -197,7 +198,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                 padding: const EdgeInsets.only(top: 6),
                 child: PixelTag(
                   label: 'Mode lihat • kendali live oleh Koorlap / Ketua',
-                  icon: Icons.visibility_outlined,
+                  icon: Pixel.eye,
                   color: AppColors.muted,
                 ),
               ),
@@ -214,7 +215,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
               )
             else if (next != null)
               PixelCard(
-                shadowColor: AppColors.red,
+                shadowColor: AppColors.danger,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -232,7 +233,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                           Expanded(
                             child: PixelButton(
                               label: 'Mulai Sesi',
-                              icon: Icons.play_arrow_rounded,
+                              icon: Pixel.play,
                               variant: PixelButtonVariant.danger,
                               expand: true,
                               onPressed: () => c.rundown.startSession(next.id),
@@ -241,7 +242,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                           const SizedBox(width: 8),
                           PixelButton(
                             label: 'Geser',
-                            icon: Icons.schedule,
+                            icon: Pixel.clock,
                             variant: PixelButtonVariant.secondary,
                             onPressed: () => _manualShift(c, next),
                           ),
@@ -253,14 +254,14 @@ class _RundownLiveViewState extends State<RundownLiveView> {
               )
             else
               EmptyStateBox(
-                icon: Icons.flag_outlined,
+                icon: Pixel.flag,
                 title: 'Rundown selesai',
                 message: 'Semua sesi telah dijalankan.',
                 action: canControl
                     ? PixelButton(
                         label: 'Ulang Gladi',
                         compact: true,
-                        icon: Icons.restart_alt,
+                        icon: Pixel.reload,
                         variant: PixelButtonVariant.secondary,
                         onPressed: () => c.rundown.resetRehearsal(project.id),
                       )
@@ -272,8 +273,8 @@ class _RundownLiveViewState extends State<RundownLiveView> {
             const PixelSectionHeader(
               kicker: 'Hari-H',
               title: 'Susunan Acara',
-              icon: Icons.format_list_numbered,
-              color: AppColors.red,
+              icon: Pixel.bulletlist,
+              color: AppColors.danger,
             ),
             ...sessions.map(
               (s) => Padding(
@@ -293,7 +294,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
               const PixelSectionHeader(
                 kicker: 'Jejak perubahan',
                 title: 'Schedule Change Log',
-                icon: Icons.history,
+                icon: Pixel.script,
                 color: AppColors.ink,
               ),
               PixelCard(
@@ -309,7 +310,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                         children: [
                           PixelTag(
                             label: '${shift.isNegative ? "" : "+"}${shift.inMinutes}m',
-                            color: shift.isNegative ? AppColors.green : AppColors.red,
+                            color: shift.isNegative ? AppColors.success : AppColors.danger,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -357,8 +358,8 @@ class _LiveSessionPanel extends StatelessWidget {
         : elapsed.inSeconds / session.plannedDuration.inSeconds;
 
     return PixelCard(
-      color: overtime ? AppColors.redSoft : AppColors.white,
-      shadowColor: AppColors.red,
+      color: overtime ? AppColors.dangerSoft : AppColors.white,
+      shadowColor: AppColors.danger,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -366,9 +367,9 @@ class _LiveSessionPanel extends StatelessWidget {
             children: [
               PixelTag(
                 label: overtime ? 'Overtime' : 'Live',
-                color: AppColors.red,
+                color: AppColors.danger,
                 filled: true,
-                icon: Icons.fiber_manual_record,
+                icon: Pixel.circle,
               ),
               const Spacer(),
               MonoKicker('Mulai ${Fmt.time(session.actualStart!)}'),
@@ -382,7 +383,7 @@ class _LiveSessionPanel extends StatelessWidget {
               '${overtime ? "+" : ""}${Fmt.clock(remaining)}',
               style: AppText.pixel(
                 size: 44,
-                color: overtime ? AppColors.red : AppColors.ink,
+                color: overtime ? AppColors.danger : AppColors.ink,
               ),
             ),
           ),
@@ -394,7 +395,7 @@ class _LiveSessionPanel extends StatelessWidget {
           const SizedBox(height: 12),
           PixelProgressBar(
             value: progress,
-            color: overtime ? AppColors.red : AppColors.green,
+            color: overtime ? AppColors.danger : AppColors.success,
             segments: 30,
           ),
           if (canControl) ...[
@@ -404,7 +405,7 @@ class _LiveSessionPanel extends StatelessWidget {
                 Expanded(
                   child: PixelButton(
                     label: 'Selesaikan',
-                    icon: Icons.stop_rounded,
+                    icon: Pixel.stop,
                     variant: PixelButtonVariant.dark,
                     expand: true,
                     onPressed: onFinish,
@@ -413,7 +414,7 @@ class _LiveSessionPanel extends StatelessWidget {
                 const SizedBox(width: 8),
                 PixelButton(
                   label: 'Geser',
-                  icon: Icons.schedule,
+                  icon: Pixel.clock,
                   variant: PixelButtonVariant.secondary,
                   onPressed: onShift,
                 ),
@@ -442,11 +443,11 @@ class _SessionRow extends StatelessWidget {
   Color get _readinessColor {
     switch (session.readiness) {
       case SessionReadiness.ready:
-        return AppColors.green;
+        return AppColors.success;
       case SessionReadiness.pending:
-        return AppColors.yellow;
+        return AppColors.warning;
       case SessionReadiness.issue:
-        return AppColors.red;
+        return AppColors.danger;
     }
   }
 
@@ -459,7 +460,7 @@ class _SessionRow extends StatelessWidget {
 
     return PixelCard(
       shadow: isLive ? 3 : 2,
-      shadowColor: isLive ? AppColors.red : AppColors.ink,
+      shadowColor: isLive ? AppColors.danger : AppColors.ink,
       color: isDone ? AppColors.paperDeep : AppColors.white,
       padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
       child: Row(
@@ -469,7 +470,7 @@ class _SessionRow extends StatelessWidget {
             width: 56,
             padding: const EdgeInsets.symmetric(vertical: 6),
             decoration: BoxDecoration(
-              color: isLive ? AppColors.red : AppColors.paperDeep,
+              color: isLive ? AppColors.danger : AppColors.paperDeep,
               border: Border.all(color: AppColors.ink, width: 1.2),
             ),
             child: Column(
@@ -523,8 +524,8 @@ class _SessionRow extends StatelessWidget {
                 PixelTag(
                   label: Fmt.delta(delta),
                   color: delta.inSeconds > 60
-                      ? AppColors.red
-                      : (delta.inSeconds < -60 ? AppColors.green : AppColors.ink),
+                      ? AppColors.danger
+                      : (delta.inSeconds < -60 ? AppColors.success : AppColors.ink),
                   filled: true,
                 )
               else if (crewView)

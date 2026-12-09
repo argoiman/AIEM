@@ -7,6 +7,7 @@ import 'package:aiem/controllers/auth_project_controller.dart';
 import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:pixelarticons/pixel.dart';
 
 /// Create Project Wizard: Info → Template → Divisi & Modul.
 /// Template hanya struktur awal; Ketua tetap bebas menambah, menghapus,
@@ -157,14 +158,14 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
                     PixelButton(
                       label: 'Kembali',
                       variant: PixelButtonVariant.secondary,
-                      icon: Icons.arrow_back,
+                      icon: Pixel.arrowleft,
                       onPressed: () => setState(() => _currentStep -= 1),
                     ),
                   const Spacer(),
                   PixelButton(
                     label: _currentStep == 2 ? 'Buat Proyek' : 'Lanjut',
                     trailingIcon:
-                        _currentStep == 2 ? Icons.check : Icons.arrow_forward,
+                        _currentStep == 2 ? Pixel.check : Pixel.arrowright,
                     variant: _currentStep == 2
                         ? PixelButtonVariant.success
                         : PixelButtonVariant.primary,
@@ -191,8 +192,8 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
           final isActive = index == _currentStep;
           final isDone = index < _currentStep;
           final color = isDone
-              ? AppColors.green
-              : (isActive ? AppColors.blue : AppColors.white);
+              ? AppColors.success
+              : (isActive ? AppColors.primary : AppColors.white);
           return Expanded(
             child: Padding(
               padding: EdgeInsets.only(right: index < 2 ? 8 : 0),
@@ -241,17 +242,17 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
           const PixelSectionHeader(
             kicker: 'Langkah 01',
             title: 'Informasi Acara',
-            icon: Icons.event_note_outlined,
+            icon: Pixel.calendartext,
           ),
           PixelCard(
-            color: AppColors.blueSoft,
-            borderColor: AppColors.blue,
+            color: AppColors.primarySoft,
+            borderColor: AppColors.primary,
             shadow: 0,
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                const Icon(Icons.workspace_premium_outlined,
-                    color: AppColors.blue, size: 20),
+                const Icon(Pixel.crown,
+                    color: AppColors.primary, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -291,7 +292,7 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
             child: InputDecorator(
               decoration: const InputDecoration(
                 labelText: 'TANGGAL PELAKSANAAN',
-                prefixIcon: Icon(Icons.calendar_today_outlined, size: 18),
+                prefixIcon: Icon(Pixel.calendar, size: 18),
               ),
               child: Text(Fmt.dayDate(_selectedDate), style: AppText.body),
             ),
@@ -302,7 +303,7 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
             decoration: const InputDecoration(
               labelText: 'LOKASI (OPSIONAL)',
               hintText: 'Contoh: Aula Gedung G',
-              prefixIcon: Icon(Icons.place_outlined, size: 18),
+              prefixIcon: Icon(Pixel.mappin, size: 18),
             ),
           ),
         ],
@@ -317,8 +318,8 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
         const PixelSectionHeader(
           kicker: 'Langkah 02',
           title: 'Pilih Template',
-          icon: Icons.dashboard_customize_outlined,
-          color: AppColors.red,
+          icon: Pixel.grid2x22,
+          color: AppColors.danger,
         ),
         Text(
           'Template hanya struktur awal dan tetap bisa diubah di langkah berikutnya.',
@@ -339,7 +340,7 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
               child: Row(
                 children: [
                   PixelIconBox(
-                    icon: isSelected ? Icons.check : Icons.layers_outlined,
+                    icon: isSelected ? Pixel.check : Pixel.files,
                     color: accent,
                     outlined: !isSelected,
                   ),
@@ -371,11 +372,11 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
         PixelSectionHeader(
           kicker: 'Langkah 03',
           title: 'Divisi & Modul',
-          icon: Icons.account_tree_outlined,
-          color: AppColors.green,
+          icon: Pixel.tournament,
+          color: AppColors.success,
           trailing: PixelButton(
             label: 'Divisi',
-            icon: Icons.add,
+            icon: Pixel.plus,
             compact: true,
             variant: PixelButtonVariant.secondary,
             onPressed: () => _addOrRenameDivision(),
@@ -399,7 +400,7 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
                       Container(
                         width: 8,
                         height: 22,
-                        color: AppColors.accentAt(index),
+                        color: AppColors.identityAt(index),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -423,15 +424,15 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
                       IconButton(
                         tooltip: 'Ubah nama',
                         onPressed: () => _addOrRenameDivision(editIndex: index),
-                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        icon: const Icon(Pixel.pencil, size: 18),
                       ),
                       if (_divisionDrafts.length > 1)
                         IconButton(
                           tooltip: 'Hapus divisi',
                           onPressed: () =>
                               setState(() => _divisionDrafts.removeAt(index)),
-                          icon: const Icon(Icons.delete_outline,
-                              size: 18, color: AppColors.red),
+                          icon: const Icon(Pixel.trash,
+                              size: 18, color: AppColors.danger),
                         ),
                     ],
                   ),

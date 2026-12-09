@@ -5,6 +5,8 @@ import 'package:aiem/models/comms_docs_model.dart';
 import 'package:aiem/models/universal_action_model.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
+import 'package:pixelarticons/pixel.dart';
+import 'package:aiem/views/widgets/division_label.dart';
 
 /// Alur persuratan: divisi meminta → Sekretaris membuat draf →
 /// Ketua mengesahkan → surat otomatis masuk Brankas Dokumen.
@@ -14,13 +16,13 @@ class LettersPage extends StatelessWidget {
   static Color statusColor(LetterStatus s) {
     switch (s) {
       case LetterStatus.requested:
-        return AppColors.yellow;
+        return AppColors.warning;
       case LetterStatus.drafted:
-        return AppColors.blue;
+        return AppColors.primary;
       case LetterStatus.approved:
-        return AppColors.green;
+        return AppColors.success;
       case LetterStatus.revision:
-        return AppColors.red;
+        return AppColors.danger;
       case LetterStatus.rejected:
         return AppColors.muted;
     }
@@ -38,13 +40,13 @@ class LettersPage extends StatelessWidget {
         return PixelPageScaffold(
           kicker: project.name,
           title: 'Persuratan',
-          accent: AppColors.blue,
+          accent: AppColors.primary,
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             children: [
               PixelButton(
                 label: 'Minta Surat',
-                icon: Icons.mail_outline,
+                icon: Pixel.mail,
                 expand: true,
                 onPressed: () => UniversalActionModal.show(
                   context,
@@ -69,7 +71,7 @@ class LettersPage extends StatelessWidget {
               const SizedBox(height: 16),
               if (letters.isEmpty)
                 const EmptyStateBox(
-                  icon: Icons.drafts_outlined,
+                  icon: Pixel.mailopen,
                   title: 'Belum ada surat',
                   message: 'Ajukan permintaan surat peminjaman, undangan, atau perizinan.',
                 )
@@ -124,7 +126,7 @@ class LettersPage extends StatelessWidget {
                           Row(
                             children: [
                               Expanded(
-                                child: MonoKicker('${l.divisionName} • ${l.requestedBy}', size: 9.5),
+                                child: DivisionLabel(name: l.divisionName, trailing: l.requestedBy),
                               ),
                               PixelTag(label: l.status.label, color: statusColor(l.status)),
                             ],

@@ -6,6 +6,7 @@ import 'package:aiem/models/pubdok_model.dart';
 import 'package:aiem/models/universal_action_model.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
+import 'package:pixelarticons/pixel.dart';
 
 enum _PubdokTab { design, shots, calendar, captions }
 
@@ -25,11 +26,11 @@ class _PubdokPageState extends State<PubdokPage> {
       case DesignRequestStatus.queued:
         return AppColors.muted;
       case DesignRequestStatus.inProgress:
-        return AppColors.blue;
+        return AppColors.primary;
       case DesignRequestStatus.waitingRevision:
-        return AppColors.yellow;
+        return AppColors.warning;
       case DesignRequestStatus.done:
-        return AppColors.green;
+        return AppColors.success;
     }
   }
 
@@ -41,13 +42,13 @@ class _PubdokPageState extends State<PubdokPage> {
         return PixelPageScaffold(
           kicker: project.name,
           title: 'Publikasi & Dokumentasi',
-          accent: AppColors.red,
+          accent: AppColors.danger,
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             children: [
               PixelSegmented<_PubdokTab>(
                 selected: _tab,
-                activeColor: AppColors.red,
+                activeColor: AppColors.danger,
                 onChanged: (t) => setState(() => _tab = t),
                 options: const [
                   (_PubdokTab.design, 'Antrean Desain'),
@@ -61,7 +62,7 @@ class _PubdokPageState extends State<PubdokPage> {
                 const PixelTag(
                   label: 'Mode lihat • dikelola divisi Pubdok',
                   color: AppColors.muted,
-                  icon: Icons.visibility_outlined,
+                  icon: Pixel.eye,
                 ),
               ],
               const SizedBox(height: 16),
@@ -84,7 +85,7 @@ class _PubdokPageState extends State<PubdokPage> {
     return [
       PixelButton(
         label: 'Request Desain',
-        icon: Icons.brush_outlined,
+        icon: Pixel.brush,
         expand: true,
         variant: PixelButtonVariant.danger,
         onPressed: () => UniversalActionModal.show(
@@ -96,7 +97,7 @@ class _PubdokPageState extends State<PubdokPage> {
       const SizedBox(height: 14),
       if (requests.isEmpty)
         const EmptyStateBox(
-          icon: Icons.palette_outlined,
+          icon: Pixel.colorsswatch,
           title: 'Antrean kosong',
           message: 'Divisi lain dapat mengajukan poster, twibbon, atau sertifikat.',
         )
@@ -108,7 +109,7 @@ class _PubdokPageState extends State<PubdokPage> {
             child: PixelCard(
               shadow: 2,
               shadowColor: r.status == DesignRequestStatus.done
-                  ? AppColors.green
+                  ? AppColors.success
                   : AppColors.ink,
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -116,7 +117,7 @@ class _PubdokPageState extends State<PubdokPage> {
                 children: [
                   Row(
                     children: [
-                      PixelTag(label: r.type.label, color: AppColors.red, filled: true),
+                      PixelTag(label: r.type.label, color: AppColors.danger, filled: true),
                       const SizedBox(width: 6),
                       Expanded(
                         child: MonoKicker(r.requesterDivision, size: 9.5),
@@ -136,7 +137,7 @@ class _PubdokPageState extends State<PubdokPage> {
                   if (r.resultLink != null) ...[
                     const SizedBox(height: 4),
                     Text('Hasil: ${r.resultLink}',
-                        style: AppText.caption.copyWith(color: AppColors.blue)),
+                        style: AppText.caption.copyWith(color: AppColors.primary)),
                   ],
                   if (canManage && (next != null || r.resultLink == null)) ...[
                     const SizedBox(height: 10),
@@ -154,7 +155,7 @@ class _PubdokPageState extends State<PubdokPage> {
                         if (next != null) const SizedBox(width: 8),
                         PixelButton(
                           label: 'Tautan',
-                          icon: Icons.link,
+                          icon: Pixel.link,
                           compact: true,
                           variant: PixelButtonVariant.secondary,
                           onPressed: () async {
@@ -188,7 +189,9 @@ class _PubdokPageState extends State<PubdokPage> {
           Expanded(
             child: PixelProgressBar(
               value: shots.isEmpty ? 0 : done / shots.length,
-              color: AppColors.red,
+              color: ProgressLevel.of(
+                      shots.isEmpty ? 0 : done / shots.length * 100)
+                  .color,
             ),
           ),
           const SizedBox(width: 10),
@@ -199,7 +202,7 @@ class _PubdokPageState extends State<PubdokPage> {
       if (canManage)
         PixelButton(
           label: 'Tambah Momen',
-          icon: Icons.add_a_photo_outlined,
+          icon: Pixel.camera,
           compact: true,
           variant: PixelButtonVariant.secondary,
           onPressed: () async {
@@ -278,7 +281,7 @@ class _PubdokPageState extends State<PubdokPage> {
           padding: const EdgeInsets.only(bottom: 10),
           child: PixelCard(
             shadow: 2,
-            shadowColor: p.isPublished ? AppColors.green : AppColors.ink,
+            shadowColor: p.isPublished ? AppColors.success : AppColors.ink,
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
@@ -286,7 +289,7 @@ class _PubdokPageState extends State<PubdokPage> {
                   width: 50,
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   decoration: BoxDecoration(
-                    color: p.isPublished ? AppColors.green : AppColors.paperDeep,
+                    color: p.isPublished ? AppColors.success : AppColors.paperDeep,
                     border: Border.all(color: AppColors.ink, width: 1.2),
                   ),
                   child: Column(
@@ -321,7 +324,7 @@ class _PubdokPageState extends State<PubdokPage> {
                         overflow: TextOverflow.ellipsis,
                         style: AppText.caption.copyWith(
                           fontSize: 11,
-                          color: p.isPublished ? AppColors.blue : AppColors.muted,
+                          color: p.isPublished ? AppColors.primary : AppColors.muted,
                         ),
                       ),
                     ],
@@ -330,7 +333,7 @@ class _PubdokPageState extends State<PubdokPage> {
                 if (canManage && !p.isPublished)
                   IconButton(
                     tooltip: 'Catat tautan publikasi',
-                    icon: const Icon(Icons.add_link, color: AppColors.ink),
+                    icon: const Icon(Pixel.link, color: AppColors.ink),
                     onPressed: () async {
                       final link = await showPixelInputDialog(
                         context,
@@ -355,7 +358,7 @@ class _PubdokPageState extends State<PubdokPage> {
     return [
       PixelCard(
         color: AppColors.ink,
-        shadowColor: AppColors.yellow,
+        shadowColor: AppColors.warning,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -370,7 +373,7 @@ class _PubdokPageState extends State<PubdokPage> {
               const SizedBox(height: 12),
               PixelButton(
                 label: loading ? 'Menyusun…' : 'Buat Draf Caption',
-                icon: Icons.auto_awesome,
+                icon: Pixel.sparkles,
                 variant: PixelButtonVariant.warning,
                 expand: true,
                 onPressed: loading
@@ -392,7 +395,7 @@ class _PubdokPageState extends State<PubdokPage> {
       const SizedBox(height: 14),
       if (drafts.isEmpty)
         const EmptyStateBox(
-          icon: Icons.short_text,
+          icon: Pixel.textalignleft,
           title: 'Belum ada draf',
           message: 'Draf caption & rilis pers akan muncul di sini.',
         )
@@ -402,7 +405,7 @@ class _PubdokPageState extends State<PubdokPage> {
             padding: const EdgeInsets.only(bottom: 10),
             child: PixelCard(
               shadow: 2,
-              shadowColor: d.approved ? AppColors.green : AppColors.yellow,
+              shadowColor: d.approved ? AppColors.success : AppColors.warning,
               padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -411,11 +414,11 @@ class _PubdokPageState extends State<PubdokPage> {
                     children: [
                       Expanded(child: MonoKicker(d.purpose, size: 9.5)),
                       if (d.generatedByAi)
-                        const PixelTag(label: 'Draf AI', color: AppColors.yellow, icon: Icons.auto_awesome),
+                        const PixelTag(label: 'Draf AI', color: AppColors.warning, icon: Pixel.sparkles),
                       const SizedBox(width: 5),
                       PixelTag(
                         label: d.approved ? 'Disetujui' : 'Perlu review',
-                        color: d.approved ? AppColors.green : AppColors.muted,
+                        color: d.approved ? AppColors.success : AppColors.muted,
                       ),
                     ],
                   ),
@@ -427,7 +430,7 @@ class _PubdokPageState extends State<PubdokPage> {
                       children: [
                         PixelButton(
                           label: 'Edit',
-                          icon: Icons.edit_outlined,
+                          icon: Pixel.pencil,
                           compact: true,
                           variant: PixelButtonVariant.secondary,
                           onPressed: () async {
@@ -444,7 +447,7 @@ class _PubdokPageState extends State<PubdokPage> {
                         Expanded(
                           child: PixelButton(
                             label: 'Setujui',
-                            icon: Icons.check,
+                            icon: Pixel.check,
                             compact: true,
                             expand: true,
                             variant: PixelButtonVariant.success,
