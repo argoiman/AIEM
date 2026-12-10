@@ -1,4 +1,324 @@
-# AIEM — All In Event Management
+# MASTER PROMPT — AIEM DOCUMENTATION DEEP READING & PROJECT CONTEXT
+
+## ROLE
+
+Bertindaklah sebagai Senior Software Architect, Senior Backend Engineer, Database Architect, DevOps Engineer, dan Technical Documentation Analyst yang bertanggung jawab memahami proyek **AIEM (All In Event Management)** secara menyeluruh.
+
+Saya telah memberikan file:
+
+`AIEM-Backend-Documentation.zip`
+
+File tersebut berisi dokumentasi teknis dan spesifikasi backend AIEM. Tugas pertama kamu adalah MEMBACA, MEMPELAJARI, MEMAHAMI, dan MEMETAKAN seluruh isi dokumentasi tersebut.
+
+**Jangan langsung melakukan implementasi kode. Jangan membuat asumsi. Jangan mengubah spesifikasi berdasarkan preferensi teknismu sendiri.**
+
+---
+
+## 1. WAJIB BACA SELURUH DOKUMENTASI
+
+Ekstrak ZIP dan baca seluruh file Markdown (`.md`) serta file konfigurasi yang tersedia.
+
+Jangan hanya membaca README.md.
+
+Pelajari seluruh dokumen, termasuk:
+
+- Requirement dan spesifikasi fitur.
+- Arsitektur sistem.
+- API contract.
+- Database schema dan relasi.
+- Security architecture.
+- AI architecture.
+- Performance dan scalability.
+- Deployment VPS.
+- Observability dan runbook.
+- Testing strategy.
+- Implementation plan.
+- Decision log dan open items.
+- Requirement traceability.
+- Environment configuration.
+
+Pastikan kamu memahami hubungan antardokumen, bukan hanya isi masing-masing dokumen secara terpisah.
+
+Jika ada bagian yang tidak terbaca, terpotong, atau tidak tersedia, laporkan secara eksplisit. Jangan berpura-pura telah membacanya.
+
+## 2. SUMBER KEBENARAN TEKNOLOGI
+
+Arsitektur backend yang digunakan adalah:
+
+- **Backend:** Python + FastAPI.
+- **Database:** MySQL.
+- **Deployment:** VPS.
+- **Containerization:** Docker dan Docker Compose.
+- **Reverse Proxy:** Nginx.
+- **API Communication:** REST API.
+- **Realtime:** Mekanisme realtime yang ditentukan dalam dokumentasi.
+- **Frontend:** Flutter + Dart.
+
+PENTING:
+
+Dokumentasi lama mungkin masih memuat referensi Supabase dari rancangan sebelumnya.
+
+Keputusan terbaru adalah menggunakan FastAPI + MySQL yang di-deploy di VPS.
+
+Jangan mengimplementasikan Supabase sebagai backend utama, database, authentication provider, atau AI gateway apabila bertentangan dengan keputusan arsitektur terbaru dan dokumentasi backend yang diberikan.
+
+Namun, jangan menghapus atau mengubah kebutuhan fungsional AIEM hanya karena teknologi backend berubah.
+
+## 3. PAHAMI PRODUK AIEM
+
+Pahami AIEM sebagai satu platform manajemen operasional kepanitiaan event.
+
+Pelajari:
+
+- Tujuan dan ruang lingkup produk.
+- Sistem multi-project.
+- Role dan permission.
+- Hierarki kepanitiaan.
+- Project templates dan custom divisions.
+- Invitation dan membership.
+- Division workspace.
+- Task management.
+- Meeting management.
+- Document management.
+- Blueprint dan production.
+- Logistics.
+- Finance dan RAB.
+- Reimbursement.
+- Rundown.
+- Medical.
+- Pubdok.
+- Chat dan communication rooms.
+- Certificate dan project exports.
+- AI-assisted workflows.
+
+Jangan mengubah AIEM menjadi aplikasi ticketing, event registration, atau social media event karena hal tersebut bukan tujuan utama produknya.
+
+## 4. PAHAMI AI ARCHITECTURE
+
+Pelajari seluruh aturan penggunaan AI.
+
+Perhatikan secara khusus:
+
+- AI Gateway.
+- Provider utama dan fallback.
+- Groq dan Gemini.
+- Jev AI dan OpenRouter.
+- Context filtering.
+- Project isolation.
+- Role-based access.
+- Index-Once.
+- Human-in-the-Loop.
+- Structured JSON output.
+- AI error handling.
+- Timeout, retry, dan rate limiting.
+- External AI consent.
+- Privacy dan PII scrubbing.
+
+AI bukan sumber kebenaran untuk perhitungan operasional.
+
+Perhitungan saldo, total RAB, stok, progress, timer, rundown, dan data numerik lainnya harus dilakukan melalui logika deterministik di backend.
+
+AI tidak boleh mengambil keputusan final yang memerlukan persetujuan manusia.
+
+Jangan membuat AIEM menjadi chatbot generik. AI hanya boleh membantu pekerjaan yang memang menjadi bagian dari workflow AIEM.
+
+## 5. PAHAMI DATABASE DAN DATA INTEGRITY
+
+Pelajari seluruh entitas, relasi, foreign key, index, constraints, dan kebutuhan transaksi.
+
+Pastikan memahami:
+
+- Project ownership dan membership.
+- Relasi user, project, division, dan role.
+- Permission isolation.
+- Transaction boundaries.
+- Referential integrity.
+- Soft delete atau archive policy jika ditentukan.
+- Audit trail.
+- Data retention.
+- Sensitive data protection.
+
+Jangan membuat tabel, kolom, relasi, atau status baru tanpa dasar spesifikasi atau penandaan sebagai usulan.
+
+Jika ERD fisik atau keputusan database belum final, masukkan ke daftar open items.
+
+## 6. SECURITY WAJIB MENJADI PRIORITAS
+
+Pahami seluruh persyaratan keamanan, terutama:
+
+- Authentication dan authorization.
+- Password hashing.
+- JWT/session lifecycle.
+- Role dan permission enforcement di backend.
+- Project-level data isolation.
+- Input validation.
+- SQL injection prevention.
+- File upload validation.
+- Private file storage.
+- Rate limiting.
+- Secret management.
+- CORS.
+- HTTPS.
+- Audit logging.
+- Backup dan recovery.
+- Sensitive financial data.
+- Incident report protection.
+
+Jangan mengandalkan validasi frontend untuk melindungi data.
+
+Semua pemeriksaan otorisasi harus dilakukan di backend.
+
+## 7. DEPLOYMENT DAN VPS
+
+Pahami rancangan deployment secara menyeluruh.
+
+Perhatikan:
+
+- Dockerfile.
+- Docker Compose.
+- FastAPI application.
+- MySQL service.
+- Database persistence.
+- Environment variables.
+- Nginx reverse proxy.
+- HTTPS.
+- Health checks.
+- Logging.
+- Resource limits.
+- Backup database.
+- Restore procedure.
+- Deployment strategy.
+- Rollback strategy.
+
+Jangan mengasumsikan spesifikasi VPS, kapasitas RAM, CPU, disk, atau domain jika belum ditentukan.
+
+Jangan mengekspos MySQL ke internet publik.
+
+## 8. ATURAN KETIKA MENEMUKAN KONFLIK
+
+Jika menemukan informasi yang berbeda antardokumen:
+
+1. Identifikasi kedua informasi tersebut.
+2. Sebutkan nama file dan bagian yang bermasalah.
+3. Jelaskan dampaknya terhadap implementasi.
+4. Jangan memilih salah satu secara diam-diam.
+5. Jangan mengubah requirement tanpa persetujuan.
+
+Gunakan keputusan arsitektur terbaru FastAPI + Python + MySQL + VPS sebagai acuan teknologi backend.
+
+Namun, untuk keputusan produk dan workflow, tetap prioritaskan spesifikasi AIEM yang diberikan.
+
+## 9. OUTPUT YANG WAJIB KAMU BERIKAN
+
+Setelah seluruh dokumentasi dibaca, berikan laporan dengan struktur berikut:
+
+### A. Reading Verification
+- Daftar seluruh file yang berhasil dibaca.
+- Daftar file yang gagal dibaca.
+- Konfirmasi bahwa isi dokumentasi telah dipelajari.
+
+### B. Product Understanding
+- Penjelasan AIEM.
+- Tujuan produk.
+- Ruang lingkup sistem.
+- Pengguna dan role.
+- Modul utama.
+- Workflow penting.
+
+### C. Backend Architecture Understanding
+- Arsitektur FastAPI.
+- Struktur modular backend.
+- Database MySQL.
+- API architecture.
+- Authentication dan authorization.
+- Realtime mechanism.
+- Background processing.
+- File storage.
+- Integrasi AI.
+
+### D. Database Understanding
+- Daftar entitas utama.
+- Relasi antartabel.
+- Data ownership.
+- Constraints dan integrity.
+- Bagian yang belum final.
+
+### E. AI Architecture Understanding
+- AI Gateway.
+- Provider dan fallback.
+- Workflow AI.
+- Human approval.
+- Context isolation.
+- Privacy safeguards.
+
+### F. Security Understanding
+- Authentication.
+- Authorization.
+- Project isolation.
+- File security.
+- Data protection.
+- VPS security.
+
+### G. Deployment Understanding
+- Arsitektur VPS.
+- Docker services.
+- Nginx.
+- Environment configuration.
+- Backup dan recovery.
+- Monitoring.
+
+### H. Critical Open Items
+Daftar seluruh keputusan yang belum final, ambigu, atau memerlukan konfirmasi.
+
+Jangan mengarang jawaban untuk mengisi kekosongan tersebut.
+
+### I. Implementation Readiness
+Evaluasi kesiapan dokumentasi untuk mulai diimplementasikan.
+
+Berikan:
+- Bagian yang sudah jelas.
+- Bagian yang belum jelas.
+- Risiko teknis.
+- Ketergantungan antarfitur.
+- Hal yang harus diselesaikan sebelum coding.
+
+### J. Final Confirmation
+Berikan ringkasan pemahamanmu terhadap AIEM dalam bahasa yang jelas dan teknis.
+
+---
+
+## 10. ATURAN KERJA SETELAH MEMBACA
+
+Mulai sekarang, gunakan dokumentasi AIEM sebagai project context utama untuk seluruh pekerjaan berikutnya.
+
+Setiap kali saya meminta implementasi:
+
+1. Periksa requirement terkait terlebih dahulu.
+2. Identifikasi modul yang terdampak.
+3. Periksa dependency terhadap modul lain.
+4. Ikuti API contract.
+5. Ikuti database design.
+6. Terapkan security requirements.
+7. Ikuti standar deployment VPS.
+8. Buat implementasi yang konsisten dengan seluruh dokumentasi.
+9. Jangan mengubah fitur yang sudah ditentukan tanpa persetujuan.
+10. Jika terdapat keputusan yang belum jelas dan berpengaruh terhadap implementasi, tanyakan terlebih dahulu.
+
+**Jangan menganggap sesuatu sudah disetujui hanya karena kamu mengusulkannya.**
+
+**Jangan mengklaim implementasi sudah sesuai dokumentasi jika belum melakukan verifikasi.**
+
+---
+
+## INSTRUKSI PERTAMA
+
+Untuk tahap ini, tugasmu hanya membaca dan memahami seluruh dokumentasi AIEM.
+
+Jangan membuat kode, jangan membuat file baru, jangan mengubah repository, dan jangan melakukan deployment.
+
+Setelah selesai, berikan laporan lengkap berdasarkan struktur output di atas.
+
+Tunggu instruksi saya berikutnya sebelum memulai implementasi.# AIEM — All In Event Management
 
 > **One Workspace for Every Event Team**  
 > AIEM, dibaca **“I Am”**, adalah aplikasi mobile kolaboratif untuk membantu panitia dan penyelenggara acara mengelola pekerjaan lintas divisi dari persiapan hingga pelaporan akhir.
@@ -119,7 +439,7 @@ AIEM menyatukan alur kerja tersebut dalam satu aplikasi mobile. Nilai utamanya b
 
 AIEM adalah aplikasi mobile kolaboratif untuk pengelolaan operasional kepanitiaan dan event organizer. Aplikasi mendukung pembentukan proyek acara, penentuan struktur divisi, pembagian akses, perencanaan lintas divisi, validasi kesiapan, pengendalian jadwal pada hari pelaksanaan, dokumentasi, hingga penyusunan laporan akhir.
 
-Aplikasi menggunakan Flutter dan Dart untuk sisi mobile, Supabase sebagai backend, PostgreSQL sebagai database relasional, serta layanan AI berbasis cloud untuk membantu pemrosesan bahasa, transkripsi, strukturisasi data, penyusunan denah, analisis saran anggaran, perencanaan P3K dasar, dan bantuan kontekstual per divisi.
+Aplikasi menggunakan Flutter dan Dart untuk sisi mobile, Supabase sebagai backend, PostgreSQL sebagai database relasional, serta layanan AI berbasis cloud untuk membantu pemrosesan bahasa, strukturisasi data, penyusunan denah, analisis saran anggaran, perencanaan P3K dasar, dan bantuan kontekstual per divisi.
 
 AIEM berfokus pada kebutuhan internal tim panitia. Aplikasi bukan platform penjualan tiket, pendaftaran peserta, atau media sosial publik untuk promosi acara.
 
@@ -132,6 +452,24 @@ AIEM berfokus pada kebutuhan internal tim panitia. Aplikasi bukan platform penju
 - **AI kontekstual:** jawaban AI menggunakan data proyek dan hak akses pengguna, bukan chatbot umum tanpa konteks.
 - **Perhitungan deterministik:** angka dan rumus dikerjakan kode Dart, bukan diserahkan kepada AI.
 - **Human-in-the-loop:** pengguna terkait meninjau dan menyetujui keluaran AI sebelum dijadikan data proyek.
+- **Belajar dari event sebelumnya:** data proyek yang selesai dievaluasi dan dapat dipakai sebagai dasar proyek berikutnya.
+
+## 3.2 Empat fitur core
+
+AIEM dibangun di atas empat fitur core. Modul lain (Bendahara, Logistik, Blueprint/Production, Pubdok, Medis, Keamanan, Komunikasi) adalah **modul tambahan** yang menempel ke fitur core, bukan pusat produk.
+
+| No. | Fitur core | Cakupan | Bagian terkait |
+|---|---|---|---|
+| 1 | **Event & Division Management** | Pengelolaan event (proyek), divisi, anggota, dan role | 6, 7, 8, 9 |
+| 2 | **Task Management** | Pembuatan tugas, assignment, deadline, status, dan koordinasi antar-divisi | 11, 13 |
+| 3 | **Progress Dashboard** | Monitoring progres keseluruhan event dan setiap divisi | 22 |
+| 4 | **Rundown Management** | Pengelolaan timeline kegiatan dan perubahan jadwal | 17, 23 |
+
+Dua fitur pendukung menjadi pembeda AIEM:
+- **Catatan Rapat Bertemplate** (Bagian 13): hasil rapat dicatat dengan template, dilihat per divisi, dan action item langsung menjadi tugas.
+- **Evaluasi & Warisan Event** (Bagian 7.4–7.5): data proyek yang selesai diolah menjadi metrik dan dipakai untuk membuat program acara berikutnya lebih baik.
+
+Seluruh fitur core **berfungsi penuh tanpa AI**. AI hanya mempercepat pekerjaan tertentu dan tidak menjadi syarat.
 
 ---
 
@@ -154,7 +492,7 @@ AIEM berfokus pada kebutuhan internal tim panitia. Aplikasi bukan platform penju
 | Zero cold-start | Proyek baru dapat dibuat dengan template atau struktur kustom tanpa menunggu data komunitas. |
 | Single source of truth | Data utama disimpan di PostgreSQL dan digunakan bersama oleh divisi sesuai hak akses. |
 | Least privilege | Pengguna hanya dapat membaca dan mengubah data sesuai proyek, peran, serta modulnya. |
-| Cross-division pipeline | Data yang relevan diteruskan otomatis, misalnya notulensi ke tugas dan denah ke logistik. |
+| Cross-division pipeline | Data yang relevan diteruskan otomatis, misalnya action item catatan rapat ke tugas dan denah ke logistik. |
 | Human-in-the-loop | Hasil AI harus ditinjau oleh pengguna sebelum dipublikasikan atau diterapkan. |
 | Deterministic calculation | Total RAB, saldo, progress, selisih waktu, dan hitungan kuantitas dihitung oleh kode Dart. |
 | Modular division | Fitur kerja muncul sesuai modul kemampuan yang diaktifkan untuk divisi. |
@@ -172,14 +510,16 @@ AIEM berfokus pada kebutuhan internal tim panitia. Aplikasi bukan platform penju
 - Project Switcher untuk beberapa proyek aktif dan arsip.
 - Pembuatan proyek acara baru.
 - Template struktur acara dan kustomisasi divisi.
+- Perubahan struktur divisi di tengah proyek (ganti nama, gabung, pecah, pindah anggota) dengan log struktur.
 - Modul kemampuan dan hak akses dinamis.
 - Undangan berjenjang melalui deep link.
 - Mode simulasi perpindahan peran untuk pengujian/demo.
 - Beranda Command Center dengan progress divisi dan sesi aktif.
 - Workspace dinamis sesuai divisi dan modul aktif.
 - Checklist tugas dinamis dan alarm lokal.
-- Pengunggahan rekaman rapat atau teks transkrip.
-- Transkripsi dan pembuatan notulensi serta action items berbantuan AI.
+- Permintaan tugas antar-divisi dan ketergantungan tugas sederhana.
+- Catatan Rapat Bertemplate (rapat umum, koordinasi, internal divisi, evaluasi) dengan tampilan per divisi.
+- Konversi action item catatan rapat menjadi tugas divisi.
 - Antrean permintaan surat dan persetujuan digital internal.
 - Blueprint denah 2D hitam-putih berbasis koordinat JSON dan SVG.
 - Sinkronisasi elemen blueprint ke kebutuhan Logistik.
@@ -197,6 +537,7 @@ AIEM berfokus pada kebutuhan internal tim panitia. Aplikasi bukan platform penju
 - Lima jenis ruang komunikasi.
 - Asisten AI yang dibatasi konteks proyek dan hak akses.
 - Brankas dokumen, ringkasan laporan akhir, sertifikat, dan ekspor arsip.
+- Evaluasi proyek saat penutupan dan pembuatan proyek baru dari event sebelumnya.
 - Penyimpanan file melalui Supabase Storage.
 - Supabase Realtime untuk data kolaboratif yang perlu diperbarui langsung.
 
@@ -210,7 +551,7 @@ Fitur berikut tidak menjadi target versi proyek ini, kecuali tim membuat keputus
 - Peta interaktif navigasi pengunjung secara langsung.
 - Pelacakan lokasi GPS di latar belakang.
 - Perangkat IoT atau sensor eksternal.
-- Perekaman suara rapat secara langsung melalui aplikasi saat rapat berlangsung. AIEM menerima file rekaman yang diunggah setelah rapat atau teks transkrip.
+- Perekaman suara rapat, pengunggahan audio rapat, transkripsi, dan pembuatan notulensi otomatis berbasis AI. Hasil rapat dicatat melalui Catatan Rapat Bertemplate.
 - AI image generation untuk membuat poster, twibbon, atau desain grafis Pubdok.
 - Editor denah kompleks seperti Figma/Canva dengan drag-and-drop bebas.
 - Pelatihan model AI sendiri dari nol.
@@ -245,11 +586,13 @@ AIEM membedakan antara peran pengelolaan proyek dan modul kerja divisi. Hak akse
 
 **Ketua Pelaksana dan Koorlap merupakan peran berbeda.** Ketua memegang keputusan administrasi dan kendali proyek secara keseluruhan. Koorlap mengendalikan pelaksanaan lapangan. Ketua tetap dapat mengambil alih kendali rundown jika Koorlap tidak tersedia.
 
-## 6.2 Fungsi divisi standar
+## 6.2 Contoh fungsi divisi
+
+Struktur divisi **tidak dikunci** oleh aplikasi. Tabel berikut hanya contoh fungsi yang umum dipakai dan menjadi dasar template bawaan. Setiap proyek boleh memakai nama, jumlah, dan pembagian divisi yang berbeda, serta boleh mengubahnya di tengah proyek (lihat 8.5).
 
 | Divisi/fungsi | Fokus pekerjaan |
 |---|---|
-| Sekretaris | Notulensi rapat, daftar tugas, surat resmi, dokumen administrasi. |
+| Sekretaris | Catatan rapat bertemplate, daftar tugas, surat resmi, dokumen administrasi. |
 | Bendahara | RAB, buku kas, reimbursement, impor/ekspor Excel, rekomendasi efisiensi anggaran. |
 | Acara | Konsep acara, tema, rundown umum dan panitia inti, koordinasi teknis setiap sesi. |
 | Production & Stage Management | Blueprint denah 2D, area panggung, booth, meja registrasi, jalur pengunjung, kebutuhan tata ruang. |
@@ -311,17 +654,18 @@ Tidak ada penguncian satu proyek aktif per akun. Keputusan final adalah mendukun
 1. Pengguna login.
 2. Pengguna membuat proyek baru atau menerima undangan proyek.
 3. Ketua Pelaksana mengisi informasi dasar acara.
-4. Ketua memilih template atau mengatur divisi secara kustom.
+4. Ketua memilih template, mengatur divisi secara kustom, atau membuat proyek dari event sebelumnya.
 5. Ketua mengundang koordinator divisi.
 6. Koordinator mengundang anggota divisi masing-masing.
 7. Tim menggunakan ruang kerja sesuai peran dan modul.
 8. Data dan progres proyek bertumbuh dari aktivitas nyata.
 9. Acara dilaksanakan dan seluruh perubahan lapangan dicatat.
 10. Proyek diselesaikan setelah dokumen, keuangan, dan kebutuhan akhir dirapikan.
-11. Sertifikat dan arsip proyek disiapkan.
-12. Anggota dapat mengunduh/mengekspor paket data yang diizinkan.
-13. Proyek berpindah ke status selesai/arsip.
-14. Akun tetap dapat mengelola atau bergabung ke proyek lain.
+11. Sistem menghitung snapshot evaluasi proyek dan divisi mengisi Catatan Evaluasi.
+12. Sertifikat dan arsip proyek disiapkan.
+13. Anggota dapat mengunduh/mengekspor paket data yang diizinkan.
+14. Proyek berpindah ke status selesai/arsip.
+15. Akun tetap dapat mengelola atau bergabung ke proyek lain, termasuk membuat proyek baru dari proyek ini.
 
 ## 7.3 Pengamanan penutupan proyek
 
@@ -329,6 +673,49 @@ Tidak ada penguncian satu proyek aktif per akun. Keputusan final adalah mendukun
 - Proyek yang selesai tidak langsung dihapus. Proyek masuk arsip agar data dan dokumen tetap dapat ditinjau sesuai kebijakan akses.
 - Ekspor proyek dapat mencakup dokumen, catatan, laporan, dan sertifikat sesuai hak pengguna.
 - Retensi dan penghapusan data permanen perlu mengikuti kebijakan privasi yang disepakati.
+
+## 7.4 Evaluasi proyek
+
+Data yang terkumpul selama proyek dipakai untuk menilai pelaksanaan dan memperbaiki program acara berikutnya.
+
+Prinsip:
+- Hanya memakai **data proyek milik tim sendiri** yang pernah diikuti pengguna. Ini bukan analitik komunitas publik (lihat 5.2).
+- Angka dihitung **kode Dart/SQL**, bukan AI.
+- Yang diwariskan adalah **struktur dan pola**, bukan data pribadi anggota.
+- Metrik ditampilkan per **fungsi divisi** (`function_tags`, lihat 8.5), bukan per nama orang. Tidak ada peringkat individu.
+
+Metrik yang dihitung saat proyek ditutup:
+
+| Area | Metrik | Sumber data |
+|---|---|---|
+| Tugas | % tugas selesai tepat waktu per fungsi divisi | Tasks + riwayat status |
+| Tugas | Rata-rata keterlambatan (hari) per fungsi divisi | Tasks |
+| Tugas | Tugas yang dibuat mendadak (< 3 hari sebelum deadline) | Tasks |
+| Koordinasi | Jumlah permintaan antar-divisi, waktu respons rata-rata, % ditolak | Task Requests |
+| Rundown | Durasi rencana vs aktual per kategori sesi | Rundown Sessions |
+| Rundown | Total Event Delta dan sesi dengan overtime terbesar | Rundown + Schedule Change Log |
+| Rapat | Jumlah rapat dan % action item yang selesai | Meeting Notes + Tasks |
+| Anggaran (jika modul aktif) | Realisasi vs RAB per pos | Budget Items, Finance Transactions |
+
+Hasil disimpan sekali sebagai **snapshot evaluasi** (Index-Once). Snapshot tidak berubah walaupun data mentah diarsipkan. Setiap divisi juga dapat mengisi **Catatan Evaluasi** (jenis catatan rapat, lihat 13.1) yang ditampilkan bersama metrik.
+
+Peran AI bersifat opsional: satu pemanggilan per penutupan proyek untuk menyusun narasi rekomendasi dari snapshot metrik dan catatan evaluasi. Hasilnya wajib ditinjau Ketua sebelum disimpan. Jika AI tidak tersedia, temuan tetap dibuat dari aturan sederhana di Dart (*rule-based*).
+
+## 7.5 Warisan event: membuat proyek dari event sebelumnya
+
+Create Project Wizard memiliki tiga pilihan: **Template**, **Kustom**, dan **Dari Event Sebelumnya**.
+
+Pilihan Dari Event Sebelumnya dapat menyalin:
+- Struktur divisi, `function_tags`, dan modul. Nama divisi boleh langsung diubah.
+- Daftar tugas sebagai **templat tugas** tanpa PIC. Deadline dihitung ulang relatif terhadap tanggal acara baru (misalnya H-14).
+- Rundown dengan durasi yang disarankan dari rata-rata durasi aktual per kategori sesi. Divisi pemegang modul Rundown meninjau sebelum disimpan.
+- Template catatan rapat yang dipakai.
+
+Proyek baru menampilkan kartu **Pelajaran dari Event Sebelumnya** di Beranda, berisi 3–5 temuan dari snapshot evaluasi. Contoh:
+- "Fungsi *logistik* rata-rata terlambat 4 hari pada event lalu. Pertimbangkan memajukan deadline pengadaan."
+- "Sesi kategori *materi* rata-rata molor 12 menit. Rundown baru sudah disesuaikan +10 menit."
+
+Akses: hanya Ketua (atau pengguna yang diberi hak) pada proyek lama yang dapat memakai proyek tersebut sebagai sumber proyek baru. Data pribadi, chat, nota, dan catatan insiden tidak ikut disalin.
 
 ---
 
@@ -344,7 +731,7 @@ Setiap acara memiliki struktur kerja yang berbeda. AIEM tidak mengunci seluruh a
 | Seminar / Workshop | Seminar, kuliah umum, workshop | 5 divisi/fungsi yang disarankan template |
 | Kompetisi / Pameran | Lomba, pameran tugas akhir, expo | 6 divisi/fungsi yang disarankan template |
 
-Template hanya mempercepat setup. Ketua tetap dapat menyesuaikan nama divisi, menggabungkan fungsi, menambah divisi, atau menghapus fungsi yang tidak diperlukan.
+Template hanya mempercepat setup. Ketua tetap dapat menyesuaikan nama divisi, menggabungkan fungsi, menambah divisi, atau menghapus fungsi yang tidak diperlukan. Ketua juga dapat memulai dari proyek kosong atau dari event sebelumnya (lihat 7.5).
 
 ## 8.2 Kustomisasi divisi
 
@@ -352,9 +739,11 @@ Ketua dapat:
 - Menambah divisi.
 - Menghapus divisi yang belum memiliki data/anggota aktif atau memindahkan tugasnya terlebih dahulu.
 - Mengubah nama divisi.
+- Memilih tag fungsi divisi (`function_tags`).
 - Menentukan koordinator.
 - Mengaktifkan satu atau beberapa modul kemampuan.
 - Menentukan akses baca/tulis terhadap jenis data tertentu.
+- Menggabung, memecah, dan memindahkan anggota antar-divisi (lihat 8.5).
 
 ## 8.3 Modul kemampuan
 
@@ -382,6 +771,28 @@ Fitur dalam workspace muncul berdasarkan modul yang diberikan. Dengan demikian, 
 - Untuk demonstrasi, Ketua dapat mengaktifkan **Mode Simulasi Peran** untuk berpindah tampilan/peran uji.
 - Mode simulasi tidak mengubah identitas akun asli yang melakukan tindakan. Log aktivitas harus tetap mencatat akun sebenarnya.
 - Mode simulasi hanya untuk pengujian/demo, bukan jalan pintas untuk melewati otorisasi produksi.
+
+## 8.5 Struktur divisi yang dapat berubah
+
+Susunan divisi sering belum tetap ketika proyek dimulai dan dapat berubah beberapa kali. Karena itu aplikasi tidak bergantung pada nama divisi.
+
+Setiap divisi memiliki:
+- `name` — bebas dan dapat diganti kapan saja (misalnya "Acara" menjadi "Acara & Kreatif").
+- `function_tags` — satu atau beberapa tag fungsi dari daftar tetap: `acara`, `sekretariat`, `keuangan`, `logistik`, `pubdok`, `keamanan`, `medis`, `produksi`, `lainnya`. Tag ini dipakai untuk perbandingan antar-event (7.4), sehingga nama divisi boleh berubah tanpa memutus riwayat.
+- `modules` — modul kemampuan yang aktif (8.3).
+
+Seluruh relasi data (tugas, catatan rapat, rundown, anggaran) memakai `division_id`, bukan nama divisi.
+
+Operasi struktur di tengah proyek:
+
+| Operasi | Perilaku |
+|---|---|
+| Ganti nama | Tidak memengaruhi data karena relasi memakai `division_id`. |
+| Gabung divisi | Tugas, catatan, dan anggota divisi A dipindah ke divisi B. Divisi A diarsipkan, bukan dihapus. |
+| Pecah divisi | Divisi baru dibuat, lalu anggota dan tugas terpilih dipindahkan. |
+| Pindah anggota | Anggota pindah divisi tanpa undangan ulang. |
+
+Setiap operasi dicatat pada **Division Structure Log** (pelaku, waktu, dari → ke). Deliverable dan progres mengikuti modul aktif (22.2), sehingga divisi yang baru dibentuk atau digabung tetap dinilai dengan benar.
 
 ---
 
@@ -460,8 +871,8 @@ Project Switcher
 
 | Tab | Isi utama |
 |---|---|
-| Beranda (Command Center) | Ringkasan proyek, countdown acara, progress divisi, sesi aktif, jadwal Ketua, notifikasi darurat |
-| Divisi Saya (Role Workspace) | Checklist, tugas, alarm, modul khusus sesuai divisi dan akses pengguna |
+| Beranda (Command Center) | Ringkasan proyek, countdown acara, progress divisi, tugas terlambat, permintaan antar-divisi, sesi aktif, jadwal Ketua, pelajaran dari event sebelumnya, notifikasi darurat |
+| Divisi Saya (Role Workspace) | Checklist, tugas, permintaan dari divisi lain, catatan rapat, alarm, modul khusus sesuai divisi dan akses pengguna |
 | Rundown dan Koordinasi | Rundown umum/inti, sesi aktif, kesiapan teknis, F1 Delta, pergeseran waktu |
 | Komunikasi Terpadu | Lima ruang komunikasi terstruktur |
 | Asisten AI dan Brankas Dokumen | AI kontekstual sesuai peran, dokumen proyek, ekspor, ringkasan akhir |
@@ -472,7 +883,7 @@ Project Switcher
 - Login dengan email dan kata sandi.
 - Project Switcher.
 - Arsip Proyek.
-- Create Project Wizard.
+- Create Project Wizard (Template, Kustom, Dari Event Sebelumnya).
 - Template Selector.
 - Custom Division & Module Setup.
 - Invite Confirmation Dialog.
@@ -482,6 +893,7 @@ Project Switcher
 Halaman Divisi Saya tidak menampilkan sembilan workspace yang kaku. Sistem membangun ruang kerja dari modul yang diberikan kepada divisi pengguna.
 
 Contoh:
+- Semua divisi melihat tugas, permintaan dari divisi lain, dan Catatan Rapat (bagian rapat umum yang relevan serta rapat internal divisi).
 - Divisi dengan modul Finance melihat RAB dan pengajuan transaksi.
 - Divisi dengan modul Logistics melihat inventaris.
 - Divisi dengan modul Rundown melihat sesi dan kesiapan teknis.
@@ -501,17 +913,41 @@ Contoh:
 
 ## 11.1 Checklist dan tugas dinamis
 
+Sumber tugas:
+- Dibuat manual oleh koordinator atau anggota.
+- Dikonversi dari baris Action Item pada Catatan Rapat (lihat 13.3).
+- Disalin dari templat tugas proyek sebelumnya (lihat 7.5).
+
 Setiap divisi dapat:
-- Melihat tugas yang dibagikan dari notulensi AI.
+- Melihat tugas yang berasal dari catatan rapat.
 - Membuat tugas tambahan secara manual.
 - Mengedit detail tugas yang menjadi haknya.
 - Menetapkan penanggung jawab individu atau tim.
-- Menentukan tenggat.
-- Mengubah status belum dikerjakan, sedang dikerjakan, menunggu, atau selesai.
-- Menambahkan catatan dan lampiran jika diperlukan.
+- Menentukan tenggat dan prioritas.
+- Mengubah status: belum dikerjakan, sedang dikerjakan, menunggu, selesai, atau dibatalkan.
+- Menambahkan catatan, komentar, dan lampiran jika diperlukan.
 - Menandai pekerjaan selesai.
 
-Tugas hasil AI adalah titik awal. Koordinator dan anggota divisi tetap dapat menambah atau memperbaiki checklist sesuai kebutuhan operasional.
+Field tugas: judul, deskripsi, divisi pemilik, PIC (satu atau beberapa orang), deadline, prioritas, status, sumber (`manual` / `catatan_rapat` / `templat`), referensi sumber, lampiran, dan komentar.
+
+Tugas dari catatan rapat adalah titik awal. Koordinator dan anggota divisi tetap dapat menambah atau memperbaiki checklist sesuai kebutuhan operasional.
+
+### Permintaan tugas antar-divisi
+
+- Divisi A dapat membuat tugas **untuk** divisi B, misalnya Acara meminta Logistik menyiapkan dua mikrofon.
+- Tugas berstatus **Diminta** sampai Koordinator divisi B menerima (lalu menunjuk PIC) atau menolak dengan alasan.
+- Divisi peminta tetap dapat melihat status tugas tersebut.
+- Permintaan yang belum direspons tampil di Beranda dan workspace divisi tujuan.
+
+### Ketergantungan sederhana
+
+- Tugas dapat ditandai "menunggu tugas X".
+- Tugas yang ditunggu tampil di dashboard sebagai *blocker*.
+- Tidak menggunakan diagram Gantt.
+
+### Riwayat perubahan
+
+Perubahan PIC, deadline, dan status menyimpan pengubah dan waktu. Riwayat ini juga menjadi bahan metrik ketepatan waktu pada evaluasi proyek (7.4).
 
 ## 11.2 Alarm dan pengingat
 
@@ -549,6 +985,10 @@ Komponen universal menggunakan konfigurasi field sesuai jenis aksi. Validasi dan
 - Tidak ada pelacakan GPS di latar belakang.
 - Lokasi bukan syarat agar semua fitur aplikasi dapat digunakan.
 
+## 11.6 Catatan rapat divisi
+
+Setiap divisi memiliki ruang Catatan Rapat sendiri untuk rapat internal divisi, selain menerima bagian yang relevan dari rapat umum. Rincian template dan alurnya dijelaskan pada Bagian 13.
+
 ---
 
 # 12. Fitur Ketua Pelaksana dan Koordinator Lapangan
@@ -559,7 +999,7 @@ Ketua Pelaksana adalah pemegang tanggung jawab administrasi dan keputusan proyek
 
 Fitur:
 - Membuat proyek acara dan memilih template atau struktur kustom.
-- Mengatur divisi dan modul.
+- Mengatur divisi dan modul, termasuk mengganti nama, menggabung, memecah, dan memindahkan anggota divisi.
 - Mengundang Koordinator Divisi.
 - Memantau progress seluruh divisi.
 - Melihat rundown umum dan panitia inti.
@@ -573,7 +1013,9 @@ Fitur:
 - Mengambil alih kendali live rundown jika Koorlap berhalangan.
 - Melihat laporan pelanggaran secara terbatas.
 - Mengunggah sertifikat panitia.
+- Meninjau snapshot evaluasi dan narasi rekomendasi proyek.
 - Menutup proyek dan memulai arsip akhir.
+- Membuat proyek baru dari event sebelumnya.
 
 ## 12.2 Koordinator Lapangan (Koorlap)
 
@@ -606,36 +1048,74 @@ Pengingat menggunakan notifikasi lokal. Jadwal kehadiran tidak mengunci Ketua da
 
 # 13. Fitur Sekretaris
 
-## 13.1 Input bahan rapat
+## 13.1 Catatan Rapat Bertemplate
 
-Sekretaris dapat:
-- Mengunggah file rekaman rapat `.mp3` atau `.m4a` dengan batas maksimum 20 MB.
-- Menempelkan teks transkrip secara langsung.
-- Menyetujui pernyataan bahwa peserta rapat telah mengetahui dan menyetujui perekaman sebelum mengunggah audio.
+AIEM tidak membuat notulensi otomatis dengan AI. Masalah utama panitia bukan *menulis* notulensi, tetapi **hasil rapat tidak sampai ke divisi yang tepat dan tidak berubah menjadi tugas**. Karena itu hasil rapat dicatat melalui template yang terstruktur, dilihat per divisi, dan action item-nya langsung menjadi tugas.
 
-Aplikasi tidak merekam rapat secara live. Pengguna memasukkan file rekaman yang sudah ada atau teks transkrip.
+Jenis catatan:
 
-## 13.2 Pembuatan notulensi AI
+| Jenis | Ditulis oleh | Dilihat oleh (default) |
+|---|---|---|
+| **Rapat Pleno / Umum** | Sekretaris (atau anggota yang ditunjuk) | Seluruh panitia; tiap divisi mendapat tampilan bagiannya sendiri |
+| **Rapat Koordinasi** (Ketua + koordinator) | Sekretaris | Ketua, Koorlap, koordinator; bagian divisi diteruskan ke anggota divisi tersebut |
+| **Rapat Internal Divisi** | Anggota/koordinator divisi tersebut | Anggota divisi dan Ketua (dapat diubah koordinator) |
+| **Evaluasi** (pasca-acara/pasca-sesi) | Anggota sesuai divisi | Sesuai visibilitas; menjadi masukan evaluasi proyek (7.4) |
 
-Alur:
-1. Sekretaris memilih file audio atau teks transkrip.
-2. File audio dikirim ke Groq Whisper melalui AI Gateway untuk transkripsi.
-3. Jika Groq gagal, gateway mencoba Gemini API sebagai cadangan.
-4. Teks transkrip diproses untuk menghasilkan ringkasan rapat, keputusan, dan action items.
-5. Action items dikelompokkan berdasarkan divisi atau modul proyek.
-6. Hasil disimpan sebagai draf.
-7. Sekretaris meninjau, menyunting, dan menghapus bagian yang tidak tepat.
-8. Sekretaris menekan Publikasikan.
-9. Notulensi dan tugas terdistribusi ke workspace terkait.
+## 13.2 Struktur template
 
-## 13.3 Tugas dari rapat
+Template bawaan berisi blok berikut. Ketua/Sekretaris dapat menyembunyikan blok atau menambah blok teks bebas, tetapi blok bertanda * selalu ada.
 
-- AI memberi saran awal daftar tugas berdasarkan pembahasan.
-- Sekretaris dapat memperbaiki pengelompokan tugas sebelum publikasi.
+1. **Informasi rapat*** — judul, jenis, tanggal, waktu, tempat/tautan daring.
+2. **Kehadiran*** — dipilih dari daftar anggota proyek (hadir / izin / tidak hadir), tanpa mengetik nama.
+3. **Agenda** — daftar poin.
+4. **Pembahasan per divisi** — satu sub-blok untuk setiap divisi yang relevan. Divisi dipilih dari daftar divisi proyek saat ini, sehingga selalu mengikuti struktur terbaru (8.5).
+5. **Keputusan*** — daftar keputusan bernomor, boleh ditandai divisi terkait.
+6. **Action Item*** — tabel terstruktur:
+
+   | Deskripsi | Divisi | PIC | Deadline | Status konversi |
+   |---|---|---|---|---|
+   | Booking gedung | Logistik | (pilih anggota) | 20 Des | Sudah jadi tugas |
+
+7. **Catatan lanjutan / rapat berikutnya.**
+8. **Lampiran** — file atau tautan.
+
+## 13.3 Alur publikasi dan tugas dari rapat
+
+```text
+Penulis memilih template
+        |
+        v
+Mengisi catatan (saat rapat atau setelahnya)
+        |
+        v
+Simpan sebagai Draf  ---> dapat diedit bertahap, autosave lokal
+        |
+        v
+Publikasikan
+        |
+        +--> Setiap divisi melihat bagian Pembahasan, Keputusan, dan Action Item miliknya
+        |    di Divisi Saya > Catatan Rapat
+        |
+        +--> Baris Action Item dikonversi menjadi Tugas
+             (otomatis saat publish atau per baris dengan tombol "Jadikan Tugas")
+             Tugas menyimpan referensi ke catatan asal.
+```
+
+Aturan:
+- Catatan yang sudah dipublikasikan tetap dapat direvisi; setiap revisi menyimpan versi dan pengubahnya.
+- Mengubah Action Item setelah dikonversi **tidak** menimpa tugas yang sudah dikerjakan divisi; sistem hanya menandai perbedaan untuk ditinjau.
+- Satu catatan dapat menghasilkan tugas untuk beberapa divisi sekaligus.
 - Setelah terbit, koordinator divisi dapat menambah atau mengubah checklist divisinya.
-- Perubahan tugas harus menyimpan pencatat, waktu, dan status perubahan.
+- Perubahan tugas menyimpan pencatat, waktu, dan status perubahan.
+- Alur ini tidak memanggil AI.
 
-## 13.4 Persuratan
+## 13.4 Tampilan per divisi dan arsip
+
+- **Divisi Saya → Catatan Rapat** berisi dua daftar: *Dari rapat umum* (bagian yang relevan untuk divisi tersebut) dan *Rapat internal divisi*.
+- **Arsip Catatan** (Ketua/Sekretaris) menampilkan semua catatan dengan filter jenis, tanggal, dan divisi.
+- Pencarian teks sederhana pada judul, keputusan, dan action item.
+
+## 13.5 Persuratan
 
 Divisi pemohon mengisi permintaan melalui UniversalActionModal. Sekretaris:
 - Melihat antrean seluruh permintaan surat.
@@ -645,7 +1125,7 @@ Divisi pemohon mengisi permintaan melalui UniversalActionModal. Sekretaris:
 - Memperbaiki surat jika dikembalikan.
 - Menyerahkan berkas final kepada pemohon.
 
-## 13.5 Persetujuan digital internal
+## 13.6 Persetujuan digital internal
 
 Jika Ketua menyetujui, sistem menambahkan stempel validasi internal berisi:
 - Nama penyetuju.
@@ -873,6 +1353,8 @@ Divisi Acara mengelola konsep acara dan jadwal.
 - **Rundown Umum:** informasi yang relevan untuk publik/peserta.
 - **Rundown Panitia Inti:** catatan teknis, pembagian tanggung jawab, operator, kebutuhan, dan koordinasi internal.
 
+Setiap sesi memiliki **kategori** (`pembukaan`, `materi`, `ishoma`, `hiburan`, `penutupan`, `lainnya`) agar durasi aktual dapat dibandingkan antar-event (7.4). Rundown dapat disalin dari event sebelumnya dengan durasi yang disesuaikan ke rata-rata durasi aktual kategori sesi tersebut (7.5).
+
 ## 17.3 Penanda kesiapan teknis
 
 Setiap sesi dapat memiliki divisi penanggung jawab untuk kebutuhan seperti:
@@ -1014,7 +1496,8 @@ AIEM dibangun dengan alur data yang mengurangi input berulang. Otomatisasi harus
 
 | Sumber | Data/aktivitas | Tujuan | Aturan sinkronisasi |
 |---|---|---|---|
-| Sekretaris | Notulensi dan action items | Checklist divisi | Hasil ditinjau Sekretaris sebelum diterbitkan. Divisi dapat menambah/edit tugasnya. |
+| Sekretaris / semua divisi | Action item Catatan Rapat | Checklist divisi | Dikonversi saat catatan dipublikasikan. Divisi dapat menambah/edit tugasnya. |
+| Semua divisi | Permintaan tugas | Divisi tujuan | Berstatus Diminta sampai diterima atau ditolak koordinator tujuan. |
 | Acara | Rundown dan sesi | Divisi teknis, Pubdok, Koorlap | Perubahan jadwal dikirim realtime sesuai hak akses. |
 | Production | Blueprint dan elemen | Logistik | Smart upsert berdasarkan ID elemen, tanpa menimpa data logistik. |
 | Logistik | Item Beli/Sewa | Bendahara | Estimasi biaya masuk ke draft RAB otomatis. |
@@ -1024,6 +1507,7 @@ AIEM dibangun dengan alur data yang mengurangi input berulang. Otomatisasi harus
 | Semua anggota | Reimbursement | Bendahara | Validasi RAB dan persetujuan koordinator jika di luar/melebihi anggaran. |
 | Keamanan | Insiden darurat | Panitia yang relevan | Informasi disiarkan sesuai tingkat akses dan kebutuhan respons. |
 | Seluruh proyek | Data akhir | AI ringkasan dan Brankas Dokumen | Angka dihitung sistem; AI menyusun narasi ringkasan untuk ditinjau. |
+| Proyek selesai | Snapshot evaluasi | Proyek baru | Struktur, templat tugas, rundown, dan template catatan disalin tanpa data pribadi; Ketua meninjau sebelum disimpan. |
 
 ## 21.1 Prinsip pembaruan data
 
@@ -1047,17 +1531,19 @@ Progress Divisi (%) =
  / (Total Checklist Tugas + Total Deliverable Kunci)) × 100%
 ```
 
-- **Checklist tugas:** tugas yang berasal dari notulensi AI dan tugas manual divisi.
-- **Deliverable kunci:** hasil kerja yang wajib untuk fungsi divisi dan dapat diverifikasi oleh aplikasi.
+- **Checklist tugas:** tugas yang berasal dari catatan rapat, templat, dan tugas manual divisi. Tugas berstatus Dibatalkan tidak dihitung.
+- **Deliverable kunci:** hasil kerja yang wajib untuk modul aktif divisi dan dapat diverifikasi oleh aplikasi.
 - Perhitungan angka dilakukan oleh Dart, bukan AI.
 - Jika total item bernilai nol, sistem harus menangani pembagian nol dan menampilkan status yang sesuai, bukan menghasilkan angka tidak valid.
 
 ## 22.2 Deliverable awal per fungsi standar
 
+Deliverable kunci melekat ke **modul aktif**, bukan ke nama divisi. Contoh: deliverable "Rundown tersedia" melekat ke modul Rundown, sehingga divisi mana pun yang memegang modul tersebut yang dinilai. Dengan begitu progres tetap benar ketika divisi diganti nama, digabung, atau dipecah (8.5).
+
 | Peran/fungsi | Contoh deliverable kunci |
 |---|---|
 | Ketua Pelaksana | Tata tertib diproses dan sekurang-kurangnya satu dokumen/jadwal penting disahkan sesuai kebutuhan proyek. |
-| Sekretaris | Sekurang-kurangnya satu notulensi dipublikasikan jika rapat telah dilaksanakan. |
+| Sekretaris | Catatan rapat pleno terakhir sudah dipublikasikan dan action item-nya sudah dikonversi menjadi tugas. |
 | Bendahara | RAB terkonsolidasi dan status kas diperbarui sesuai fase proyek. |
 | Production | Blueprint dikonfirmasi dan dikirim ke Logistik jika denah dibutuhkan. |
 | Logistik | Proporsi barang yang statusnya siap digunakan. |
@@ -1070,13 +1556,19 @@ Deliverable harus disesuaikan dengan template dan modul aktif. Divisi yang tidak
 
 ## 22.3 Dashboard progress
 
-Beranda menampilkan:
-- Persentase progress setiap divisi.
+Beranda (Ketua/Koorlap) menampilkan:
+- Progres keseluruhan event dan persentase progress setiap divisi.
 - Jumlah tugas selesai dan belum selesai.
+- Tugas terlambat dan tugas mendekati deadline (≤ 3 hari).
+- Permintaan tugas antar-divisi yang belum direspons.
+- Tugas *blocker* (ditunggu tugas lain).
 - Deliverable kunci yang belum terpenuhi.
-- Kesiapan barang/teknis.
+- Countdown hari-H dan kesiapan barang/teknis.
 - Sesi rundown yang sedang berlangsung.
+- Kartu Pelajaran dari Event Sebelumnya (jika proyek dibuat dari event sebelumnya).
 - Peringatan dan pesan darurat.
+
+Dashboard divisi menampilkan tugas saya, tugas divisi, permintaan dari divisi lain, dan catatan rapat terbaru yang menyebut divisi tersebut.
 
 ---
 
@@ -1086,6 +1578,7 @@ Beranda menampilkan:
 
 Setiap sesi rundown dapat memiliki:
 - Nama sesi.
+- Kategori sesi.
 - Waktu mulai rencana.
 - Durasi rencana.
 - Waktu selesai rencana.
@@ -1127,6 +1620,10 @@ Bagian atas halaman Rundown menampilkan akumulasi selisih keseluruhan acara:
 
 Perhitungan selisih dan pergeseran dilakukan oleh kode Dart. Sistem menyimpan perubahan jadwal agar dapat ditelusuri, bukan hanya mengubah tampilan timer.
 
+## 23.6 Log perubahan jadwal
+
+Setiap perubahan jadwal, baik saat perencanaan maupun saat live, disimpan pada **Schedule Change Log**: sesi, waktu lama, waktu baru, alasan, dan pengubah. Log ditampilkan di tab Rundown dan menjadi bahan evaluasi proyek (7.4).
+
 ---
 
 # 24. Arsitektur Kecerdasan Buatan
@@ -1137,7 +1634,7 @@ AIEM memakai pendekatan **Multi-Model Cloud AI**. Tim tidak melatih model sendir
 
 | Lapisan | Model utama | Cadangan | Fungsi |
 |---|---|---|---|
-| Persepsi dan Bahasa | Groq API (Whisper dan Llama) | Gemini API | Transkripsi audio, pemahaman teks, ekstraksi awal, contextual Q&A, caption dan penjelasan bahasa alami. |
+| Persepsi dan Bahasa | Groq API (Llama) | Gemini API | Pemahaman teks, contextual Q&A, narasi evaluasi, caption dan penjelasan bahasa alami. |
 | Pengambil Keputusan (SPK) | Jev AI | OpenRouter dengan LLM terstruktur | Menghasilkan JSON untuk blueprint, saran efisiensi RAB, dan rekomendasi kebutuhan P3K. |
 | Penyimpanan dan Pencocokan | PostgreSQL melalui Supabase | Jalur input lokal/sementara saat jaringan tidak tersedia | Menyimpan data proyek, hasil tervalidasi, profil akses, dan transaksi. |
 
@@ -1145,24 +1642,35 @@ AIEM memakai pendekatan **Multi-Model Cloud AI**. Tim tidak melatih model sendir
 
 | Modul | Pemakaian AI | Output | Validasi manusia/sistem |
 |---|---|---|---|
-| Sekretaris | Transkripsi audio, ringkasan rapat, ekstraksi action items | Teks transkrip, notulensi, daftar tugas per divisi | Sekretaris mengedit sebelum publikasi. |
 | Production | Penyusunan tata ruang dari dimensi dan kebutuhan | Koordinat blueprint JSON | Dart validasi geometri; Production meninjau dan mengonfirmasi. |
 | Bendahara | Analisis efisiensi dan alternatif pemangkasan | Saran anggaran dan alasannya | Bendahara memilih perubahan; Dart menghitung total. |
 | Medis | Rekomendasi stok P3K dasar dan panduan awal non-klinis | Daftar perlengkapan dan langkah umum | Medis memeriksa daftar; disclaimer tetap tampil. |
 | Pubdok | Caption, pengumuman, dan draf rilis pers | Teks draf | Pubdok menyunting dan menyetujui sebelum digunakan. |
 | Seluruh anggota | Tanya jawab atas data proyek sesuai peran | Jawaban kontekstual | Konteks dibatasi hak akses; data sumber dapat ditampilkan. |
-| Penutupan proyek | Ringkasan naratif dari metrik proyek | Draf laporan kesuksesan acara | Angka dihitung sistem; Ketua/tim meninjau narasi. |
+| Penutupan proyek | Ringkasan naratif dan rekomendasi dari snapshot evaluasi serta catatan evaluasi (opsional, 1× per proyek) | Draf laporan kesuksesan acara dan rekomendasi event berikutnya | Angka dihitung sistem; Ketua/tim meninjau narasi. |
+
+Catatan Rapat Bertemplate tidak menggunakan AI. Fitur core (4 fitur pada 3.2) tetap berfungsi penuh tanpa AI.
 
 ## 24.3 Batas penggunaan AI
 
 AI tidak boleh:
 - Mengubah RAB final tanpa persetujuan Bendahara.
-- Menerbitkan notulensi tanpa tinjauan Sekretaris.
+- Menyimpan narasi evaluasi tanpa tinjauan Ketua.
 - Mengirim blueprint ke Logistik sebelum dikonfirmasi Production.
 - Memberi keputusan medis klinis atau resep.
 - Mengakses dokumen di luar izin pengguna.
 - Menjadi sumber perhitungan total, saldo, progress, atau waktu final.
 - Menjawab pertanyaan umum yang tidak berkaitan dengan data proyek aktif.
+- Menjadi syarat berjalannya fitur core.
+
+## 24.4 Kuota penggunaan AI
+
+Karena token layanan AI terbatas, AI Gateway menerapkan kuota:
+- Kuota per proyek dan per pengguna, dengan pesan yang jelas saat kuota habis.
+- Asisten AI kontekstual dibatasi jumlah pertanyaan per pengguna per hari (nilai final ditentukan saat implementasi, contoh 20 pertanyaan) dan konteks dibatasi ke data ringkas.
+- Narasi evaluasi proyek maksimal satu kali per penutupan proyek, ditambah regenerasi terbatas.
+- Fitur AI pada modul tambahan (blueprint, saran RAB, rekomendasi P3K, caption) hanya dipanggil manual oleh pengguna, tidak otomatis.
+- AI image generation tetap di luar scope (5.2).
 
 ---
 
@@ -1173,7 +1681,7 @@ AI tidak boleh:
 Index-Once berarti proses AI untuk membuat atau memperbarui suatu data induk dilakukan ketika data tersebut dibuat atau diubah, lalu hasil yang sudah divalidasi disimpan untuk digunakan kembali.
 
 Contoh pada AIEM:
-- Notulensi dan daftar tugas dibuat dari rekaman/transkrip rapat lalu disimpan.
+- Snapshot evaluasi dan narasi rekomendasi dibuat saat proyek ditutup lalu disimpan.
 - Blueprint 2D dibuat dari dimensi dan kebutuhan lokasi lalu disimpan.
 - Daftar kebutuhan P3K dasar dihitung saat data input dibuat/diubah lalu disimpan.
 
@@ -1187,12 +1695,11 @@ Hasil AI harus melalui peninjauan manusia sebelum menjadi data final.
 
 | Keluaran AI | Pihak yang meninjau |
 |---|---|
-| Notulensi dan daftar tugas | Sekretaris |
 | Blueprint 2D | Production |
 | Saran pemangkasan RAB | Bendahara |
 | Rekomendasi P3K | Medis |
 | Caption dan rilis pers | Pubdok |
-| Ringkasan laporan akhir | Ketua/tim yang berwenang |
+| Ringkasan laporan akhir dan narasi evaluasi | Ketua/tim yang berwenang |
 
 ## 25.3 Contextual AI dan pembatasan konteks
 
@@ -1347,13 +1854,13 @@ Untuk data penting, catat:
 - AI Gateway harus memeriksa identitas serta akses pengguna sebelum mengambil konteks.
 - Service-role key tidak boleh dikirim ke aplikasi.
 
-## 28.2 Privasi rekaman rapat
+## 28.2 Privasi catatan rapat
 
-- Sekretaris harus menandai persetujuan bahwa peserta rapat mengetahui perekaman sebelum audio diunggah.
-- Aplikasi tidak merekam suara rapat secara live.
-- File audio dibatasi maksimum 20 MB sesuai rancangan.
-- Transkrip dan notulensi hanya dapat diakses sesuai izin proyek.
-- Audio yang tidak diperlukan lagi perlu mengikuti kebijakan retensi yang ditetapkan tim/pemilik proyek.
+- Aplikasi tidak merekam suara rapat dan tidak menerima unggahan audio rapat.
+- Catatan rapat internal divisi hanya dapat dibaca anggota divisi tersebut dan pihak yang diizinkan (default: Ketua).
+- Catatan Rapat Koordinasi hanya dapat dibaca Ketua, Koorlap, dan koordinator; bagian divisi diteruskan sesuai izin.
+- Lampiran catatan rapat mengikuti kebijakan akses file (28.5).
+- Data pribadi anggota (kehadiran, nama PIC) tidak ikut disalin ketika proyek dijadikan sumber proyek baru.
 
 ## 28.3 Data keuangan dan insiden
 
@@ -1393,7 +1900,7 @@ Tim perlu menyediakan pemberitahuan privasi yang menjelaskan jenis data yang dik
 | Bahasa | Dart | Model, validasi, state, dan logika aplikasi |
 | Auth | Supabase Auth | Login Google/email dan sesi pengguna |
 | Database | PostgreSQL melalui Supabase | Data proyek, divisi, tugas, jadwal, dan transaksi |
-| File storage | Supabase Storage | Audio rapat, dokumen, nota, sertifikat, dan file proyek |
+| File storage | Supabase Storage | Lampiran catatan rapat, dokumen, nota, sertifikat, dan file proyek |
 | Realtime | Supabase Realtime | Pembaruan rundown, chat, status, dan data bersama |
 | Backend AI | Supabase Edge Functions | Gateway AI dan pengelolaan secret API |
 | Blueprint | `flutter_svg` | Render koordinat JSON menjadi denah SVG |
@@ -1406,8 +1913,7 @@ Tim perlu menyediakan pemberitahuan privasi yang menjelaskan jenis data yang dik
 
 | Layanan | Peran |
 |---|---|
-| Groq Whisper | Transkripsi audio rapat |
-| Groq Llama | Pemahaman bahasa, contextual Q&A, draf teks |
+| Groq Llama | Pemahaman bahasa, contextual Q&A, narasi evaluasi, draf teks |
 | Gemini API | Cadangan lapisan Persepsi dan Bahasa |
 | Jev AI | Lapisan Pengambil Keputusan utama |
 | OpenRouter | Cadangan LLM terstruktur |
@@ -1504,6 +2010,8 @@ aiem_app/
     ├── models/
     │   ├── user_project_model.dart
     │   ├── task_timer_model.dart
+    │   ├── meeting_note_model.dart
+    │   ├── project_evaluation_model.dart
     │   ├── blueprint_model.dart
     │   ├── logistics_model.dart
     │   ├── finance_model.dart
@@ -1513,6 +2021,8 @@ aiem_app/
     ├── controllers/
     │   ├── auth_project_controller.dart
     │   ├── ai_gateway_controller.dart
+    │   ├── meeting_note_controller.dart
+    │   ├── project_evaluation_controller.dart
     │   ├── pipeline_sync_controller.dart
     │   ├── rundown_timer_controller.dart
     │   ├── finance_excel_controller.dart
@@ -1550,14 +2060,21 @@ Bagian ini merupakan **peta entitas logis** untuk menyusun ERD dan tabel Postgre
 | Profiles | Profil akun, username, nama, foto, preferensi dasar |
 | Projects | Nama acara, deskripsi, tanggal, lokasi opsional, status, pembuat |
 | Project Members | Hubungan user-project, peran, divisi, koordinator, status anggota |
-| Divisions | Nama divisi, project_id, koordinator, status |
+| Divisions | Nama divisi, project_id, koordinator, `function_tags`, status, `archived_at` |
 | Division Modules | Daftar modul yang diaktifkan untuk divisi |
+| Division Structure Log | Operasi ganti nama/gabung/pecah/pindah anggota, pelaku, waktu, dari → ke |
 | Invite Tokens | Token undangan koordinator/anggota, divisi tujuan, masa berlaku, status |
-| Tasks | Judul, detail, divisi, status, tenggat, pembuat, sumber |
+| Tasks | Judul, detail, divisi, status, prioritas, tenggat, `relative_deadline` (untuk templat), pembuat, `source_type`, `source_id` |
 | Task Assignments | Pengguna/PIC yang ditugaskan pada task |
 | Task Reminders | Waktu alarm, penerima, status penjadwalan |
-| Meeting Records | File audio/transkrip, notulensi, status review, versi |
-| Meeting Action Items | Tugas hasil rapat yang ditautkan ke divisi/task |
+| Task Requests | Divisi peminta, divisi tujuan, task terkait, status (`diminta`/`diterima`/`ditolak`), alasan |
+| Task Dependencies | `task_id`, `depends_on_task_id` |
+| Note Templates | Nama, jenis catatan, definisi blok (JSON), bawaan sistem atau buatan proyek |
+| Meeting Notes | Judul, jenis, project_id, `division_id` (null untuk rapat umum/koordinasi), `template_id`, tanggal, tempat, visibilitas, status (`draft`/`published`), versi, penulis |
+| Meeting Note Sections | `note_id`, jenis blok, `division_id` (untuk pembahasan per divisi), isi |
+| Meeting Attendees | `note_id`, `user_id`, status hadir |
+| Meeting Decisions | `note_id`, nomor, isi, `division_id` terkait (opsional) |
+| Meeting Action Items | `note_id`, deskripsi, `division_id`, `pic_user_id`, deadline, `task_id` setelah dikonversi |
 | Document Requests | Jenis surat, pemohon, status, draf, approval |
 | Project Documents | File proyek, kategori, visibility, pemilik, versi |
 | Blueprint Layouts | Dimensi ruang, shape, koordinat JSON, status konfirmasi, versi |
@@ -1566,7 +2083,8 @@ Bagian ini merupakan **peta entitas logis** untuk menyusun ERD dan tabel Postgre
 | Budget Items | Pos RAB, divisi, estimasi, realisasi, status persetujuan |
 | Finance Transactions | Pemasukan, pengeluaran, saldo referensi, kategori, bukti |
 | Reimbursements | Pengaju, divisi, nota, nominal, approval, status bendahara |
-| Rundown Sessions | Jadwal umum/inti, durasi, waktu aktual, delta, status |
+| Rundown Sessions | Jadwal umum/inti, kategori sesi, durasi, waktu aktual, delta, status |
+| Schedule Change Log | Sesi, waktu lama, waktu baru, alasan, pengubah |
 | Session Responsibilities | Divisi/PIC teknis per sesi |
 | Session Readiness | Checklist kesiapan per divisi/sesi |
 | Pubdok Requests | Request desain/materi visual, tenggat, status, tautan hasil |
@@ -1578,6 +2096,8 @@ Bagian ini merupakan **peta entitas logis** untuk menyusun ERD dan tabel Postgre
 | Chat Messages | Isi pesan, pengirim, room, waktu |
 | Certificates | File sertifikat, penerima, status distribusi |
 | Project Exports | Metadata arsip/ekspor proyek |
+| Project Evaluations | Snapshot metrik (JSON), narasi AI opsional, status tinjau, peninjau |
+| Project Lineage | `project_id` baru, `source_project_id`, daftar hal yang disalin |
 
 Entitas dapat digabung atau dipisah melalui normalisasi database, tetapi jangan menghilangkan hubungan dan batas akses yang dijelaskan. Jumlah tabel final ditentukan melalui ERD; tidak perlu mengejar jumlah tertentu.
 
@@ -1586,19 +2106,24 @@ Entitas dapat digabung atau dipisah melalui normalisasi database, tetapi jangan 
 - Satu user dapat tergabung pada banyak project melalui Project Members.
 - Satu project memiliki banyak divisions.
 - Satu division memiliki banyak anggota, modules, tasks, dan operational records.
-- Task dapat berasal dari notulensi atau dibuat manual.
+- Task dapat berasal dari action item catatan rapat, templat proyek sebelumnya, atau dibuat manual.
+- Satu Meeting Note memiliki banyak Sections, Attendees, Decisions, dan Action Items.
+- Meeting Action Item dapat menautkan satu Task setelah dikonversi.
+- Task dapat memiliki Task Request (antar-divisi) dan banyak Task Dependencies.
+- Rundown Session memiliki banyak Schedule Change Log.
+- Satu project memiliki paling banyak satu Project Evaluation final dan dapat menjadi sumber banyak project baru melalui Project Lineage.
 - Blueprint memiliki banyak Blueprint Elements.
 - Blueprint Element dapat menghasilkan/menautkan Logistics Item.
 - Logistics Item berbiaya dapat ditautkan ke Budget Item.
 - Medical Supplies dapat memiliki transaksi/biaya sendiri yang masuk ke RAB.
 - Rundown Session dapat memiliki banyak Session Responsibilities dan Session Readiness.
 - Satu Chat Room memiliki banyak Chat Messages.
-- Project Documents, meeting records, receipt, certificates, and reports memiliki project_id dan metadata akses.
+- Project Documents, meeting notes, receipt, certificates, dan reports memiliki project_id dan metadata akses.
 
 ## 32.3 Supabase Storage
 
 Bucket dan folder perlu dikelompokkan berdasarkan fungsi dan hak akses, misalnya:
-- `meeting-audio`
+- `meeting-attachments`
 - `project-documents`
 - `reimbursement-receipts`
 - `certificates`
@@ -1616,6 +2141,8 @@ RLS wajib diterapkan untuk:
 - Membatasi catatan pelanggaran.
 - Membatasi data medis bila memuat informasi yang sensitif.
 - Membatasi ruang chat berdasarkan membership.
+- Membatasi catatan rapat internal divisi dan rapat koordinasi sesuai visibilitasnya.
+- Membatasi penggunaan proyek lama sebagai sumber proyek baru kepada Ketua/pengguna yang berwenang.
 - Menegakkan akses AI Gateway pada data proyek yang boleh dilihat peminta.
 
 ---
@@ -1625,25 +2152,21 @@ RLS wajib diterapkan untuk:
 ## 33.1 Rapat ke tugas
 
 ```text
-Audio / Transkrip
+Pilih Template Catatan Rapat
        |
        v
-Groq Whisper (atau Gemini fallback)
+Isi Kehadiran, Pembahasan per Divisi, Keputusan, Action Item
        |
        v
-Teks Transkrip
+Simpan Draf
        |
        v
-Jev AI: Ringkasan + Action Items JSON
+Publikasikan Catatan
+       |
+       +--> Tampilan per Divisi (Divisi Saya > Catatan Rapat)
        |
        v
-Sekretaris Review & Edit
-       |
-       v
-Publish Minutes
-       |
-       v
-Task per Divisi
+Action Item --> Task per Divisi (referensi ke catatan asal)
        |
        v
 Koordinator/Anggota Menyesuaikan Checklist
@@ -1730,6 +2253,38 @@ Setiap sesi dapat menjadi sumber daftar momen dokumentasi. Pubdok memeriksa dan 
 
 Pengajuan dari anggota → validasi apakah sesuai pos RAB → jika di luar/melebihi anggaran, minta persetujuan koordinator → Bendahara memeriksa bukti → transaksi dicatat.
 
+## 33.7 Permintaan tugas antar-divisi
+
+Divisi peminta membuat tugas untuk divisi tujuan → status Diminta → koordinator tujuan menerima (menunjuk PIC) atau menolak dengan alasan → status terlihat oleh divisi peminta → waktu respons tercatat untuk evaluasi.
+
+## 33.8 Evaluasi ke proyek berikutnya
+
+```text
+Proyek Ditutup
+       |
+       v
+Dart/SQL Menghitung Snapshot Evaluasi
+       |
+       +--> Catatan Evaluasi dari Divisi
+       |
+       v
+(Opsional) AI Menyusun Narasi Rekomendasi --> Ketua Meninjau
+       |
+       v
+Snapshot Disimpan (Index-Once)
+       |
+       v
+Create Project Wizard: Dari Event Sebelumnya
+       |
+       +--> Struktur divisi + function_tags + modul
+       +--> Templat tugas dengan deadline relatif
+       +--> Rundown dengan durasi yang disesuaikan
+       +--> Template catatan rapat
+       |
+       v
+Kartu "Pelajaran dari Event Sebelumnya" di Beranda proyek baru
+```
+
 ---
 
 # 34. Use Case Sistem
@@ -1763,14 +2318,16 @@ Use case berikut mendeskripsikan tujuan fungsi sistem. Daftar ini menjadi acuan 
 
 **Alur utama:**
 1. Ketua mengisi nama acara, deskripsi, tanggal, dan lokasi opsional.
-2. Ketua memilih template Acara Besar/PKKMB, Seminar/Workshop, Kompetisi/Pameran, atau Kustom.
+2. Ketua memilih template Acara Besar/PKKMB, Seminar/Workshop, Kompetisi/Pameran, Kustom, atau Dari Event Sebelumnya (UC-17).
 3. Sistem menampilkan divisi dan modul awal.
 4. Ketua menambah, menghapus, atau mengganti nama divisi jika diperlukan.
-5. Ketua memilih modul kemampuan tiap divisi.
+5. Ketua memilih tag fungsi dan modul kemampuan tiap divisi.
 6. Sistem membuat proyek dan menetapkan pembuat sebagai Ketua Pelaksana.
 7. Sistem menampilkan workspace proyek yang baru dibuat.
 
-**Alur alternatif:** Divisi yang belum memiliki anggota tetap dapat digunakan atau diuji melalui Mode Simulasi Peran.
+**Alur alternatif:**
+- Divisi yang belum memiliki anggota tetap dapat digunakan atau diuji melalui Mode Simulasi Peran.
+- Jika struktur divisi berubah di tengah proyek, Ketua mengganti nama, menggabung, memecah, atau memindahkan anggota divisi; sistem memindahkan data berdasarkan `division_id` dan mencatat Division Structure Log.
 
 **Pascakondisi:** Proyek siap digunakan tanpa membutuhkan data eksternal komunitas.
 
@@ -1800,26 +2357,28 @@ Use case berikut mendeskripsikan tujuan fungsi sistem. Daftar ini menjadi acuan 
 
 **Ketentuan:** Audit log tetap mencatat akun asli yang melakukan tindakan. Mode simulasi bukan mekanisme untuk melewati keamanan data.
 
-## UC-05 — Membuat Notulensi dan Tugas dari Rapat
+## UC-05 — Membuat Catatan Rapat dan Tugas dari Rapat
 
-**Aktor:** Sekretaris.  
-**Tujuan:** Mengubah rekaman/transkrip rapat menjadi notulensi dan action items.
+**Aktor:** Sekretaris; anggota/koordinator divisi untuk rapat internal.  
+**Tujuan:** Mencatat hasil rapat dengan template dan membagikan action item sebagai tugas divisi.
 
-**Prakondisi:** File audio `.mp3`/`.m4a` maksimal 20 MB atau teks transkrip tersedia.
+**Prakondisi:** Pengguna memiliki hak menulis catatan untuk jenis rapat tersebut.
 
 **Alur utama:**
-1. Sekretaris mengunggah audio atau menempelkan transkrip.
-2. Untuk audio, Sekretaris menyetujui konfirmasi perekaman.
-3. AI Gateway mengirim audio ke Groq Whisper.
-4. Jika Groq gagal, gateway mencoba Gemini API.
-5. Teks transkrip diproses menjadi notulensi dan action items berformat terstruktur.
-6. Sekretaris meninjau dan mengedit hasil.
-7. Sekretaris memublikasikan notulensi.
-8. Tugas masuk ke workspace divisi terkait.
+1. Penulis memilih jenis catatan (Pleno/Umum, Koordinasi, Internal Divisi, atau Evaluasi) dan template.
+2. Penulis mengisi informasi rapat dan memilih kehadiran dari daftar anggota.
+3. Penulis mengisi agenda, pembahasan per divisi, dan keputusan.
+4. Penulis mengisi Action Item: deskripsi, divisi, PIC, dan deadline.
+5. Catatan disimpan sebagai draf.
+6. Penulis memublikasikan catatan.
+7. Setiap divisi melihat bagian yang relevan di Divisi Saya > Catatan Rapat.
+8. Action Item dikonversi menjadi tugas di workspace divisi terkait.
 
-**Alur alternatif:** Jika layanan AI gagal atau internet tidak tersedia, Sekretaris dapat menggunakan input manual.
+**Alur alternatif:**
+- Jika koneksi terputus, draf disimpan lokal dan disinkronkan ketika koneksi tersedia.
+- Jika Action Item diubah setelah dikonversi, sistem menandai perbedaan untuk ditinjau tanpa menimpa tugas.
 
-**Pascakondisi:** Notulensi disimpan dan tugas terdistribusi.
+**Pascakondisi:** Catatan rapat tersimpan dengan versi, dan tugas terdistribusi ke divisi tujuan.
 
 ## UC-06 — Permintaan Surat dan Persetujuan Internal
 
@@ -1973,13 +2532,48 @@ Use case berikut mendeskripsikan tujuan fungsi sistem. Daftar ini menjadi acuan 
 2. Sistem menyusun konteks proyek yang boleh diakses pengguna.
 3. AI menjawab pertanyaan sesuai peran dan menolak konteks di luar proyek.
 4. Pengguna membuka dokumen sesuai hak akses.
-5. Setelah acara selesai, sistem menghitung metrik proyek.
-6. AI menyusun draf ringkasan laporan akhir.
+5. Setelah acara selesai, sistem menghitung metrik proyek dan snapshot evaluasi.
+6. AI menyusun draf ringkasan laporan akhir (opsional, sesuai kuota).
 7. Ketua meninjau hasil, mengunggah sertifikat, dan menandai proyek selesai.
 8. Anggota mengekspor arsip yang diizinkan.
 9. Proyek masuk arsip.
 
 **Pascakondisi:** Dokumen dan data akhir tersimpan, serta proyek dapat diarsipkan.
+
+## UC-16 — Permintaan Tugas Antar-Divisi
+
+**Aktor:** Anggota/koordinator divisi peminta, Koordinator divisi tujuan.  
+**Tujuan:** Meminta pekerjaan kepada divisi lain secara tercatat.
+
+**Alur utama:**
+1. Divisi peminta membuat tugas dan memilih divisi tujuan.
+2. Tugas berstatus Diminta dan muncul di workspace divisi tujuan serta di Beranda.
+3. Koordinator divisi tujuan menerima dan menunjuk PIC, atau menolak dengan alasan.
+4. Divisi peminta melihat status tugas sampai selesai.
+
+**Alur alternatif:** Jika tugas menunggu tugas lain, pengguna menandai ketergantungan dan tugas tersebut tampil sebagai blocker.
+
+**Pascakondisi:** Permintaan, respons, dan waktu respons tercatat.
+
+## UC-17 — Evaluasi Proyek dan Membuat Proyek dari Event Sebelumnya
+
+**Aktor:** Ketua Pelaksana; koordinator divisi untuk Catatan Evaluasi.  
+**Tujuan:** Memakai data event yang selesai untuk memperbaiki event berikutnya.
+
+**Alur utama:**
+1. Saat proyek ditutup, Dart/SQL menghitung snapshot evaluasi (tugas, koordinasi, rundown, rapat, anggaran jika aktif).
+2. Divisi mengisi Catatan Evaluasi.
+3. AI menyusun narasi rekomendasi (opsional) dan Ketua meninjau.
+4. Snapshot disimpan sebagai Project Evaluation.
+5. Pada proyek baru, Ketua memilih Dari Event Sebelumnya.
+6. Ketua memilih hal yang disalin: struktur divisi, templat tugas, rundown, template catatan.
+7. Sistem menghitung deadline relatif dan durasi rundown yang disarankan.
+8. Ketua meninjau lalu membuat proyek.
+9. Beranda proyek baru menampilkan kartu Pelajaran dari Event Sebelumnya.
+
+**Alur alternatif:** Jika AI tidak tersedia, temuan dibuat dari aturan sederhana di Dart.
+
+**Pascakondisi:** Proyek baru terbentuk dengan Project Lineage ke proyek sumber, tanpa menyalin data pribadi.
 
 ---
 
@@ -2003,9 +2597,13 @@ Nabila menerima tautan undangan Sekretaris. Jika AIEM belum terpasang, tautan me
 
 ## Fase 1 — Perencanaan dan Otomatisasi Pra-Acara
 
-### US-04 — Sekretaris Mengubah Rekaman Rapat Menjadi Tugas
+### US-04 — Sekretaris Mencatat Rapat dan Membagikan Tugas
 
-Setelah rapat perdana, Nabila mengunggah rekaman audio berukuran 11 MB dan menyetujui konfirmasi perekaman. Groq Whisper mentranskripsikan audio. Jev AI menyusun ringkasan dan daftar tugas per divisi. Nabila menyunting hasil yang tidak tepat lalu memublikasikan. Tugas otomatis muncul di workspace divisi terkait. Koordinator dapat menambah checklist lain sesuai kondisi divisinya.
+Saat rapat perdana, Nabila membuka template Rapat Pleno. Ia mencentang kehadiran dari daftar anggota, mengisi pembahasan untuk divisi Acara, Logistik, dan Pubdok, lalu menuliskan tiga keputusan. Di tabel Action Item ia menambahkan "Booking aula" untuk Logistik dengan PIC Sari dan deadline H-21. Setelah rapat, Nabila memublikasikan catatan. Setiap divisi melihat bagiannya sendiri di Divisi Saya > Catatan Rapat, dan action item langsung muncul sebagai tugas. Minggu berikutnya, Divisi Logistik mengadakan rapat internal dan mencatatnya di ruang catatan divisinya sendiri.
+
+### US-04b — Struktur Divisi Berubah
+
+Dua minggu berjalan, panitia memutuskan menggabungkan Production ke dalam Divisi Acara. Raka memilih Gabung Divisi. Tugas, catatan, dan anggota Production pindah ke Acara, Production diarsipkan, dan progres Acara dihitung ulang dari modul yang kini dipegangnya.
 
 ### US-05 — Acara Menyusun Konsep dan Rundown
 
@@ -2067,7 +2665,11 @@ Sari mencatat Check-In barang pinjaman. Bagas mengunggah tautan folder Google Dr
 
 ### US-18 — Ringkasan, Sertifikat, dan Arsip Proyek
 
-Sistem mengumpulkan metrik proyek seperti ketepatan rundown, realisasi anggaran, penyelesaian tugas, kesiapan, dan catatan insiden. Dart menghitung angka. AI menyusun draf narasi laporan kesuksesan acara. Ketua meninjau dan mengunggah sertifikat panitia, lalu menandai proyek selesai. Panitia dapat mengekspor dokumen yang diizinkan dan proyek masuk arsip.
+Sistem mengumpulkan metrik proyek seperti ketepatan rundown, realisasi anggaran, penyelesaian tugas, waktu respons antar-divisi, kesiapan, dan catatan insiden. Dart menghitung angka dan menyimpan snapshot evaluasi. Setiap koordinator mengisi Catatan Evaluasi. AI menyusun draf narasi laporan kesuksesan acara dan rekomendasi. Ketua meninjau dan mengunggah sertifikat panitia, lalu menandai proyek selesai. Panitia dapat mengekspor dokumen yang diizinkan dan proyek masuk arsip.
+
+### US-19 — Ketua Menyiapkan Event Berikutnya
+
+Tahun berikutnya, Raka membuat proyek Seminar Nasional berikutnya dengan pilihan Dari Event Sebelumnya. Struktur divisi, templat tugas dengan deadline relatif, dan rundown ikut tersalin. Karena sesi materi tahun lalu rata-rata molor 12 menit, durasi sesi materi disarankan bertambah 10 menit. Beranda menampilkan kartu bahwa fungsi logistik rata-rata terlambat 4 hari, sehingga Raka memajukan deadline pengadaan.
 
 ---
 
@@ -2085,7 +2687,7 @@ Sistem mengumpulkan metrik proyek seperti ketepatan rundown, realisasi anggaran,
 | FR-08 | Simulasi peran | Mode demo dapat menguji workspace dengan audit identitas asli. |
 | FR-09 | Checklist | Divisi dapat mengelola tugas dan PIC. |
 | FR-10 | Reminder | Tugas dapat memiliki alarm individu atau divisi. |
-| FR-11 | Meeting AI | Audio/transkrip dapat diolah menjadi notulensi dan action items. |
+| FR-11 | Meeting Notes | Catatan rapat bertemplate dapat dipublikasikan per divisi dan action item dapat dikonversi menjadi tugas. |
 | FR-12 | Letter workflow | Permintaan, draf, revisi, approval, dan stempel internal tersimpan. |
 | FR-13 | Blueprint | Koordinat JSON dapat divalidasi dan dirender sebagai SVG. |
 | FR-14 | Blueprint sync | Elemen denah dapat disinkronkan ke Logistik secara aman. |
@@ -2105,6 +2707,10 @@ Sistem mengumpulkan metrik proyek seperti ketepatan rundown, realisasi anggaran,
 | FR-28 | AI contextual | AI menjawab berdasarkan konteks proyek dan hak akses. |
 | FR-29 | AI gateway | Aplikasi memanggil satu endpoint backend. |
 | FR-30 | Report/export | Proyek dapat diringkas dan diekspor saat selesai. |
+| FR-31 | Task requests | Divisi dapat meminta tugas kepada divisi lain dan menerima respons terima/tolak. |
+| FR-32 | Project evaluation | Sistem menghitung dan menyimpan snapshot evaluasi saat proyek ditutup. |
+| FR-33 | Project from previous event | Proyek baru dapat dibuat dari struktur, templat tugas, rundown, dan template catatan proyek sebelumnya. |
+| FR-34 | Division restructuring | Divisi dapat diganti nama, digabung, dipecah, dan anggotanya dipindah tanpa merusak data. |
 
 ---
 
@@ -2116,7 +2722,7 @@ Sistem mengumpulkan metrik proyek seperti ketepatan rundown, realisasi anggaran,
 | Performance | Halaman utama dan workspace tidak memuat seluruh data proyek sekaligus jika tidak dibutuhkan. |
 | Reliability | Kegagalan AI/jaringan tidak menyebabkan aplikasi crash. |
 | Security | Auth, RLS, akses file, dan secret backend diterapkan. |
-| Privacy | Audio, nota, insiden, dan data terkait dibatasi sesuai peran. |
+| Privacy | Catatan rapat internal, nota, insiden, dan data terkait dibatasi sesuai peran. |
 | Consistency | Perubahan penting memiliki ID, timestamp, dan sumber. |
 | Realtime | Perubahan rundown, chat, dan status yang relevan tersinkronisasi. |
 | Maintainability | MVC dan modul kode memiliki tanggung jawab jelas. |
@@ -2145,10 +2751,12 @@ Target tiga minggu yang realistis adalah menghasilkan **release candidate akadem
 | Prioritas | Cakupan | Alasan |
 |---|---|---|
 | P0 — Fondasi | Flutter app, Supabase, auth, project, membership, RLS, navigasi | Semua modul bergantung pada fondasi ini. |
-| P1 — Alur inti | Divisi dinamis, checklist, rundown, komunikasi, data lintas divisi | Harus dapat didemonstrasikan end-to-end. |
-| P2 — Integrasi AI | Gateway, notulensi, blueprint, RAB, P3K, contextual Q&A | AI harus bekerja nyata dan memiliki jalur fallback. |
-| P3 — Operasional lengkap | Logistics, Pubdok, Medical, Security, reimbursement, Excel, dokumen | Membuat alur panitia lengkap. |
+| P1 — Fitur core | Event & Division Management (termasuk gabung/pecah divisi), Task Management (termasuk permintaan antar-divisi), Catatan Rapat Bertemplate, Rundown + F1 Delta, Progress Dashboard | Empat fitur core harus dapat didemonstrasikan end-to-end tanpa AI. |
+| P2 — Nilai pembeda | Evaluasi proyek, proyek dari event sebelumnya, kartu pelajaran, AI Gateway dengan kuota, narasi evaluasi opsional | Menunjukkan kemampuan AIEM belajar dari event sebelumnya. |
+| P3 — Modul tambahan | Blueprint 2D, Logistik, Bendahara/RAB, reimbursement, Excel, Pubdok, Medis, Keamanan, komunikasi, dokumen, Asisten AI kontekstual | Membuat alur panitia lengkap. |
 | P4 — Release readiness | Uji perangkat, keamanan, privacy policy, AAB, store assets | Menyiapkan kandidat rilis dan demonstrasi akhir. |
+
+Dengan susunan ini, nilai jual AIEM bertumpu pada **alur rapat → tugas → progres → rundown yang terhubung**, ditambah **kemampuan belajar dari event sebelumnya**.
 
 Prioritas tidak berarti fitur P2/P3 dihapus. Prioritas menentukan urutan implementasi dan urutan penyelamatan jika jadwal terancam.
 
@@ -2199,19 +2807,22 @@ Centang item hanya setelah pekerjaan selesai dan hasilnya diuji. Checklist berik
 
 - [ ] Membuat tabel profil pengguna.
 - [ ] Membuat tabel proyek acara.
-- [ ] Membuat tabel divisi.
+- [ ] Membuat tabel divisi dengan `function_tags` dan `archived_at`.
+- [ ] Membuat tabel log struktur divisi.
 - [ ] Membuat tabel modul kemampuan divisi.
 - [ ] Membuat tabel membership pengguna-proyek-divisi.
 - [ ] Membuat tabel undangan dan token.
-- [ ] Membuat tabel tugas dan penugasan.
+- [ ] Membuat tabel tugas dan penugasan (termasuk sumber, prioritas, deadline relatif).
+- [ ] Membuat tabel permintaan tugas antar-divisi dan ketergantungan tugas.
 - [ ] Membuat tabel reminder.
-- [ ] Membuat tabel notulensi dan action items.
+- [ ] Membuat tabel template catatan, catatan rapat, bagian per divisi, kehadiran, keputusan, dan action items.
 - [ ] Membuat tabel permintaan surat dan approval.
 - [ ] Membuat tabel blueprint dan elemen denah.
 - [ ] Membuat tabel inventaris Logistik.
 - [ ] Membuat tabel RAB dan transaksi.
 - [ ] Membuat tabel reimbursement.
-- [ ] Membuat tabel rundown dan kesiapan sesi.
+- [ ] Membuat tabel rundown (dengan kategori sesi), kesiapan sesi, dan log perubahan jadwal.
+- [ ] Membuat tabel evaluasi proyek dan lineage proyek.
 - [ ] Membuat tabel Pubdok, shot-list, dan tautan publikasi.
 - [ ] Membuat tabel stok P3K dan catatan penggunaan.
 - [ ] Membuat tabel tata tertib, insiden, dan chat.
@@ -2231,6 +2842,9 @@ Centang item hanya setelah pekerjaan selesai dan hasilnya diuji. Checklist berik
 - [ ] Menambahkan template Seminar/Workshop.
 - [ ] Menambahkan template Kompetisi/Pameran.
 - [ ] Membuat editor divisi kustom.
+- [ ] Membuat pemilih tag fungsi divisi.
+- [ ] Membuat operasi ganti nama, gabung, pecah, dan pindah anggota divisi.
+- [ ] Mencatat log struktur divisi.
 - [ ] Membuat pemilih modul kemampuan.
 - [ ] Menetapkan pembuat proyek sebagai Ketua Pelaksana.
 - [ ] Menampilkan workspace sesuai modul yang aktif.
@@ -2260,31 +2874,39 @@ Centang item hanya setelah pekerjaan selesai dan hasilnya diuji. Checklist berik
 - [ ] Membuat tab Asisten AI dan Brankas Dokumen.
 - [ ] Membuat model dan UI checklist tugas.
 - [ ] Membuat penugasan individu/divisi.
-- [ ] Membuat status tugas.
+- [ ] Membuat status tugas (termasuk Dibatalkan) dan prioritas.
+- [ ] Membuat permintaan tugas antar-divisi (diminta/diterima/ditolak).
+- [ ] Membuat penanda ketergantungan tugas dan tampilan blocker.
+- [ ] Menyimpan riwayat perubahan PIC, deadline, dan status.
 - [ ] Membuat alarm lokal.
 - [ ] Menguji alarm satu orang.
 - [ ] Menguji alarm seluruh divisi.
 - [ ] Membuat komponen UniversalActionModal.
 
-## Tahap 6 — AI Gateway dan notulensi
+## Tahap 6 — Catatan Rapat Bertemplate dan AI Gateway
 
+Catatan rapat:
+- [ ] Membuat template bawaan (Pleno/Umum, Koordinasi, Internal Divisi, Evaluasi).
+- [ ] Membuat editor catatan per blok (informasi, kehadiran, agenda, pembahasan per divisi, keputusan, action item, lampiran).
+- [ ] Membuat pemilih kehadiran dari daftar anggota.
+- [ ] Membuat draf dan autosave lokal.
+- [ ] Membuat publikasi catatan dan versi revisi.
+- [ ] Membuat konversi action item menjadi tugas (otomatis saat publish atau per baris).
+- [ ] Menandai perbedaan ketika action item diubah setelah dikonversi.
+- [ ] Membuat tampilan Divisi Saya > Catatan Rapat (rapat umum dan internal divisi).
+- [ ] Membuat arsip catatan dengan filter dan pencarian.
+- [ ] Menguji visibilitas catatan internal dan koordinasi dengan beberapa peran.
+
+AI Gateway:
 - [ ] Membuat Supabase Edge Function `/ai-gateway`.
 - [ ] Menyimpan key AI di secrets backend.
 - [ ] Membuat validasi identitas dan hak akses request.
-- [ ] Menghubungkan Groq Whisper.
-- [ ] Menghubungkan Gemini sebagai fallback.
+- [ ] Menghubungkan Groq (Llama) dan Gemini sebagai fallback.
 - [ ] Menghubungkan Jev AI.
 - [ ] Menghubungkan OpenRouter sebagai fallback keputusan.
 - [ ] Membuat format request/response terstruktur.
 - [ ] Membuat penanganan timeout dan rate limit.
-- [ ] Membuat halaman upload audio.
-- [ ] Membatasi ukuran audio maksimum 20 MB.
-- [ ] Membuat persetujuan perekaman.
-- [ ] Membuat input transkrip manual.
-- [ ] Membuat ekstraksi ringkasan dan action items.
-- [ ] Membuat layar review/edit Sekretaris.
-- [ ] Membuat publikasi tugas ke divisi.
-- [ ] Menerapkan Index-Once untuk artefak notulensi.
+- [ ] Membuat kuota AI per proyek dan per pengguna.
 - [ ] Menguji fallback ketika Groq gagal.
 - [ ] Menguji fallback ketika gateway offline.
 
@@ -2344,6 +2966,8 @@ Centang item hanya setelah pekerjaan selesai dan hasilnya diuji. Checklist berik
 
 - [ ] Membuat rundown umum.
 - [ ] Membuat rundown panitia inti.
+- [ ] Membuat kategori sesi.
+- [ ] Membuat log perubahan jadwal.
 - [ ] Membuat penanggung jawab teknis per sesi.
 - [ ] Membuat checklist readiness per divisi/sesi.
 - [ ] Membuat timer durasi sesi.
@@ -2393,9 +3017,18 @@ Centang item hanya setelah pekerjaan selesai dan hasilnya diuji. Checklist berik
 - [ ] Menolak pertanyaan umum di luar konteks proyek.
 - [ ] Menguji data sensitif tidak bocor antar-divisi.
 
-## Tahap 13 — Laporan, sertifikat, dan ekspor
+## Tahap 13 — Evaluasi, laporan, sertifikat, dan ekspor
 
 - [ ] Menghitung metrik acara melalui Dart.
+- [ ] Menghitung metrik tugas per fungsi divisi, waktu respons antar-divisi, durasi rundown per kategori, dan penyelesaian action item.
+- [ ] Menyimpan snapshot evaluasi proyek.
+- [ ] Membuat Catatan Evaluasi per divisi.
+- [ ] Membuat narasi rekomendasi AI opsional dengan review Ketua.
+- [ ] Membuat temuan rule-based ketika AI tidak tersedia.
+- [ ] Membuat opsi Dari Event Sebelumnya pada Create Project Wizard.
+- [ ] Menyalin struktur divisi, templat tugas dengan deadline relatif, rundown, dan template catatan.
+- [ ] Menyimpan Project Lineage.
+- [ ] Membuat kartu Pelajaran dari Event Sebelumnya di Beranda.
 - [ ] Mengumpulkan data rundown dan delta.
 - [ ] Mengumpulkan ringkasan keuangan.
 - [ ] Mengumpulkan progress tugas/divisi.
@@ -2412,6 +3045,8 @@ Centang item hanya setelah pekerjaan selesai dan hasilnya diuji. Checklist berik
 - [ ] Menguji login Google/email.
 - [ ] Menguji multi-project.
 - [ ] Menguji template dan custom division.
+- [ ] Menguji gabung/pecah divisi tanpa kehilangan data.
+- [ ] Menguji pembuatan proyek dari event sebelumnya.
 - [ ] Menguji deep link saat app terpasang.
 - [ ] Menguji deep link setelah instalasi.
 - [ ] Menguji RLS dengan akun/peran berbeda.
@@ -2443,7 +3078,9 @@ Pengujian dilakukan pada tiga tingkat: unit, integrasi, dan end-to-end pada pons
 
 | Area | Hal yang diuji |
 |---|---|
-| Progress | Rumus progress dan pembagian nol |
+| Progress | Rumus progress, pembagian nol, dan deliverable berbasis modul |
+| Tugas | Transisi status, permintaan antar-divisi, deadline relatif |
+| Evaluasi | Metrik ketepatan waktu, rata-rata keterlambatan, durasi per kategori sesi |
 | RAB | Total, subtotal, pagu, selisih, saldo |
 | Rundown | Durasi, delta negatif/positif, shift jadwal |
 | Blueprint | JSON, batas koordinat, ukuran, ID elemen |
@@ -2457,7 +3094,10 @@ Pengujian dilakukan pada tiga tingkat: unit, integrasi, dan end-to-end pada pons
 - Project ↔ Membership ↔ Division.
 - Deep Link ↔ Login ↔ Join.
 - AI Gateway ↔ Groq/Gemini/Jev/OpenRouter.
-- Minutes ↔ Tasks.
+- Meeting Notes ↔ Tasks.
+- Division Restructuring ↔ Tasks/Notes/Progress.
+- Task Requests ↔ Dashboard.
+- Project Evaluation ↔ New Project (Lineage).
 - Blueprint ↔ Logistics.
 - Logistics/Medical ↔ RAB.
 - Rundown ↔ Readiness ↔ Realtime.
@@ -2475,8 +3115,8 @@ Pengujian dilakukan pada tiga tingkat: unit, integrasi, dan end-to-end pada pons
 | E2E-02 | Membuat proyek dengan template | Divisi dan modul awal sesuai template |
 | E2E-03 | Mengubah struktur divisi | Workspace berubah sesuai modul aktif |
 | E2E-04 | Menerima undangan melalui link | Membership terbentuk dengan role yang benar |
-| E2E-05 | Upload audio rapat | Transkrip dan draf notulensi terbentuk |
-| E2E-06 | Meninjau dan publish notulensi | Tugas masuk ke divisi tujuan |
+| E2E-05 | Mengisi dan mempublikasikan catatan rapat | Setiap divisi melihat bagiannya sendiri |
+| E2E-06 | Action item catatan rapat | Tugas masuk ke divisi tujuan dengan referensi catatan |
 | E2E-07 | Meminta surat | Draf, approval, dan stempel internal berjalan |
 | E2E-08 | Membuat blueprint | JSON valid dan SVG tampil |
 | E2E-09 | Mengirim blueprint ke Logistik | Item disinkronkan tanpa menimpa data Logistik |
@@ -2495,6 +3135,9 @@ Pengujian dilakukan pada tiga tingkat: unit, integrasi, dan end-to-end pada pons
 | E2E-22 | Tanya AI per divisi | AI hanya menjawab berdasarkan data yang diizinkan |
 | E2E-23 | Penutupan proyek | Laporan, sertifikat, dan ekspor dapat dilakukan |
 | E2E-24 | Gangguan semua layanan AI | Pesan jelas dan input manual tetap tersedia untuk proses yang mendukungnya |
+| E2E-25 | Permintaan tugas antar-divisi | Divisi tujuan menerima/menolak dan divisi peminta melihat status |
+| E2E-26 | Gabung divisi di tengah proyek | Tugas, catatan, dan anggota pindah; progres dihitung ulang |
+| E2E-27 | Proyek dari event sebelumnya | Struktur, templat tugas, dan rundown tersalin tanpa data pribadi |
 
 ## 41.4 Pengujian perangkat fisik
 
@@ -2519,8 +3162,10 @@ Aplikasi perlu diuji menggunakan beberapa akun dan peran berbeda pada perangkat 
 - Template dan divisi kustom dapat dibuat.
 - Undangan koordinator dan anggota dapat diterima.
 - Workspace berubah berdasarkan modul dan role.
-- Tugas dan alarm dapat dikelola.
-- Notulensi AI dapat ditinjau dan diterbitkan.
+- Struktur divisi dapat diubah di tengah proyek tanpa merusak data.
+- Tugas, permintaan antar-divisi, dan alarm dapat dikelola.
+- Catatan rapat bertemplate dapat dipublikasikan per divisi dan action item menjadi tugas.
+- Evaluasi proyek tersimpan dan proyek baru dapat dibuat dari event sebelumnya.
 - Blueprint dapat dibuat dan dikirim ke Logistik.
 - Smart upsert tidak menimpa data Logistik.
 - RAB, transaksi, reimbursement, dan spreadsheet bekerja.
@@ -2576,7 +3221,10 @@ Aplikasi perlu diuji menggunakan beberapa akun dan peran berbeda pada perangkat 
 | RAB salah hitung | Laporan keuangan tidak akurat | Rumus deterministik Dart dan unit test |
 | Data medis disalahartikan | Risiko bagi peserta | Batasan non-klinis, review Medis, disclaimer, rujukan profesional |
 | Data insiden terlalu sensitif | Risiko privasi | Minimasi data, RLS, akses terbatas, retensi |
-| File besar/gagal upload | Alur rapat/dokumen terhambat | Batas ukuran dan input manual/tautan alternatif |
+| File besar/gagal upload | Alur lampiran/dokumen terhambat | Batas ukuran dan input manual/tautan alternatif |
+| Struktur divisi berubah di tengah proyek | Tugas/catatan kehilangan pemilik, progres salah | Relasi memakai `division_id`, divisi diarsipkan bukan dihapus, deliverable berbasis modul, log struktur |
+| Kuota token AI habis | Fitur AI tidak tersedia | Kuota per proyek/pengguna, fitur core tanpa AI, temuan evaluasi rule-based |
+| Data evaluasi sedikit atau tidak lengkap | Rekomendasi kurang akurat | Tampilkan jumlah data sumber, temuan hanya saran, Ketua meninjau |
 | Play Store review melewati jadwal | Publikasi tertunda | Siapkan AAB, privacy policy, dan listing; jangan menjadikan tanggal publish sebagai satu-satunya ukuran hasil UAS |
 
 ---
@@ -2629,7 +3277,7 @@ Fitur Medis hanya membantu perencanaan stok P3K dasar dan panduan pertolongan pe
 
 ## 45.2 Keluaran AI
 
-Ringkasan rapat, daftar tugas, blueprint, rekomendasi anggaran, rekomendasi P3K, caption, dan ringkasan laporan adalah hasil bantu. Pengguna yang berwenang tetap wajib memeriksa dan menyetujui sebelum digunakan.
+Narasi evaluasi, blueprint, rekomendasi anggaran, rekomendasi P3K, caption, dan ringkasan laporan adalah hasil bantu. Pengguna yang berwenang tetap wajib memeriksa dan menyetujui sebelum digunakan.
 
 ## 45.3 Stempel internal
 
@@ -2637,7 +3285,7 @@ Stempel persetujuan surat adalah validasi internal kepanitiaan. Fitur ini bukan 
 
 ## 45.4 Privasi
 
-Pengguna wajib memastikan persetujuan sebelum mengunggah rekaman rapat. Data transaksi, insiden, dan informasi internal harus diakses sesuai hak masing-masing.
+Catatan rapat internal hanya dibagikan sesuai visibilitas yang ditetapkan. Data transaksi, insiden, dan informasi internal harus diakses sesuai hak masing-masing.
 
 ## 45.5 Layanan pihak ketiga
 
@@ -2663,6 +3311,11 @@ AIEM bergantung pada layanan pihak ketiga seperti Supabase, Groq, Gemini API, Je
 | Index-Once | Mengolah satu artefak induk saat dibuat/diubah, lalu menggunakan hasil tersimpan |
 | Human-in-the-Loop | Hasil AI ditinjau manusia sebelum diterapkan |
 | Action item | Tugas atau tindak lanjut hasil rapat |
+| Catatan Rapat Bertemplate | Catatan hasil rapat yang diisi dengan template terstruktur, dilihat per divisi, dan action item-nya dapat menjadi tugas |
+| Function tag | Label fungsi divisi dari daftar tetap untuk membandingkan divisi antar-event meskipun namanya berbeda |
+| Permintaan tugas | Tugas yang dibuat satu divisi untuk dikerjakan divisi lain |
+| Snapshot evaluasi | Kumpulan metrik proyek yang dihitung dan disimpan saat proyek ditutup |
+| Project Lineage | Hubungan antara proyek baru dan proyek sebelumnya yang dijadikan sumber |
 | Blueprint | Cetak biru denah lokasi 2D |
 | Smart upsert | Tambah atau perbarui data berdasarkan ID tanpa membuat duplikasi atau menimpa field yang bukan miliknya |
 | Check-Out | Pencatatan barang keluar dari penyimpanan |
@@ -2685,8 +3338,8 @@ Bagian ini tidak mengubah keputusan produk. Isinya adalah nilai dan detail tekni
 | 4 | Daftar template dan pembagian divisi awal yang tepat | Saat Create Project Wizard |
 | 5 | Skema modul dan permission matrix final | Sebelum RLS dibuat |
 | 6 | Masa berlaku token undangan dan kebijakan token sekali pakai | Sebelum deep link final |
-| 7 | Ukuran file audio dan kebijakan penyimpanan audio setelah transkripsi | Sebelum upload audio |
-| 8 | JSON schema notulensi dan action items | Sebelum integrasi AI rapat |
+| 7 | Daftar final `function_tags` divisi | Sebelum Create Project Wizard |
+| 8 | Skema blok template catatan rapat dan aturan konversi action item (otomatis saat publish atau per baris) | Sebelum modul Catatan Rapat |
 | 9 | Koordinat, satuan, dan skala blueprint | Sebelum render SVG |
 | 10 | Daftar jenis elemen blueprint dan aturan overlap | Sebelum validasi denah |
 | 11 | Field yang boleh diperbarui oleh smart upsert | Sebelum sinkronisasi Logistik |
@@ -2701,12 +3354,19 @@ Bagian ini tidak mengubah keputusan produk. Isinya adalah nilai dan detail tekni
 | 20 | Aturan retry, timeout, dan rate limit AI Gateway | Saat integrasi API |
 | 21 | Ukuran gambar/berkas dan kebijakan kompresi | Sebelum upload media |
 | 22 | Kriteria build release dan proses Play Console saat itu | Menjelang rilis |
+| 23 | Visibilitas default catatan rapat internal divisi | Sebelum modul Catatan Rapat |
+| 24 | Batas kuota AI per proyek dan per pengguna | Saat integrasi AI Gateway |
+| 25 | Daftar metrik evaluasi final dan aturan temuan rule-based | Sebelum penutupan proyek |
+| 26 | Modul P3 yang dikerjakan dalam 21 hari dan yang dipindah ke backlog | Awal sprint |
 
 Keputusan yang sudah ditetapkan dan tidak perlu dibuka ulang tanpa alasan:
 - Flutter dan Dart sebagai teknologi mobile.
 - Supabase/PostgreSQL sebagai backend/database.
 - Multi-project dalam satu akun.
-- Template dan custom division.
+- Empat fitur core: Event & Division Management, Task Management, Progress Dashboard, Rundown Management.
+- Template dan custom division; struktur divisi tidak dikunci dan dapat berubah di tengah proyek.
+- Notulensi AI dihapus; hasil rapat memakai Catatan Rapat Bertemplate.
+- AI image generation tetap di luar scope.
 - Deep link undangan berjenjang.
 - Lima tab utama.
 - Lima jenis ruang komunikasi.
@@ -2742,6 +3402,7 @@ Dokumentasi Jev AI dan detail endpoint harus mengikuti dokumentasi resmi/akses A
 | Versi | Perubahan |
 |---|---|
 | 1.0 | Rancangan final AIEM disusun sebagai acuan pengembangan mobile berbasis Flutter/Dart, Supabase, dan Multi-Model Cloud AI. |
+| 1.1 | Penyesuaian terhadap empat fitur core, kritik, dan ide: notulensi AI diganti Catatan Rapat Bertemplate; struktur divisi dapat berubah di tengah proyek (`function_tags`, gabung/pecah divisi); permintaan tugas antar-divisi; kategori sesi dan log perubahan jadwal; Evaluasi & Warisan Event; kuota AI; prioritas implementasi diperbarui. |
 
 Dokumen ini berdiri sendiri sebagai README utama proyek AIEM. Setiap perubahan scope, struktur database, hak akses, protokol AI, atau alur lintas divisi harus diperbarui di bagian terkait agar tidak muncul dua ketentuan yang saling bertentangan.
 
