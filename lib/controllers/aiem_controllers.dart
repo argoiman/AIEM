@@ -5,6 +5,7 @@ import 'package:aiem/controllers/comms_docs_controller.dart';
 import 'package:aiem/controllers/finance_excel_controller.dart';
 import 'package:aiem/controllers/pubdok_controller.dart';
 import 'package:aiem/controllers/rundown_timer_controller.dart';
+import 'package:aiem/services/api_client.dart';
 
 /// Kumpulan seluruh Controller (lapisan C pada MVC).
 class AiemControllers {
@@ -27,8 +28,12 @@ class AiemControllers {
   factory AiemControllers.create({
     AuthProjectController? auth,
     AiGatewayClient? aiClient,
+    ApiClient? apiClient,
   }) {
-    final a = auth ?? AuthProjectController();
+    final a = auth ??
+        AuthProjectController(
+        apiClient: apiClient ?? ApiClient(),
+        );
     final finance = FinanceController(a);
     final pubdok = PubdokController(a);
     final rundown = RundownTimerController(a);

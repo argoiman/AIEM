@@ -74,6 +74,7 @@ async def test_tasks_requests_dependencies_and_deterministic_progress(client: As
     pid = env["project_id"]
     leader_tok = env["leader"]["access_token"]
     koor_log_tok = env["koor_log"]["access_token"]
+    koorlap_tok = env["koorlap"]["access_token"]
     staff_acara_tok = env["staff_acara"]["access_token"]
     div_acara_id = env["div_acara"]["id"]
     div_log_id = env["div_log"]["id"]
@@ -154,6 +155,82 @@ async def test_tasks_requests_dependencies_and_deterministic_progress(client: As
         )
     ).json()["data"]
     assert req["status"] == "requested"
+
+    assert req["from_division_id"] == div_acara_id
+    assert req["to_division_id"] == div_log_id
+
+    # Member cannot spoof the source division
+    member_spoof = await client.post(
+        f"/api/v1/projects/{pid}/task-requests",
+        headers=_auth(staff_acara_tok),
+        json={
+            "from_division_id": div_log_id,
+            "to_division_id": div_log_id,
+            "title": "Percobaan spoof member",
+        },
+    )
+    assert member_spoof.status_code == 403
+
+    # Coordinator cannot spoof the source division
+    coord_spoof = await client.post(
+        f"/api/v1/projects/{pid}/task-requests",
+        headers=_auth(koor_log_tok),
+        json={
+            "from_division_id": div_acara_id,
+            "to_division_id": div_acara_id,
+            "title": "Percobaan spoof coordinator",
+        },
+    )
+    assert coord_spoof.status_code == 403
+
+    # Source and target divisions cannot be the same
+    same_division = await client.post(
+        f"/api/v1/projects/{pid}/task-requests",
+        headers=_auth(staff_acara_tok),
+        json={
+            "to_division_id": div_acara_id,
+            "title": "Permintaan ke divisi sendiri",
+        },
+    )
+    assert same_division.status_code == 400
+
+    # Project Leader must provide a source division
+    leader_missing_source = await client.post(
+        f"/api/v1/projects/{pid}/task-requests",
+        headers=_auth(leader_tok),
+        json={
+            "to_division_id": div_log_id,
+            "title": "Permintaan tanpa sumber",
+        },
+    )
+    assert leader_missing_source.status_code == 400
+
+    # Project Leader can explicitly choose the source division
+    leader_request_resp = await client.post(
+        f"/api/v1/projects/{pid}/task-requests",
+        headers=_auth(leader_tok),
+        json={
+            "from_division_id": div_acara_id,
+            "to_division_id": div_log_id,
+            "title": "Permintaan dari Ketua",
+        },
+    )
+    assert leader_request_resp.status_code == 201, leader_request_resp.text
+    leader_request = leader_request_resp.json()["data"]
+    assert leader_request["from_division_id"] == div_acara_id
+    assert leader_request["to_division_id"] == div_log_id
+
+    # Field Coordinator cannot create task requests
+    field_coord_request = await client.post(
+        f"/api/v1/projects/{pid}/task-requests",
+        headers=_auth(koorlap_tok),
+        json={
+            "from_division_id": div_acara_id,
+            "to_division_id": div_log_id,
+            "title": "Permintaan dari Koorlap",
+        },
+    )
+    assert field_coord_request.status_code == 403
 
     # Staff Acara cannot accept a request meant for Logistik -> 403
     bad_resp = await client.post(
@@ -380,3 +457,83 @@ async def test_rundown_two_layers_f1_delta_and_schedule_shift(client: AsyncClien
     assert len(logs) == 1
     assert logs[0]["shift_sec"] == 900
     assert logs[0]["reason"] == "Pemateri terlambat"
+
+async def test_deliverable_update_division_authorization(client: AsyncClient) -> None:
+    env = await _setup_project_with_team(client)
+
+    pid = env["project_id"]
+    leader_tok = env["leader"]["access_token"]
+    koor_log_tok = env["koor_log"]["access_token"]
+    staff_acara_tok = env["staff_acara"]["access_token"]
+
+    div_acara_id = env["div_acara"]["id"]
+    div_log_id = env["div_log"]["id"]
+
+    # Project Leader creates deliverables for both divisions.
+    acara_deliverable = (
+        await client.post(
+            f"/api/v1/projects/{pid}/deliverables",
+            headers=_auth(leader_tok),
+            json={
+                "division_id": div_acara_id,
+                "module_key": "rundown_coordination",
+                "title": "Deliverable Acara",
+            },
+        )
+    )
+    assert acara_deliverable.status_code == 201, acara_deliverable.text
+    acara_id = acara_deliverable.json()["data"]["id"]
+
+    log_deliverable = (
+        await client.post(
+            f"/api/v1/projects/{pid}/deliverables",
+            headers=_auth(leader_tok),
+            json={
+                "division_id": div_log_id,
+                "module_key": "rundown_coordination",
+                "title": "Deliverable Logistik",
+            },
+        )
+    )
+    assert log_deliverable.status_code == 201, log_deliverable.text
+    log_id = log_deliverable.json()["data"]["id"]
+
+    # Division Coordinator CAN update deliverable in own division.
+    coordinator_own = await client.patch(
+        f"/api/v1/projects/{pid}/deliverables/{log_id}",
+        headers=_auth(koor_log_tok),
+        json={"is_fulfilled": True},
+    )
+    assert coordinator_own.status_code == 200, coordinator_own.text
+
+    # Division Coordinator CANNOT update another division's deliverable.
+    coordinator_other = await client.patch(
+        f"/api/v1/projects/{pid}/deliverables/{acara_id}",
+        headers=_auth(koor_log_tok),
+        json={"is_fulfilled": True},
+    )
+    assert coordinator_other.status_code == 403
+
+    # Division Member CAN update deliverable in own division.
+    member_own = await client.patch(
+        f"/api/v1/projects/{pid}/deliverables/{acara_id}",
+        headers=_auth(staff_acara_tok),
+        json={"is_fulfilled": True},
+    )
+    assert member_own.status_code == 200, member_own.text
+
+    # Division Member CANNOT update another division's deliverable.
+    member_other = await client.patch(
+        f"/api/v1/projects/{pid}/deliverables/{log_id}",
+        headers=_auth(staff_acara_tok),
+        json={"is_fulfilled": False},
+    )
+    assert member_other.status_code == 403
+
+    # Project Leader CAN update deliverables across divisions.
+    leader_cross_division = await client.patch(
+        f"/api/v1/projects/{pid}/deliverables/{acara_id}",
+        headers=_auth(leader_tok),
+        json={"is_fulfilled": False},
+    )
+    assert leader_cross_division.status_code == 200, leader_cross_division.text

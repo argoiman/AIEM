@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/models/task_timer_model.dart';
@@ -6,7 +7,7 @@ import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/division_label.dart';
 
 /// Ringkasan progres satu divisi: identitas warna divisi, persentase
-/// berlabel tingkat (rendah/lumayan/bagus), bar, dan rincian penyusun.
+/// gabungan, bar, serta rincian progres tugas dan deliverable.
 ///
 /// [asRow] = true menggambar baris tanpa kartu (untuk daftar berkelompok).
 class DivisionProgressCard extends StatelessWidget {
@@ -33,6 +34,17 @@ class DivisionProgressCard extends StatelessWidget {
     final textColor = summary.hasItems ? level.textColor : AppColors.muted;
     final identity = AppColors.identityAt(index);
 
+    final taskPercentage = summary.tasksTotal == 0
+        ? 0
+        : (summary.tasksCompleted / summary.tasksTotal * 100).round();
+
+    final deliverablePercentage = summary.deliverablesTotal == 0
+        ? 0
+        : (summary.deliverablesCompleted /
+                summary.deliverablesTotal *
+                100)
+            .round();
+
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -49,7 +61,10 @@ class DivisionProgressCard extends StatelessWidget {
               ),
             ),
             if (highlight) ...[
-              const PixelTag(label: 'Divisi Anda', color: AppColors.primary),
+              const PixelTag(
+                label: 'Divisi Anda',
+                color: AppColors.primary,
+              ),
               const SizedBox(width: 8),
             ],
             Text(
@@ -58,8 +73,11 @@ class DivisionProgressCard extends StatelessWidget {
             ),
             if (onTap != null) ...[
               const SizedBox(width: 4),
-              const Icon(Icons.chevron_right_rounded,
-                  size: 20, color: AppColors.subtle),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: AppColors.subtle,
+              ),
             ],
           ],
         ),
@@ -78,7 +96,12 @@ class DivisionProgressCard extends StatelessWidget {
           padding: const EdgeInsets.only(left: 20),
           child: Text(
             summary.hasItems
-                ? '${summary.hasItems ? level.label : ''} • Tugas ${summary.tasksCompleted}/${summary.tasksTotal} • Deliverable ${summary.deliverablesCompleted}/${summary.deliverablesTotal}'
+                ? '${level.label} • '
+                    'Tugas ${summary.tasksCompleted}/${summary.tasksTotal} '
+                    '($taskPercentage%) • '
+                    'Deliverable ${summary.deliverablesCompleted}/'
+                    '${summary.deliverablesTotal} '
+                    '($deliverablePercentage%)'
                     '${division.coordinatorName != null ? ' • ${division.coordinatorName}' : ''}'
                 : 'Belum ada tugas atau deliverable',
             style: AppText.caption.copyWith(fontSize: 12),
@@ -94,11 +117,16 @@ class DivisionProgressCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         child: content,
       );
+
       if (onTap == null) return row;
+
       return Semantics(
         button: true,
         label: division.name,
-        child: InkWell(onTap: onTap, child: row),
+        child: InkWell(
+          onTap: onTap,
+          child: row,
+        ),
       );
     }
 

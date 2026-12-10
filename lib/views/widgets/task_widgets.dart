@@ -307,7 +307,7 @@ Future<void> showTaskDetailSheet(BuildContext context, TaskItem initial) {
                 !task.hasReminder
                     ? 'Tidak aktif'
                     : (task.reminderForWholeDivision ? 'Seluruh divisi' : 'PIC saja')),
-            row('Diubah', '${task.updatedBy} • ${Fmt.relative(task.updatedAt)}'),
+            row('Diubah', '${task.updatedBy} â€¢ ${Fmt.relative(task.updatedAt)}'),
             const SizedBox(height: 8),
             Text('Ubah status', style: AppText.title.copyWith(fontSize: 14)),
             const SizedBox(height: 8),
@@ -516,7 +516,7 @@ class _AddTaskFormState extends State<_AddTaskForm> {
             expand: true,
             onPressed: () {
               if (!(_formKey.currentState?.validate() ?? false)) return;
-              auth.addTask(
+              final added = auth.addTask(
                 divisionId: widget.division.id,
                 title: _title.text,
                 description: _desc.text,
@@ -526,6 +526,15 @@ class _AddTaskFormState extends State<_AddTaskForm> {
                 hasReminder: _reminder,
                 reminderForWholeDivision: _wholeDivision,
               );
+
+              if (!added) {
+                showPixelSnack(
+                  context,
+                  'Tugas gagal ditambahkan. Periksa proyek dan divisi aktif.',
+                );
+                return;
+              }
+
               showPixelSnack(context, 'Tugas ditambahkan ke checklist divisi.');
               Navigator.of(context).pop();
             },

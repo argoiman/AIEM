@@ -166,9 +166,11 @@ async def create_task(
 ) -> TaskOut:
     await _validate_division_in_project(db, ctx.project.id, payload.division_id)
     if (
-        ctx.role == ProjectRole.DIVISION_MEMBER
-        and ctx.division_id is not None
-        and payload.division_id != ctx.division_id
+    ctx.role == ProjectRole.DIVISION_MEMBER
+    and (
+        ctx.division_id is None
+        or payload.division_id != ctx.division_id
+        )
     ):
         raise AppError(
             code=ErrorCode.PERMISSION_DENIED,
@@ -403,6 +405,7 @@ async def update_checklist_item(
     return item
 
 
+
 async def create_task_request(
     db: AsyncSession,
     *,
@@ -410,7 +413,61 @@ async def create_task_request(
     payload: CreateTaskRequestPayload,
 ) -> TaskRequest:
     """Inter-division task request (README.md §11.1)."""
-    await _validate_division_in_project(db, ctx.project.id, payload.to_division_id)
+
+    if ctx.role in {
+        ProjectRole.DIVISION_MEMBER,
+        ProjectRole.DIVISION_COORDINATOR,
+    }:
+        if ctx.division_id is None:
+            raise AppError(
+                code=ErrorCode.PERMISSION_DENIED,
+                message="Akun Anda belum terhubung dengan divisi.",
+                status_code=403,
+            )
+
+        if (
+            payload.from_division_id is not None
+            and payload.from_division_id != ctx.division_id
+        ):
+            raise AppError(
+                code=ErrorCode.PERMISSION_DENIED,
+                message="Anda tidak dapat mengajukan permintaan atas nama divisi lain.",
+                status_code=403,
+            )
+
+        from_division_id = ctx.division_id
+
+    elif ctx.role == ProjectRole.PROJECT_LEADER:
+        if payload.from_division_id is None:
+            raise AppError(
+                code=ErrorCode.VALIDATION_ERROR,
+                message="Divisi asal wajib dipilih.",
+                status_code=400,
+            )
+
+        from_division_id = payload.from_division_id
+
+    else:
+        raise AppError(
+            code=ErrorCode.PERMISSION_DENIED,
+            message="Role Anda tidak dapat membuat permintaan antar divisi.",
+            status_code=403,
+        )
+
+    if from_division_id == payload.to_division_id:
+        raise AppError(
+            code=ErrorCode.VALIDATION_ERROR,
+            message="Divisi asal dan tujuan tidak boleh sama.",
+            status_code=400,
+        )
+
+    await _validate_division_in_project(
+        db, ctx.project.id, from_division_id
+    )
+    await _validate_division_in_project(
+        db, ctx.project.id, payload.to_division_id
+    )
+
     task = Task(
         project_id=ctx.project.id,
         division_id=payload.to_division_id,
@@ -428,7 +485,7 @@ async def create_task_request(
     req = TaskRequest(
         project_id=ctx.project.id,
         task_id=task.id,
-        from_division_id=ctx.division_id,
+        from_division_id=from_division_id,
         to_division_id=payload.to_division_id,
         requested_by=ctx.user.id,
         status="requested",
@@ -444,7 +501,10 @@ async def create_task_request(
         action="task_request.create",
         resource_type="task_request",
         resource_id=req.id,
-        summary={"to_division_id": str(payload.to_division_id)},
+        summary={
+            "from_division_id": str(from_division_id),
+            "to_division_id": str(payload.to_division_id),
+        },
     )
     await db.commit()
     await db.refresh(req)
@@ -584,6 +644,23 @@ async def add_task_dependency(
     return dep
 
 
+async def list_deliverables(
+    db: AsyncSession,
+    *,
+    project_id: uuid.UUID,
+    division_id: uuid.UUID | None = None,
+) -> list[DivisionDeliverable]:
+    stmt = select(DivisionDeliverable).where(
+        DivisionDeliverable.project_id == project_id
+    )
+
+    if division_id is not None:
+        stmt = stmt.where(DivisionDeliverable.division_id == division_id)
+
+    stmt = stmt.order_by(DivisionDeliverable.title.asc())
+    return list((await db.scalars(stmt)).all())
+
+
 async def create_deliverable(
     db: AsyncSession,
     *,
@@ -622,19 +699,28 @@ async def update_deliverable(
             message="Deliverable tidak ditemukan.",
             status_code=404,
         )
+
     if (
-        ctx.role == ProjectRole.DIVISION_MEMBER
-        and ctx.division_id is not None
-        and item.division_id != ctx.division_id
+        ctx.role
+        in {
+            ProjectRole.DIVISION_COORDINATOR,
+            ProjectRole.DIVISION_MEMBER,
+        }
+        and (
+            ctx.division_id is None
+            or item.division_id != ctx.division_id
+        )
     ):
         raise AppError(
             code=ErrorCode.PERMISSION_DENIED,
             message="Anda tidak dapat mengubah deliverable divisi lain.",
             status_code=403,
         )
+
     item.is_fulfilled = is_fulfilled
     item.fulfilled_at = datetime.now(UTC) if is_fulfilled else None
     item.fulfilled_by = ctx.user.id if is_fulfilled else None
+
     await db.commit()
     await db.refresh(item)
     return item

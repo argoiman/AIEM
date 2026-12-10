@@ -57,7 +57,9 @@ class UpdateChecklistItemRequest(BaseModel):
     sort_order: int | None = None
 
 
+
 class CreateTaskRequestPayload(BaseModel):
+    from_division_id: uuid.UUID | None = None
     to_division_id: uuid.UUID
     title: str = Field(min_length=2, max_length=200)
     description: str | None = None

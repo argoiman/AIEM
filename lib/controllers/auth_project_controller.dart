@@ -1,5 +1,9 @@
+import 'package:aiem/config/api_config.dart';
+import 'package:aiem/services/api_client.dart';
+import 'package:aiem/services/auth_session_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:aiem/models/task_timer_model.dart';
+import 'package:aiem/models/deliverable_model.dart';
 import 'package:aiem/models/user_project_model.dart';
 
 class DivisionDraftInput {
@@ -98,6 +102,9 @@ class AuthProjectController extends ChangeNotifier {
   UserProfile? _currentUser;
   final List<ProjectModel> _projects = [];
   final List<TaskItem> _tasks = [];
+  final Map<String, List<DivisionDeliverable>> _deliverablesByDivision = {};
+  final Map<String, Future<List<DivisionDeliverable>>> _deliverableLoads = {};
+
   final List<InviteTokenModel> _inviteTokens = [];
   final List<AuditLogEntry> _auditLogs = [];
 
@@ -106,8 +113,23 @@ class AuthProjectController extends ChangeNotifier {
   ProjectRole? _simulatedRole;
   String? _simulatedDivisionId;
 
-  AuthProjectController() {
+  final ApiClient? apiClient;
+  final AuthSessionStorage _sessionStorage;
+
+  AuthProjectController({
+  this.apiClient,
+  AuthSessionStorage? sessionStorage,
+  }) : _sessionStorage = sessionStorage ?? AuthSessionStorage() {
     _seedInitialSimulationData();
+  }
+
+  bool get usesBackendAuth =>
+      apiClient != null && ApiConfig.isApiConfigured;
+
+  @override
+  void dispose() {
+    apiClient?.dispose();
+    super.dispose();
   }
 
   // ---------------------------------------------------------------------
@@ -678,6 +700,10 @@ class AuthProjectController extends ChangeNotifier {
   // Autentikasi
   // ---------------------------------------------------------------------
 
+  // ---------------------------------------------------------------------
+  // Autentikasi
+  // ---------------------------------------------------------------------
+
   void loginWithGoogle() => loginAs(demoAccounts.first.profile);
 
   void loginAs(UserProfile profile) {
@@ -685,11 +711,229 @@ class AuthProjectController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void loginWithEmail({
+
+  ProjectRole _backendRole(String? value) {
+    switch (value) {
+      case 'project_leader':
+        return ProjectRole.ketuaPelaksana;
+      case 'field_coordinator':
+        return ProjectRole.koorlap;
+      case 'division_coordinator':
+        return ProjectRole.koordinatorDivisi;
+      case 'division_member':
+        return ProjectRole.anggotaDivisi;
+      default:
+        return ProjectRole.anggotaDivisi;
+    }
+  }
+
+  CapabilityModule? _backendModule(String value) {
+    const mapping = {
+      'task_checklist': CapabilityModule.taskChecklist,
+      'documents_letters': CapabilityModule.documentsLetters,
+      'finance_rab': CapabilityModule.financeRab,
+      'blueprint_2d': CapabilityModule.blueprint2d,
+      'logistics_inventory': CapabilityModule.logisticsInventory,
+      'rundown_coordination': CapabilityModule.rundownCoordination,
+      'medical_p3k': CapabilityModule.medicalP3k,
+      'security_emergency': CapabilityModule.securityEmergency,
+      'pubdok': CapabilityModule.publicationDocumentation,
+      'communication': CapabilityModule.communication,
+    };
+    return mapping[value];
+  }
+
+  DivisionFunction _backendFunction(String value) {
+    return DivisionFunction.values.firstWhere(
+      (item) => item.name == value,
+      orElse: () => DivisionFunction.lainnya,
+    );
+  }
+
+  Future<void> _loadBackendProjects(String accessToken) async {
+    final response = await apiClient!.get(
+      '/projects',
+      accessToken: accessToken,
+    );
+
+    if (response is! List) {
+      throw const FormatException('Daftar proyek dari server tidak valid.');
+    }
+
+    final loadedProjects = <ProjectModel>[];
+
+    for (final entry in response) {
+      if (entry is! Map<String, dynamic>) continue;
+
+      final rawProject = entry['project'];
+      if (rawProject is! Map<String, dynamic>) continue;
+
+      final projectId = rawProject['id']?.toString();
+      if (projectId == null || projectId.isEmpty) continue;
+
+      final divisionResponse = await apiClient!.get(
+        '/projects/$projectId/divisions',
+        accessToken: accessToken,
+      );
+
+      if (divisionResponse is! List) {
+        throw FormatException('Data divisi proyek $projectId tidak valid.');
+      }
+
+      final divisions = <DivisionModel>[];
+
+      for (final rawDivision in divisionResponse) {
+        if (rawDivision is! Map<String, dynamic>) continue;
+
+        final moduleKeys = rawDivision['enabled_modules'];
+        final functionTags = rawDivision['function_tags'];
+
+        divisions.add(
+          DivisionModel(
+            id: rawDivision['id'].toString(),
+            projectId: projectId,
+            name: rawDivision['name']?.toString() ?? 'Divisi',
+            modules: moduleKeys is List
+                ? moduleKeys
+                    .map((item) => _backendModule(item.toString()))
+                    .whereType<CapabilityModule>()
+                    .toList()
+                : const [],
+            functionTags: functionTags is List
+                ? functionTags
+                    .map((item) => _backendFunction(item.toString()))
+                    .toList()
+                : const [],
+            keyDeliverablesTotal: 0,
+            keyDeliverablesCompleted: 0,
+          ),
+        );
+      }
+
+      final role = _backendRole(entry['my_role']?.toString());
+      final divisionId = entry['my_division_id']?.toString();
+      final myDivision = divisions.where(
+        (division) => division.id == divisionId,
+      );
+
+      final createdAt = DateTime.tryParse(
+            rawProject['created_at']?.toString() ?? '',
+          ) ??
+          DateTime.now();
+
+      final eventDate = DateTime.tryParse(
+            rawProject['event_date']?.toString() ?? '',
+          ) ??
+          createdAt;
+
+      final status = rawProject['status']?.toString() == 'archived'
+          ? ProjectStatus.archived
+          : ProjectStatus.active;
+
+      final user = _currentUser;
+
+      loadedProjects.add(
+        ProjectModel(
+          id: projectId,
+          name: rawProject['name']?.toString() ?? 'Proyek',
+          description: rawProject['description']?.toString() ?? '',
+          eventDate: eventDate,
+          location: rawProject['location_text']?.toString(),
+          status: status,
+          templateName: rawProject['template_key']?.toString() ?? '',
+          createdByUserId: '',
+          createdAt: createdAt,
+          divisions: divisions,
+          members: user == null
+              ? const []
+              : [
+                  ProjectMember(
+                    id: 'backend-membership-$projectId',
+                    projectId: projectId,
+                    userId: user.id,
+                    userName: user.name,
+                    userEmail: user.email,
+                    role: role,
+                    divisionId: divisionId,
+                    divisionName:
+                        myDivision.isEmpty ? null : myDivision.first.name,
+                  ),
+                ],
+        ),
+      );
+    }
+
+    _projects
+      ..clear()
+      ..addAll(loadedProjects);
+
+    _activeProjectId = null;
+    _resetSimulation();
+    notifyListeners();
+  }
+
+  Future<void> loginWithEmail({
     required String email,
     required String password,
-  }) {
+  }) async {
     final trimmedEmail = email.trim().toLowerCase();
+
+    // Login backend jika API sudah dikonfigurasi.
+    if (usesBackendAuth) {
+      final response = await apiClient!.post(
+        '/auth/login',
+        body: {
+          'email': trimmedEmail,
+          'password': password,
+        },
+      );
+
+      if (response is! Map<String, dynamic>) {
+        throw const FormatException(
+          'Respons login dari server tidak valid.',
+        );
+      }
+
+      final user = response['user'];
+
+      if (user is! Map<String, dynamic>) {
+        throw const FormatException(
+          'Data pengguna dari server tidak valid.',
+        );
+      }
+
+      final accessToken = response['access_token']?.toString();
+      final refreshToken = response['refresh_token']?.toString();
+
+      if (accessToken == null ||
+          accessToken.isEmpty ||
+          refreshToken == null ||
+          refreshToken.isEmpty) {
+        throw const FormatException(
+          'Token autentikasi tidak ditemukan.',
+        );
+      }
+
+      await _sessionStorage.saveTokens(
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+      );
+
+      loginAs(
+        UserProfile(
+          id: user['id'].toString(),
+          name: user['full_name'].toString(),
+          username: user['username']?.toString() ??
+              trimmedEmail.split('@').first,
+          email: user['email'].toString(),
+        ),
+      );
+
+      await _loadBackendProjects(accessToken);
+      return;
+    }
+
+    // Login simulasi lama tetap dipertahankan.
     for (final account in demoAccounts) {
       if (account.profile.email == trimmedEmail) {
         loginAs(account.profile);
@@ -714,7 +958,24 @@ class AuthProjectController extends ChangeNotifier {
     );
   }
 
-  void logout() {
+  Future<void> logout() async {
+    if (usesBackendAuth) {
+      final accessToken = await _sessionStorage.getAccessToken();
+
+      if (accessToken != null && accessToken.isNotEmpty) {
+        try {
+          await apiClient!.post(
+            '/auth/logout',
+            accessToken: accessToken,
+          );
+        } catch (_) {
+          // Tetap hapus sesi lokal meskipun server tidak dapat dijangkau.
+        }
+      }
+    }
+
+    await _sessionStorage.clearTokens();
+
     _currentUser = null;
     _activeProjectId = null;
     _resetSimulation();
@@ -817,6 +1078,142 @@ class AuthProjectController extends ChangeNotifier {
     return newProject;
   }
 
+
+  // ---------------------------------------------------------------------
+  // Deliverable divisi
+  // ---------------------------------------------------------------------
+
+  String _deliverableCacheKey(String projectId, String divisionId) =>
+      '$projectId::$divisionId';
+
+  List<DivisionDeliverable> deliverablesForDivision(
+    String projectId,
+    String divisionId,
+  ) =>
+      List.unmodifiable(
+        _deliverablesByDivision[_deliverableCacheKey(projectId, divisionId)] ??
+            const <DivisionDeliverable>[],
+      );
+
+  Future<List<DivisionDeliverable>> loadDeliverables(
+    String projectId,
+    String divisionId,
+  ) async {
+    if (!usesBackendAuth) return const [];
+
+    final key = _deliverableCacheKey(projectId, divisionId);
+    final cached = _deliverablesByDivision[key];
+    if (cached != null) return List.unmodifiable(cached);
+
+    final pending = _deliverableLoads[key];
+    if (pending != null) return pending;
+
+    final future = _fetchDeliverables(projectId, divisionId);
+    _deliverableLoads[key] = future;
+
+    try {
+      final items = await future;
+      _deliverablesByDivision[key] = items;
+      return List.unmodifiable(items);
+    } catch (_) {
+      _deliverableLoads.remove(key);
+      rethrow;
+    } finally {
+      _deliverableLoads.remove(key);
+    }
+  }
+
+  Future<List<DivisionDeliverable>> _fetchDeliverables(
+    String projectId,
+    String divisionId,
+  ) async {
+    final token = await _sessionStorage.getAccessToken();
+    if (token == null || token.isEmpty) {
+      throw StateError('Sesi login tidak ditemukan. Silakan login kembali.');
+    }
+
+    final response = await apiClient!.get(
+      '/projects/$projectId/deliverables?division_id=$divisionId',
+      accessToken: token,
+    );
+
+    if (response is! List) {
+      throw const FormatException('Respons daftar deliverable tidak valid.');
+    }
+
+    return response
+        .whereType<Map<String, dynamic>>()
+        .map(DivisionDeliverable.fromJson)
+        .toList();
+  }
+
+  Future<void> toggleDeliverable(
+    String projectId,
+    String divisionId,
+    DivisionDeliverable item,
+  ) async {
+    if (!usesBackendAuth) return;
+
+    final token = await _sessionStorage.getAccessToken();
+    if (token == null || token.isEmpty) {
+      throw StateError('Sesi login tidak ditemukan. Silakan login kembali.');
+    }
+
+    final nextValue = !item.isFulfilled;
+    await apiClient!.patch(
+      '/projects/$projectId/deliverables/${item.id}',
+      body: {'is_fulfilled': nextValue},
+      accessToken: token,
+    );
+
+    final key = _deliverableCacheKey(projectId, divisionId);
+    final current = _deliverablesByDivision[key] ?? const [];
+    _deliverablesByDivision[key] = current
+        .map(
+          (entry) => entry.id == item.id
+              ? entry.copyWith(
+                  isFulfilled: nextValue,
+                  fulfilledAt: nextValue ? DateTime.now() : null,
+                )
+              : entry,
+        )
+        .toList();
+
+    notifyListeners();
+  }
+
+  Future<void> createDeliverable({
+    required String projectId,
+    required String divisionId,
+    required String moduleKey,
+    required String title,
+  }) async {
+    if (!usesBackendAuth) {
+      throw StateError('Tambah deliverable hanya tersedia saat terhubung ke backend.');
+    }
+
+    final token = await _sessionStorage.getAccessToken();
+    if (token == null || token.isEmpty) {
+      throw StateError('Sesi login tidak ditemukan. Silakan login kembali.');
+    }
+
+    await apiClient!.post(
+      '/projects/$projectId/deliverables',
+      body: {
+        'division_id': divisionId,
+        'module_key': moduleKey,
+        'title': title.trim(),
+      },
+      accessToken: token,
+    );
+
+    final key = _deliverableCacheKey(projectId, divisionId);
+    _deliverablesByDivision.remove(key);
+    _deliverableLoads.remove(key);
+    await loadDeliverables(projectId, divisionId);
+    notifyListeners();
+  }
+
   // ---------------------------------------------------------------------
   // Tugas & progres (Task Management + Progress Dashboard)
   // ---------------------------------------------------------------------
@@ -881,7 +1278,7 @@ class AuthProjectController extends ChangeNotifier {
     );
   }
 
-  void addTask({
+  bool addTask({
     required String divisionId,
     required String title,
     String description = '',
@@ -893,14 +1290,24 @@ class AuthProjectController extends ChangeNotifier {
   }) {
     final project = activeProject;
     final user = _currentUser;
-    if (project == null || user == null) return;
+    final cleanedTitle = title.trim();
+
+    if (project == null || user == null || cleanedTitle.isEmpty) {
+      return false;
+    }
+
+    final divisionExists = project.divisions.any(
+      (division) =>
+          division.id == divisionId && division.projectId == project.id,
+    );
+    if (!divisionExists) return false;
 
     final now = DateTime.now();
     final newTask = TaskItem(
       id: 'task-${now.microsecondsSinceEpoch}',
       projectId: project.id,
       divisionId: divisionId,
-      title: title.trim(),
+      title: cleanedTitle,
       description: description.trim(),
       assigneeName:
           assigneeName.trim().isEmpty ? user.name : assigneeName.trim(),
@@ -920,6 +1327,7 @@ class AuthProjectController extends ChangeNotifier {
       action: 'Menambahkan tugas "${newTask.title}"',
     );
     notifyListeners();
+    return true;
   }
 
   /// Divisi A meminta tugas kepada divisi B (README 11.1).

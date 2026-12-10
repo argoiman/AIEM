@@ -18,6 +18,58 @@ from app.modules.projects.models import Project, ProjectMember
 def _as_utc(dt: datetime) -> datetime:
     return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
 
+async def preview_invitation(
+    db: AsyncSession,
+    *,
+    raw_token: str,
+) -> dict[str, object]:
+    token_hash = hash_opaque_token(raw_token)
+    inv = await db.scalar(
+        select(Invitation).where(Invitation.token_hash == token_hash)
+    )
+    if inv is None:
+        raise AppError(
+            code=ErrorCode.RESOURCE_NOT_FOUND,
+            message="Token undangan tidak valid.",
+            status_code=404,
+        )
+
+    now = datetime.now(UTC)
+    if inv.revoked_at is not None or _as_utc(inv.expires_at) <= now:
+        raise AppError(
+            code=ErrorCode.INVITATION_EXPIRED,
+            message="Undangan telah dicabut atau kedaluwarsa.",
+            status_code=409,
+        )
+    if inv.used_at is not None:
+        raise AppError(
+            code=ErrorCode.INVITATION_ALREADY_USED,
+            message="Undangan sudah pernah digunakan.",
+            status_code=409,
+        )
+
+    project = await db.get(Project, inv.project_id)
+    if project is None or project.status != "active":
+        raise AppError(
+            code=ErrorCode.INVALID_STATE_TRANSITION,
+            message="Proyek tidak aktif.",
+            status_code=409,
+        )
+
+    division = (
+        await db.get(Division, inv.division_id)
+        if inv.division_id is not None
+        else None
+    )
+
+    return {
+        "project_id": inv.project_id,
+        "project_name": project.name,
+        "division_id": inv.division_id,
+        "division_name": division.name if division else None,
+        "target_role": inv.target_role,
+        "expires_at": inv.expires_at,
+    }
 
 async def create_invitation(
     db: AsyncSession,

@@ -1,16 +1,19 @@
+
 import uuid
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import ProjectContext, get_project_context, require_permission
+from app.core.errors import AppError, ErrorCode
 from app.core.permissions import Permission, ProjectRole
-from app.core.schemas import ok
+from app.core.schemas import collection, ok
 from app.db.session import get_db
-from app.modules.audit.models import Certificate, ProjectExport
+from app.modules.audit.models import AuditLog, Certificate, ProjectExport
 from app.modules.audit.service import record_audit
+from app.modules.auth.models import User
 
 router = APIRouter(prefix="/projects/{project_id}", tags=["Certificates & Exports"])
 
@@ -23,6 +26,80 @@ class CreateCertificateRequest(BaseModel):
 
 class RequestExportPayload(BaseModel):
     export_format: str = Field(default="json", pattern="^(json|xlsx|zip)$")
+
+
+@router.get("/audit-logs")
+async def list_audit_logs(
+    action: str | None = Query(default=None, min_length=1, max_length=100),
+    actor_user_id: uuid.UUID | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    ctx: ProjectContext = Depends(get_project_context),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
+    """Read project audit history for project leaders and field coordinators."""
+
+    if ctx.role not in {
+        ProjectRole.PROJECT_LEADER,
+        ProjectRole.FIELD_COORDINATOR,
+    }:
+        raise AppError(
+            code=ErrorCode.PERMISSION_DENIED,
+            message="Anda tidak memiliki izin untuk melihat audit log.",
+            status_code=403,
+        )
+
+    filters = [AuditLog.project_id == ctx.project.id]
+
+    if action:
+        filters.append(AuditLog.action == action)
+
+    if actor_user_id:
+        filters.append(AuditLog.actor_user_id == actor_user_id)
+
+    total = await db.scalar(
+        select(func.count(AuditLog.id)).where(*filters)
+    )
+    total = int(total or 0)
+
+    rows = (
+        await db.execute(
+            select(AuditLog, User.full_name, User.email)
+            .join(User, User.id == AuditLog.actor_user_id)
+            .where(*filters)
+            .order_by(
+                desc(AuditLog.created_at),
+                desc(AuditLog.id),
+            )
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+    ).all()
+
+    items = [
+        {
+            "id": str(log.id),
+            "actor_user_id": str(log.actor_user_id),
+            "actor_name": actor_name,
+            "actor_email": actor_email,
+            "action": log.action,
+            "resource_type": log.resource_type,
+            "resource_id": log.resource_id,
+            "summary": log.summary_json,
+            "request_id": log.request_id,
+            "source": log.source,
+            "result": log.result,
+            "created_at": log.created_at.isoformat(),
+        }
+        for log, actor_name, actor_email in rows
+    ]
+
+    return collection(
+        items,
+        page=page,
+        page_size=page_size,
+        total=total,
+    )
 
 
 @router.get("/certificates")

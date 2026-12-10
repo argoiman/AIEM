@@ -33,3 +33,11 @@ class InvitationCreatedOut(InvitationOut):
     """Raw opaque token is returned ONCE upon creation and never stored in plaintext."""
 
     token: str
+
+class InvitationPreviewOut(BaseModel):
+    project_id: uuid.UUID
+    project_name: str
+    division_id: uuid.UUID | None
+    division_name: str | None
+    target_role: ProjectRole
+    expires_at: datetime

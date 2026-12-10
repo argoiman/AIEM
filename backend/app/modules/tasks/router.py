@@ -178,6 +178,35 @@ async def respond_task_request(
     return ok(TaskRequestOut.model_validate(req).model_dump(mode="json"))
 
 
+@router.get("/deliverables")
+async def list_deliverables(
+    division_id: uuid.UUID | None = Query(default=None),
+    ctx: ProjectContext = Depends(require_permission(Permission.TASK_READ)),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
+    items = await service.list_deliverables(
+        db,
+        project_id=ctx.project.id,
+        division_id=division_id,
+    )
+    return ok([
+        {
+            "id": str(item.id),
+            "division_id": str(item.division_id),
+            "module_key": item.module_key,
+            "title": item.title,
+            "is_fulfilled": item.is_fulfilled,
+            "fulfilled_at": (
+                item.fulfilled_at.isoformat() if item.fulfilled_at else None
+            ),
+            "fulfilled_by": (
+                str(item.fulfilled_by) if item.fulfilled_by else None
+            ),
+        }
+        for item in items
+    ])
+
+
 @router.post("/deliverables", status_code=status.HTTP_201_CREATED)
 async def create_deliverable(
     body: CreateDeliverableRequest,

@@ -38,7 +38,27 @@ AiemControllers _session(int index) {
   return c;
 }
 
+/// Ketuk opsi pada PixelSegmented. Jika opsinya > 3, segmented bisa
+/// digulir horizontal sehingga tab berada di luar layar 360 dp; gulirkan
+/// tab ke area terlihat dulu, baru diketuk.
+Future<void> _tapSegment(WidgetTester tester, String label) async {
+  final segment = find.descendant(
+    of: find.byWidgetPredicate(
+      (w) => w.runtimeType.toString().startsWith('PixelSegmented'),
+    ),
+    matching: find.textContaining(label),
+  );
+  expect(segment, findsOneWidget, reason: 'Tab "$label" tidak ditemukan');
+  await tester.ensureVisible(segment);
+  await tester.pumpAndSettle();
+  await tester.tap(segment);
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  // Ketukan yang meleset (widget di luar layar/tertutup) langsung membuat
+  // test gagal, bukan sekadar warning, supaya test tidak lolos palsu.
+  WidgetController.hitTestWarningShouldBeFatal = true;
   // =======================================================================
   // Perhitungan deterministik (Dart, bukan AI)
   // =======================================================================
@@ -398,8 +418,7 @@ void main() {
       pushAiemPage<void>(context, (_) => const FinancePage());
       await tester.pumpAndSettle();
       for (final tab in ['RAB', 'Reimburse', 'Buku Kas', 'Ringkasan']) {
-        await tester.tap(find.textContaining(tab).first);
-        await tester.pumpAndSettle();
+        await _tapSegment(tester, tab);
       }
       expect(find.text('Keuangan & RAB'), findsOneWidget);
       Navigator.of(tester.element(find.text('Keuangan & RAB'))).pop();
@@ -408,8 +427,7 @@ void main() {
       pushAiemPage<void>(context, (_) => const PubdokPage());
       await tester.pumpAndSettle();
       for (final tab in ['Shot-list', 'Kalender', 'Caption AI', 'Antrean Desain']) {
-        await tester.tap(find.text(tab));
-        await tester.pumpAndSettle();
+        await _tapSegment(tester, tab);
       }
       expect(c.pubdok.canManage, isTrue);
       Navigator.of(tester.element(find.text('Publikasi & Dokumentasi').last)).pop();

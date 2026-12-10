@@ -232,3 +232,63 @@ async def send_emergency_broadcast(
     await db.commit()
     await db.refresh(b)
     return ok({"id": str(b.id), "title": b.title, "is_active": b.is_active})
+
+
+@router.post("/emergency-broadcasts/{broadcast_id}/resolve")
+async def resolve_emergency_broadcast(
+    broadcast_id: uuid.UUID,
+    ctx: ProjectContext = Depends(get_project_context),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
+    if not _can_manage_security(ctx):
+        raise AppError(
+            code=ErrorCode.PERMISSION_DENIED,
+            message="Hanya Ketua atau anggota modul Keamanan yang dapat menyelesaikan siaran darurat.",
+            status_code=403,
+        )
+
+    broadcast = await db.scalar(
+        select(EmergencyBroadcast).where(
+            EmergencyBroadcast.id == broadcast_id,
+            EmergencyBroadcast.project_id == ctx.project.id,
+        )
+    )
+    if broadcast is None:
+        raise AppError(
+            code=ErrorCode.RESOURCE_NOT_FOUND,
+            message="Siaran darurat tidak ditemukan.",
+            status_code=404,
+        )
+
+    # Idempotent: klik berulang tidak mengubah siapa yang pertama menyelesaikan.
+    if not broadcast.is_active:
+        return ok({
+            "id": str(broadcast.id),
+            "is_active": False,
+            "resolved_by": str(broadcast.resolved_by) if broadcast.resolved_by else None,
+            "resolved_at": broadcast.resolved_at.isoformat() if broadcast.resolved_at else None,
+        })
+
+    now = datetime.now(UTC)
+    broadcast.is_active = False
+    broadcast.resolved_by = ctx.user.id
+    broadcast.resolved_at = now
+
+    record_audit(
+        db,
+        actor_user_id=ctx.user.id,
+        project_id=ctx.project.id,
+        action="emergency.resolve",
+        resource_type="emergency_broadcast",
+        resource_id=broadcast.id,
+    )
+
+    await db.commit()
+    await db.refresh(broadcast)
+
+    return ok({
+        "id": str(broadcast.id),
+        "is_active": broadcast.is_active,
+        "resolved_by": str(broadcast.resolved_by) if broadcast.resolved_by else None,
+        "resolved_at": broadcast.resolved_at.isoformat() if broadcast.resolved_at else None,
+    })

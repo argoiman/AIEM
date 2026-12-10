@@ -274,11 +274,35 @@ async def list_project_documents(
             .order_by(ProjectDocument.created_at.desc())
         )
     ).all()
+
     if ctx.role == ProjectRole.PROJECT_LEADER:
         return list(docs)
-    return [
-        d
-        for d in docs
-        if d.visibility == "all_committee"
-        or (d.visibility == "division_only" and d.division_id == ctx.division_id)
-    ]
+
+    visible_docs: list[ProjectDocument] = []
+
+    for doc in docs:
+        visibility = doc.visibility
+
+        if visibility == "all_committee":
+            visible_docs.append(doc)
+            continue
+
+        if visibility == "division_only":
+            if doc.division_id is not None and doc.division_id == ctx.division_id:
+                visible_docs.append(doc)
+            continue
+
+        if visibility == "coordinator_up":
+            if ctx.role in {
+                ProjectRole.FIELD_COORDINATOR,
+                ProjectRole.DIVISION_COORDINATOR,
+            }:
+                visible_docs.append(doc)
+            continue
+
+        if visibility == "restricted":
+            if ctx.role == ProjectRole.FIELD_COORDINATOR:
+                visible_docs.append(doc)
+            continue
+
+    return visible_docs

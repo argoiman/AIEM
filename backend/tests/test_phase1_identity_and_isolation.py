@@ -1,3 +1,4 @@
+
 from httpx import AsyncClient
 
 
@@ -155,13 +156,28 @@ async def test_hierarchical_invitations_and_one_time_use(client: AsyncClient) ->
             json={"target_role": "division_coordinator", "division_id": div1_id},
         )
     ).json()["data"]
-    assert (
-        await client.post(
-            "/api/v1/invitations/accept",
-            headers=_auth(coord["access_token"]),
-            json={"token": inv_coord["token"]},
-        )
-    ).status_code == 201
+
+    # Preview must return invitation details without consuming the token.
+    preview_resp = await client.get(
+        f"/api/v1/invitations/{inv_coord['token']}/preview"
+    )
+    assert preview_resp.status_code == 200, preview_resp.text
+
+    preview_data = preview_resp.json()["data"]
+    assert preview_data["project_id"] == proj_id
+    assert preview_data["project_name"] == "PKKMB 2026"
+    assert preview_data["division_id"] == div1_id
+    assert preview_data["division_name"] == divs[0]["name"]
+    assert preview_data["target_role"] == "division_coordinator"
+    assert "expires_at" in preview_data
+
+    # Accept after preview: proves preview did not consume the token.
+    accept_coord = await client.post(
+        "/api/v1/invitations/accept",
+        headers=_auth(coord["access_token"]),
+        json={"token": inv_coord["token"]},
+    )
+    assert accept_coord.status_code == 201, accept_coord.text
 
     # Reusing the same token must fail with 409 INVITATION_ALREADY_USED
     reuse = await client.post(
@@ -171,6 +187,13 @@ async def test_hierarchical_invitations_and_one_time_use(client: AsyncClient) ->
     )
     assert reuse.status_code == 409
     assert reuse.json()["error"]["code"] == "INVITATION_ALREADY_USED"
+
+    # Preview of an already-used invitation must also be rejected.
+    preview_used = await client.get(
+        f"/api/v1/invitations/{inv_coord['token']}/preview"
+    )
+    assert preview_used.status_code == 409
+    assert preview_used.json()["error"]["code"] == "INVITATION_ALREADY_USED"
 
     # Coordinator CANNOT invite another coordinator
     bad_role = await client.post(
