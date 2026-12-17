@@ -441,7 +441,7 @@ class PixelTag extends StatelessWidget {
                   child: Icon(icon, size: 12, color: fg),
                 ),
               ),
-            TextSpan(text: _sentenceCase(label)),
+            TextSpan(text: _sentenceCase(label)), // Im flagging this since it uses _sentenceCase -H
           ],
         ),
         maxLines: 2,

@@ -109,6 +109,7 @@ enum DocumentCategory {
   sertifikat,
   laporan,
   publikasi,
+  blueprint, //add enum blueprint -H
   lainnya,
 }
 
@@ -129,6 +130,8 @@ extension DocumentCategoryExtension on DocumentCategory {
         return 'Laporan';
       case DocumentCategory.publikasi:
         return 'Publikasi';
+      case DocumentCategory.blueprint:
+        return 'Blueprint';
       case DocumentCategory.lainnya:
         return 'Lainnya';
     }

@@ -581,7 +581,7 @@ class _UploadFormState extends State<_UploadForm> {
         PixelSegmented<String>(
           selected: _type,
           onChanged: (v) => setState(() => _type = v),
-          options: const [('ZIP', 'ZIP'), ('PDF', 'PDF'), ('DOCX', 'DOCX'), ('XLSX', 'XLSX'), ('PPTX', 'PPTX'), ('PNG', 'PNG'), ('JPG', 'JPG')], // added more filetypes to remove demo discrepancy -H
+          options: const [('ZIP', 'ZIP'), ('PDF', 'PDF'), ('DOCX', 'DOCX'), ('XLSX', 'XLSX'), ('PPTX', 'PPTX'), ('PNG', 'PNG'), ('JPG', 'JPG'), ('SVG', 'SVG')], // added more filetypes to remove demo discrepancy -H
         ),
         const SizedBox(height: 8),
         Text(

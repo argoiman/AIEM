@@ -8,6 +8,7 @@ import 'package:aiem/views/modules/finance_page.dart';
 import 'package:aiem/views/modules/letters_page.dart';
 import 'package:aiem/views/modules/module_placeholder_page.dart';
 import 'package:aiem/views/modules/pubdok_page.dart';
+import 'package:aiem/views/modules/blueprints_page.dart';
 import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/task_widgets.dart';
@@ -47,6 +48,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
       case CapabilityModule.communication:
         widget.onNavigate(3);
       case CapabilityModule.blueprint2d:
+        pushAiemPage<void>(context, (_) => const BlueprintPage());
       case CapabilityModule.logisticsInventory:
       case CapabilityModule.medicalP3k:
       case CapabilityModule.securityEmergency:
