@@ -572,12 +572,14 @@ class _SessionRow extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       PixelTag(label: session.readiness.label, color: _readinessColor),
-                      const SizedBox(width: 2),
-                      const Icon(
-                        Icons.keyboard_arrow_down,
-                        size: 16,
-                        color: AppColors.muted,
-                      ),
+                      if (canEditReadiness && !isDone) ...[
+                        const SizedBox(width: 2),
+                        const Icon(
+                          Icons.keyboard_arrow_down,
+                          size: 16,
+                          color: AppColors.muted,
+                        ),
+                      ],
                     ],
                   ),
                 ),
