@@ -68,8 +68,9 @@ class _RundownLiveViewState extends State<RundownLiveView> {
     final minutes = await showPixelInputDialog(
       context,
       title: 'Geser Jadwal',
-      label: 'Menit (negatif = maju), contoh 10 atau -5',
+      label: 'Menit',
       confirmLabel: 'Lanjut',
+      description: 'Negatif = maju & Positif = mundur.\nContoh: -5 akan memajukan 5 menit ke seluruh sesi selanjutnya.', // yeah -H
     );
     if (minutes == null || !mounted) return;
     final value = int.tryParse(minutes.replaceAll(' ', ''));
@@ -80,8 +81,9 @@ class _RundownLiveViewState extends State<RundownLiveView> {
     final reason = await showPixelInputDialog(
       context,
       title: 'Alasan Perubahan',
-      label: 'Contoh: narasumber terlambat',
+      label: 'Alasan',
       confirmLabel: 'Geser',
+      description: 'Contoh: narasumber terlambat',
     );
     if (reason == null || !mounted) return;
     final count = c.rundown.shiftFollowing(
@@ -566,7 +568,18 @@ class _SessionRow extends StatelessWidget {
                   itemBuilder: (_) => SessionReadiness.values
                       .map((r) => PopupMenuItem(value: r, child: Text(r.label)))
                       .toList(),
-                  child: PixelTag(label: session.readiness.label, color: _readinessColor),
+                  child: Row( // To row for keyboard arrow down icon -H
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      PixelTag(label: session.readiness.label, color: _readinessColor),
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.keyboard_arrow_down,
+                        size: 16,
+                        color: AppColors.muted,
+                      ),
+                    ],
+                  ),
                 ),
             ],
           ),

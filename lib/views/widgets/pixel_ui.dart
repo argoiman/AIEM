@@ -1031,16 +1031,27 @@ Future<String?> showPixelInputDialog(
   String confirmLabel = 'Simpan',
   bool required = true,
   String initial = '',
+  String? description, // Description -H
 }) {
   final controller = TextEditingController(text: initial);
   return showDialog<String>(
     context: context,
     builder: (dialogContext) => AlertDialog(
       title: Text(title),
-      content: TextField(
-        controller: controller,
-        autofocus: true,
-        decoration: InputDecoration(labelText: label, hintText: hint),
+      content: Column( // To add a description separate from the dialog box, this will make sure on mobile phones they dont get cut off -H
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: InputDecoration(labelText: label, hintText: hint),
+          ),
+          if (description != null) ...[
+            const SizedBox(height: 12),
+            Text(description, style: AppText.caption),
+          ],
+        ],
       ),
       actions: [
         TextButton(
