@@ -7,6 +7,7 @@ import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/rundown_model.dart';
 import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:aiem/views/widgets/taralogi_waves.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 /// Tab 3 — Rundown & F1 Delta Timing (README 17 & 23).
@@ -123,56 +124,93 @@ class _RundownLiveViewState extends State<RundownLiveView> {
         return ListView(
           padding: AppSpace.page,
           children: [
-            // ---------------- Total Event Delta ----------------
-            PixelCard(
-              color: AppColors.navy,
-              surface: ClaySurface.raised,
+            // ---------------- Total Event Delta Hero dengan Wave ----------------
+            ClipRRect(
               borderRadius: BorderRadius.circular(AppTheme.radiusHero),
-              padding: const EdgeInsets.all(20),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        MonoKicker('Total event delta', color: const Color(0xB3FFFFFF)),
-                        const SizedBox(height: 6),
-                        Text(
-                          Fmt.delta(total),
-                          style: AppText.pixel(
-                            size: 32,
-                            color: total.inSeconds > 60
-                                ? const Color(0xFFF08A80)
-                                : (total.inSeconds < -60
-                                    ? AppColors.sage
-                                    : AppColors.white),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          total.inSeconds > 60
-                              ? 'Acara berjalan lebih lambat dari rencana'
-                              : (total.inSeconds < -60
-                                  ? 'Acara lebih cepat dari rencana'
-                                  : 'Sesuai jadwal'),
-                          style: AppText.caption.copyWith(color: const Color(0xD9FFFFFF)),
-                        ),
-                      ],
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: AppColors.heroGradient,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusHero),
+                  boxShadow: AppTheme.softShadow(AppColors.primary),
+                ),
+                child: Stack(
+                  children: [
+                    const Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: CardWaveAccent(height: 92),
                     ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(Fmt.time(_now),
-                          style: AppText.pixel(size: 18, color: AppColors.white)),
-                      const SizedBox(height: 6),
-                      MonoKicker(
-                        'Siap ${c.rundown.readyCount(project.id)}/${sessions.length} sesi',
-                        color: const Color(0xB3FFFFFF),
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                MonoKicker(
+                                  'Total event delta',
+                                  color: Colors.white.withValues(alpha: 0.78),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  Fmt.delta(total),
+                                  style: AppText.pixel(
+                                    size: 34,
+                                    color: total.inSeconds > 60
+                                        ? const Color(0xFFFFB4B4)
+                                        : (total.inSeconds < -60
+                                            ? const Color(0xFFA7F3D0)
+                                            : AppColors.white),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  total.inSeconds > 60
+                                      ? 'Acara berjalan lebih lambat dari rencana'
+                                      : (total.inSeconds < -60
+                                          ? 'Acara lebih cepat dari rencana'
+                                          : 'Sesuai jadwal'),
+                                  style: AppText.caption.copyWith(
+                                    color: Colors.white.withValues(alpha: 0.86),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  Fmt.time(_now),
+                                  style: AppText.pixel(
+                                    size: 16,
+                                    color: AppColors.white,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              MonoKicker(
+                                'Siap ${c.rundown.readyCount(project.id)}/${sessions.length} sesi',
+                                color: Colors.white.withValues(alpha: 0.8),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 14),
@@ -264,34 +302,25 @@ class _RundownLiveViewState extends State<RundownLiveView> {
               ),
             const SizedBox(height: 20),
 
-            // ---------------- Session list ----------------
+            // ---------------- Session list (kartu terpisah modern) ----------------
             const PixelSectionHeader(
               kicker: 'Hari-H',
               title: 'Susunan Acara',
               icon: Iconsax.task_copy,
-              color: AppColors.danger,
+              color: AppColors.primary,
             ),
-            PixelCard(
-              padding: EdgeInsets.zero,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-                child: Column(
-                  children: [
-                    for (var i = 0; i < sessions.length; i++) ...[
-                      if (i > 0) const Divider(height: 1),
-                      _SessionRow(
-                        session: sessions[i],
-                        crewView: _crewView,
-                        canEditReadiness: canControl ||
-                            c.auth.effectiveRole.isCoordinatorOrAbove,
-                        onReadiness: (r) =>
-                            c.rundown.setReadiness(sessions[i].id, r),
-                      ),
-                    ],
-                  ],
+            for (var i = 0; i < sessions.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _SessionRow(
+                  session: sessions[i],
+                  crewView: _crewView,
+                  canEditReadiness:
+                      canControl || c.auth.effectiveRole.isCoordinatorOrAbove,
+                  onReadiness: (r) =>
+                      c.rundown.setReadiness(sessions[i].id, r),
                 ),
               ),
-            ),
 
             // ---------------- Change log ----------------
             if (logs.isNotEmpty) ...[
@@ -464,11 +493,13 @@ class _SessionRow extends StatelessWidget {
     final isLive = state == SessionState.live;
     final isDone = state == SessionState.finished;
 
-    return Container(
+    return PixelCard(
       color: isLive
           ? AppColors.dangerSoft
           : (isDone ? AppColors.surface : AppColors.white),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      borderColor: isLive ? AppColors.danger : AppColors.ink,
+      shadow: isDone ? 0 : 2,
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

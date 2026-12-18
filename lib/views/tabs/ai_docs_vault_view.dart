@@ -6,6 +6,7 @@ import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/comms_docs_model.dart';
 import 'package:aiem/views/modules/letters_page.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:aiem/views/widgets/taralogi_waves.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:aiem/views/widgets/division_label.dart';
 
@@ -94,41 +95,84 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                 reverse: false,
                 padding: const EdgeInsets.fromLTRB(AppSpace.screen, 16, AppSpace.screen, 16),
                 children: [
-                  PixelCard(
-                    color: AppColors.navy,
-                    child: Row(
-                      children: [
-                        const PixelIconBox(
-                          icon: Iconsax.magic_star_copy,
-                          color: AppColors.warning,
-                          iconColor: AppColors.ink,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Asisten AIEM',
-                                  style: AppText.pixel(size: 15, color: AppColors.white)),
-                              const SizedBox(height: 3),
-                              Text(
-                                'Menjawab dari data proyek yang boleh Anda akses. '
-                                'AI memberi saran — keputusan tetap di tangan panitia.',
-                                style: const TextStyle(color: AppColors.line, fontSize: 12),
-                              ),
-                            ],
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusHero),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: AppColors.heroGradient,
+                        borderRadius:
+                            BorderRadius.circular(AppTheme.radiusHero),
+                        boxShadow: AppTheme.softShadow(AppColors.primary),
+                      ),
+                      child: Stack(
+                        children: [
+                          const Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: CardWaveAccent(height: 80),
                           ),
-                        ),
-                      ],
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: const Icon(
+                                    Iconsax.magic_star_copy,
+                                    color: Colors.white,
+                                    size: 22,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Asisten AIEM',
+                                        style: AppText.heading(
+                                          size: 16,
+                                          color: AppColors.white,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        'Terhubung ke Backend AI Gateway sesuai hak akses peran Anda. '
+                                        'Keputusan akhir tetap di tangan panitia.',
+                                        style: TextStyle(
+                                          fontFamily: AppFonts.body,
+                                          color: Colors.white
+                                              .withValues(alpha: 0.88),
+                                          fontSize: 12.5,
+                                          height: 1.35,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   PixelTag(
-                    label: ApiConfig.isAiGatewayConfigured
-                        ? 'AI Gateway terhubung'
-                        : 'Mode lokal • AI Gateway belum dikonfigurasi',
-                    color: ApiConfig.isAiGatewayConfigured
-                        ? AppColors.success
+                    label: c.auth.isBackendConnected
+                        ? 'Backend AI Gateway terhubung${c.ai.lastProviderUsed != null ? " (${c.ai.lastProviderUsed})" : ""}'
+                        : (ApiConfig.isAiGatewayConfigured
+                            ? 'AI Gateway siap (menunggu sesi backend)'
+                            : 'Mode lokal • AI Gateway offline'),
+                    color: c.auth.isBackendConnected
+                        ? AppColors.teal
                         : AppColors.muted,
                     icon: Iconsax.cpu_copy,
                   ),
@@ -185,34 +229,60 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                 ],
               ),
             ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-              decoration: const BoxDecoration(
-                color: AppColors.paper,
-                border: Border(top: AppTheme.inkBorder),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _input,
-                      enabled: !loading,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (v) => _ask(c, v),
-                      decoration: const InputDecoration(
-                        hintText: 'Tanya tentang proyek ini…',
-                        isDense: true,
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 92),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(14, 5, 6, 5),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: AppColors.line),
+                    boxShadow: AppTheme.flatShadow,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _input,
+                          enabled: !loading,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (v) => _ask(c, v),
+                          decoration: const InputDecoration(
+                            hintText: 'Tanya tentang proyek ini…',
+                            filled: false,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 10,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 6),
+                      Material(
+                        color: loading ? AppColors.surfaceMuted : AppColors.primary,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: loading ? null : () => _ask(c, _input.text),
+                          child: SizedBox(
+                            width: 42,
+                            height: 42,
+                            child: Icon(
+                              Iconsax.magic_star_copy,
+                              size: 19,
+                              color: loading ? AppColors.subtle : AppColors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  PixelButton(
-                    label: 'Tanya',
-                    icon: Iconsax.magic_star_copy,
-                    compact: true,
-                    onPressed: loading ? null : () => _ask(c, _input.text),
-                  ),
-                ],
+                ),
               ),
             ),
           ],
@@ -329,7 +399,7 @@ class _VaultPanelState extends State<_VaultPanel> {
             .length;
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          padding: AppSpace.page,
           children: [
             PixelSectionHeader(
               kicker: '${all.length} dokumen dapat diakses',

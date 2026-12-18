@@ -5,11 +5,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import ProjectContext
-from app.core.permissions import Permission
+from app.core.permissions import Permission, ProjectRole
 from app.modules.divisions.models import Division
 from app.modules.finance.models import BudgetItem
+from app.modules.pubdok.models import PubdokRequest
 from app.modules.rundown.models import RundownSession
 from app.modules.security_ops.models import IncidentReport
+from app.modules.tasks.models import Task
 
 _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _PHONE_RE = re.compile(r"(?:\+62|62|0)8[1-9][0-9]{6,10}")
@@ -76,6 +78,23 @@ async def build_authorized_context(
         )
     ).all()
 
+    task_query = select(Task).where(Task.project_id == ctx.project.id)
+    if (
+        ctx.role not in {ProjectRole.PROJECT_LEADER, ProjectRole.FIELD_COORDINATOR}
+        and ctx.membership.division_id
+    ):
+        task_query = task_query.where(Task.division_id == ctx.membership.division_id)
+    tasks = (await db.scalars(task_query.limit(40))).all()
+    div_name_by_id = {d.id: d.name for d in divisions}
+
+    pubdok_reqs = (
+        await db.scalars(
+            select(PubdokRequest)
+            .where(PubdokRequest.project_id == ctx.project.id)
+            .limit(15)
+        )
+    ).all()
+
     context: dict[str, Any] = {
         "project": {
             "name": ctx.project.name,
@@ -87,11 +106,30 @@ async def build_authorized_context(
         "divisions": [
             {"name": d.name, "function_tags": list(d.function_tags or [])} for d in divisions
         ],
+        "tasks_summary": [
+            {
+                "title": t.title,
+                "division": div_name_by_id.get(t.division_id, "Divisi"),
+                "status": t.status,
+                "priority": t.priority,
+                "due_at": t.due_at.isoformat() if t.due_at else None,
+            }
+            for t in tasks
+        ],
         "rundown_summary": [
             {"title": s.title, "category": s.category, "status": s.status} for s in sessions
         ],
+        "pubdok_requests": [
+            {"title": p.title, "asset_type": p.asset_type, "status": p.status} for p in pubdok_reqs
+        ],
     }
-    included_scopes = ["project", "divisions", "rundown_summary"]
+    included_scopes = [
+        "project",
+        "divisions",
+        "tasks_summary",
+        "rundown_summary",
+        "pubdok_requests",
+    ]
 
     # Strictly enforce confidential finance boundary
     if Permission.FINANCE_READ in ctx.permissions:

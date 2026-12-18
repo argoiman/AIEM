@@ -290,10 +290,22 @@ void main() {
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
 
+      final auth = AuthProjectController();
       await tester.pumpWidget(
-        const AIEMApp(aiClient: LocalRuleBasedAiClient(latency: Duration.zero)),
+        AIEMApp(
+          controller: auth,
+          aiClient: const LocalRuleBasedAiClient(latency: Duration.zero),
+        ),
       );
-      await tester.tap(find.text('Masuk dengan Google'));
+      await tester.pumpAndSettle();
+      // Halaman sambutan (WelcomeView) -> klik Masuk -> pilih akun Ketua Pelaksana
+      expect(
+        find.text('Kelola Setiap Event dengan Rapi, Cepat & Kolaboratif'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Sudah punya akun? Masuk'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Muhamad Argo Iman'));
       await tester.pumpAndSettle();
       expect(find.text('Proyek Acara'), findsOneWidget);
 
@@ -393,8 +405,7 @@ void main() {
               (w.properties.label ?? '').isNotEmpty,
         );
         expect(tiles, findsWidgets);
-        await tester.tap(find.textContaining('Permintaan'));
-        await tester.pumpAndSettle();
+        await _tapSegment(tester, 'Permintaan');
       }
     });
 

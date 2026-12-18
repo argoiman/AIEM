@@ -112,19 +112,28 @@ class AuthProjectController extends ChangeNotifier {
   bool _isSimulationMode = false;
   ProjectRole? _simulatedRole;
   String? _simulatedDivisionId;
+  bool _isBackendConnected = false;
+  bool _isAuthenticating = false;
+  bool _isRestoringSession = false;
 
   final ApiClient? apiClient;
   final AuthSessionStorage _sessionStorage;
 
   AuthProjectController({
-  this.apiClient,
-  AuthSessionStorage? sessionStorage,
+    this.apiClient,
+    AuthSessionStorage? sessionStorage,
   }) : _sessionStorage = sessionStorage ?? AuthSessionStorage() {
     _seedInitialSimulationData();
   }
 
   bool get usesBackendAuth =>
       apiClient != null && ApiConfig.isApiConfigured;
+
+  bool get isBackendConnected => _isBackendConnected;
+  bool get isAuthenticating => _isAuthenticating;
+  bool get isRestoringSession => _isRestoringSession;
+
+  Future<String?> getAccessToken() => _sessionStorage.getAccessToken();
 
   @override
   void dispose() {
@@ -867,9 +876,198 @@ class AuthProjectController extends ChangeNotifier {
       ..clear()
       ..addAll(loadedProjects);
 
+    // Muat tugas dari backend untuk tiap proyek agar progres & daftar tugas sinkron.
+    final loadedTasks = <TaskItem>[];
+    for (final project in loadedProjects) {
+      try {
+        final taskResponse = await apiClient!.get(
+          '/projects/${project.id}/tasks',
+          accessToken: accessToken,
+        );
+        if (taskResponse is List) {
+          for (final rawTask in taskResponse) {
+            if (rawTask is! Map<String, dynamic>) continue;
+            loadedTasks.add(_mapBackendTask(project.id, rawTask));
+          }
+        }
+      } catch (_) {
+        // Biarkan proyek tetap terbuka meskipun endpoint tugas gagal dimuat.
+      }
+    }
+    if (loadedTasks.isNotEmpty) {
+      _tasks
+        ..clear()
+        ..addAll(loadedTasks);
+    }
+
+    _isBackendConnected = true;
     _activeProjectId = null;
     _resetSimulation();
     notifyListeners();
+  }
+
+  TaskItem _mapBackendTask(String projectId, Map<String, dynamic> raw) {
+    TaskStatus mapStatus(String? s) {
+      switch (s) {
+        case 'in_progress':
+          return TaskStatus.inProgress;
+        case 'waiting':
+          return TaskStatus.waiting;
+        case 'done':
+          return TaskStatus.done;
+        case 'requested':
+          return TaskStatus.requested;
+        case 'rejected':
+        case 'cancelled':
+          return TaskStatus.cancelled;
+        default:
+          return TaskStatus.todo;
+      }
+    }
+
+    TaskPriority mapPriority(String? p) {
+      switch (p) {
+        case 'high':
+          return TaskPriority.high;
+        case 'low':
+          return TaskPriority.low;
+        default:
+          return TaskPriority.medium;
+      }
+    }
+
+    TaskSource mapSource(String? s) {
+      switch (s) {
+        case 'meeting_action':
+          return TaskSource.meetingMinutes;
+        case 'division_request':
+          return TaskSource.divisionRequest;
+        default:
+          return TaskSource.manual;
+      }
+    }
+
+    return TaskItem(
+      id: raw['id']?.toString() ?? 'task-${DateTime.now().microsecondsSinceEpoch}',
+      projectId: projectId,
+      divisionId: raw['division_id']?.toString() ?? '',
+      title: raw['title']?.toString() ?? 'Tugas',
+      description: raw['description']?.toString() ?? '',
+      assigneeName: _currentUser?.name ?? 'Panitia',
+      status: mapStatus(raw['status']?.toString()),
+      source: mapSource(raw['source_type']?.toString()),
+      priority: mapPriority(raw['priority']?.toString()),
+      dueDate: DateTime.tryParse(raw['due_at']?.toString() ?? ''),
+      updatedBy: _currentUser?.name ?? 'Panitia',
+      updatedAt: DateTime.tryParse(raw['updated_at']?.toString() ?? '') ??
+          DateTime.now(),
+    );
+  }
+
+  /// Memulihkan sesi tersimpan dari backend saat aplikasi dibuka.
+  Future<void> restoreSession() async {
+    if (!usesBackendAuth || _isRestoringSession || _currentUser != null) return;
+    final token = await _sessionStorage.getAccessToken();
+    if (token == null || token.isEmpty) return;
+
+    _isRestoringSession = true;
+    notifyListeners();
+    try {
+      final response = await apiClient!.get('/auth/me', accessToken: token);
+      if (response is Map<String, dynamic> &&
+          response['user'] is Map<String, dynamic>) {
+        final user = response['user'] as Map<String, dynamic>;
+        final email = user['email']?.toString() ?? '';
+        _currentUser = UserProfile(
+          id: user['id'].toString(),
+          name: user['full_name']?.toString() ?? 'Panitia AIEM',
+          username: user['username']?.toString() ?? email.split('@').first,
+          email: email,
+        );
+        await _loadBackendProjects(token);
+      }
+    } catch (_) {
+      // Token kadaluwarsa atau server offline — bersihkan sesi tersimpan.
+      await _sessionStorage.clearTokens();
+      _isBackendConnected = false;
+    } finally {
+      _isRestoringSession = false;
+      notifyListeners();
+    }
+  }
+
+  /// Mendaftar akun baru langsung ke backend FastAPI (`POST /auth/register`).
+  Future<void> registerWithEmail({
+    required String fullName,
+    required String email,
+    required String password,
+  }) async {
+    final trimmedEmail = email.trim().toLowerCase();
+    final trimmedName = fullName.trim();
+    _isAuthenticating = true;
+    notifyListeners();
+
+    try {
+      if (usesBackendAuth) {
+        try {
+          final response = await apiClient!.post(
+            '/auth/register',
+            body: {
+              'full_name': trimmedName,
+              'email': trimmedEmail,
+              'password': password,
+            },
+          );
+          if (response is! Map<String, dynamic>) {
+            throw const FormatException('Respons pendaftaran tidak valid.');
+          }
+          final user = response['user'];
+          final accessToken = response['access_token']?.toString();
+          final refreshToken = response['refresh_token']?.toString();
+          if (user is! Map<String, dynamic> ||
+              accessToken == null ||
+              accessToken.isEmpty ||
+              refreshToken == null ||
+              refreshToken.isEmpty) {
+            throw const FormatException('Data akun/token dari server tidak valid.');
+          }
+
+          await _sessionStorage.saveTokens(
+            accessToken: accessToken,
+            refreshToken: refreshToken,
+          );
+          loginAs(
+            UserProfile(
+              id: user['id'].toString(),
+              name: user['full_name'].toString(),
+              username: user['username']?.toString() ??
+                  trimmedEmail.split('@').first,
+              email: user['email'].toString(),
+            ),
+          );
+          await _loadBackendProjects(accessToken);
+          return;
+        } on ApiException catch (e) {
+          if (e.code != 'NETWORK_ERROR' && e.code != 'REQUEST_TIMEOUT') {
+            rethrow;
+          }
+          // Jika backend sedang mati, fallback ke mode simulasi lokal.
+          _isBackendConnected = false;
+        }
+      }
+
+      loginAs(
+        UserProfile(
+          id: 'user-${trimmedEmail.hashCode.abs()}',
+          name: trimmedName.isEmpty ? 'Panitia AIEM' : trimmedName,
+          username: trimmedEmail.split('@').first,
+          email: trimmedEmail,
+        ),
+      );
+    } finally {
+      _isAuthenticating = false;
+      notifyListeners();
+    }
   }
 
   Future<void> loginWithEmail({
@@ -877,89 +1075,106 @@ class AuthProjectController extends ChangeNotifier {
     required String password,
   }) async {
     final trimmedEmail = email.trim().toLowerCase();
+    _isAuthenticating = true;
+    notifyListeners();
 
-    // Login backend jika API sudah dikonfigurasi.
-    if (usesBackendAuth) {
-      final response = await apiClient!.post(
-        '/auth/login',
-        body: {
-          'email': trimmedEmail,
-          'password': password,
-        },
-      );
+    try {
+      // Login backend jika API sudah dikonfigurasi.
+      if (usesBackendAuth) {
+        try {
+          final response = await apiClient!.post(
+            '/auth/login',
+            body: {
+              'email': trimmedEmail,
+              'password': password,
+            },
+          );
 
-      if (response is! Map<String, dynamic>) {
-        throw const FormatException(
-          'Respons login dari server tidak valid.',
-        );
+          if (response is! Map<String, dynamic>) {
+            throw const FormatException(
+              'Respons login dari server tidak valid.',
+            );
+          }
+
+          final user = response['user'];
+
+          if (user is! Map<String, dynamic>) {
+            throw const FormatException(
+              'Data pengguna dari server tidak valid.',
+            );
+          }
+
+          final accessToken = response['access_token']?.toString();
+          final refreshToken = response['refresh_token']?.toString();
+
+          if (accessToken == null ||
+              accessToken.isEmpty ||
+              refreshToken == null ||
+              refreshToken.isEmpty) {
+            throw const FormatException(
+              'Token autentikasi tidak ditemukan.',
+            );
+          }
+
+          await _sessionStorage.saveTokens(
+            accessToken: accessToken,
+            refreshToken: refreshToken,
+          );
+
+          loginAs(
+            UserProfile(
+              id: user['id'].toString(),
+              name: user['full_name'].toString(),
+              username: user['username']?.toString() ??
+                  trimmedEmail.split('@').first,
+              email: user['email'].toString(),
+            ),
+          );
+
+          await _loadBackendProjects(accessToken);
+          return;
+        } on ApiException catch (e) {
+          // Kesalahan autentikasi (401/400/422) harus langsung disampaikan ke pengguna.
+          if (e.code != 'NETWORK_ERROR' && e.code != 'REQUEST_TIMEOUT') {
+            rethrow;
+          }
+          // Server tidak terjangkau -> fallback ke data simulasi lokal agar tetap bisa demo.
+          _isBackendConnected = false;
+        }
       }
 
-      final user = response['user'];
-
-      if (user is! Map<String, dynamic>) {
-        throw const FormatException(
-          'Data pengguna dari server tidak valid.',
-        );
+      // Login simulasi lokal.
+      _isBackendConnected = false;
+      for (final account in demoAccounts) {
+        if (account.profile.email == trimmedEmail) {
+          loginAs(account.profile);
+          return;
+        }
       }
 
-      final accessToken = response['access_token']?.toString();
-      final refreshToken = response['refresh_token']?.toString();
-
-      if (accessToken == null ||
-          accessToken.isEmpty ||
-          refreshToken == null ||
-          refreshToken.isEmpty) {
-        throw const FormatException(
-          'Token autentikasi tidak ditemukan.',
-        );
-      }
-
-      await _sessionStorage.saveTokens(
-        accessToken: accessToken,
-        refreshToken: refreshToken,
-      );
+      final localName = trimmedEmail.split('@').first.replaceAll('.', ' ');
+      final formattedName = localName
+          .split(' ')
+          .where((part) => part.isNotEmpty)
+          .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+          .join(' ');
 
       loginAs(
         UserProfile(
-          id: user['id'].toString(),
-          name: user['full_name'].toString(),
-          username: user['username']?.toString() ??
-              trimmedEmail.split('@').first,
-          email: user['email'].toString(),
+          id: 'user-${trimmedEmail.hashCode.abs()}',
+          name: formattedName.isEmpty ? 'Panitia AIEM' : formattedName,
+          username: trimmedEmail.split('@').first,
+          email: trimmedEmail,
         ),
       );
-
-      await _loadBackendProjects(accessToken);
-      return;
+    } finally {
+      _isAuthenticating = false;
+      notifyListeners();
     }
-
-    // Login simulasi lama tetap dipertahankan.
-    for (final account in demoAccounts) {
-      if (account.profile.email == trimmedEmail) {
-        loginAs(account.profile);
-        return;
-      }
-    }
-
-    final localName = trimmedEmail.split('@').first.replaceAll('.', ' ');
-    final formattedName = localName
-        .split(' ')
-        .where((part) => part.isNotEmpty)
-        .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
-        .join(' ');
-
-    loginAs(
-      UserProfile(
-        id: 'user-${trimmedEmail.hashCode.abs()}',
-        name: formattedName.isEmpty ? 'Panitia AIEM' : formattedName,
-        username: trimmedEmail.split('@').first,
-        email: trimmedEmail,
-      ),
-    );
   }
 
   Future<void> logout() async {
-    if (usesBackendAuth) {
+    if (usesBackendAuth && _isBackendConnected) {
       final accessToken = await _sessionStorage.getAccessToken();
 
       if (accessToken != null && accessToken.isNotEmpty) {
@@ -978,7 +1193,12 @@ class AuthProjectController extends ChangeNotifier {
 
     _currentUser = null;
     _activeProjectId = null;
+    _isBackendConnected = false;
     _resetSimulation();
+    // Pulihkan data simulasi jika proyek sempat ditimpa oleh sesi backend sebelumnya.
+    if (_projects.isEmpty) {
+      _seedInitialSimulationData();
+    }
     notifyListeners();
   }
 

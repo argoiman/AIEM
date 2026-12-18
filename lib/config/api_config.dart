@@ -1,35 +1,38 @@
+import 'package:flutter/foundation.dart';
 
-/// Konfigurasi koneksi backend dan layanan AI AIEM.
+/// Konfigurasi koneksi backend FastAPI dan layanan AI AIEM.
 ///
-/// Backend FastAPI:
-/// --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
+/// Secara default otomatis terhubung ke backend lokal FastAPI:
+/// - Android emulator: `http://10.0.2.2:8000/api/v1`
+/// - Web / Desktop / iOS Simulator: `http://127.0.0.1:8000/api/v1`
 ///
-/// AI Gateway:
-/// --dart-define=SUPABASE_URL=...
-/// --dart-define=SUPABASE_ANON_KEY=...
-/// --dart-define=AI_GATEWAY_URL=...
+/// Dapat ditimpa melalui `--dart-define`:
+/// `--dart-define=API_BASE_URL=https://api.aiem.app/api/v1`
+/// `--dart-define=USE_OFFLINE_DEMO=true`
 class ApiConfig {
   ApiConfig._();
 
-  // FastAPI backend
-  static const String apiBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const String _envApiBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const bool useOfflineDemo =
+      bool.fromEnvironment('USE_OFFLINE_DEMO', defaultValue: false);
 
-  static bool get isApiConfigured => apiBaseUrl.isNotEmpty;
+  /// URL dasar FastAPI backend (selalu aktif kecuali `USE_OFFLINE_DEMO=true`).
+  static String get apiBaseUrl {
+    if (_envApiBaseUrl.isNotEmpty) return _envApiBaseUrl;
+    if (useOfflineDemo) return '';
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:8000/api/v1';
+    }
+    return 'http://127.0.0.1:8000/api/v1';
+  }
 
-  static const Duration apiTimeout = Duration(seconds: 30);
+  static bool get isApiConfigured => !useOfflineDemo && apiBaseUrl.isNotEmpty;
 
-  // Supabase configuration (tetap dipakai oleh AI Gateway)
-  static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  static const Duration apiTimeout = Duration(seconds: 20);
 
-  static const String supabaseAnonKey =
-      String.fromEnvironment('SUPABASE_ANON_KEY');
+  /// AI Gateway kini terintegrasi langsung ke FastAPI backend
+  /// (`/api/v1/projects/{project_id}/ai/...`).
+  static bool get isAiGatewayConfigured => isApiConfigured;
 
-  static const String aiGatewayUrl = String.fromEnvironment('AI_GATEWAY_URL');
-
-  static bool get isBackendConfigured =>
-      supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
-
-  static bool get isAiGatewayConfigured => aiGatewayUrl.isNotEmpty;
-
-  static const Duration aiTimeout = Duration(seconds: 25);
+  static const Duration aiTimeout = Duration(seconds: 35);
 }

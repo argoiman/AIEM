@@ -1,9 +1,6 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:aiem/config/api_config.dart';
 import 'package:aiem/config/formatters.dart';
 import 'package:aiem/controllers/auth_project_controller.dart';
 import 'package:aiem/controllers/comms_docs_controller.dart';
@@ -13,6 +10,7 @@ import 'package:aiem/controllers/rundown_timer_controller.dart';
 import 'package:aiem/models/comms_docs_model.dart';
 import 'package:aiem/models/pubdok_model.dart';
 import 'package:aiem/models/user_project_model.dart';
+import 'package:aiem/services/api_client.dart';
 
 enum AiTask { contextualQa, captionDraft }
 
@@ -46,11 +44,13 @@ class AiGatewayResponse {
   final String text;
   final List<String> sources;
   final bool isFallback;
+  final String? providerUsed;
 
   const AiGatewayResponse({
     required this.text,
     this.sources = const [],
     this.isFallback = false,
+    this.providerUsed,
   });
 }
 
@@ -60,54 +60,102 @@ abstract class AiGatewayClient {
   Future<AiGatewayResponse> send(AiGatewayRequest request);
 }
 
-/// Klien HTTP ke Supabase Edge Function `ai-gateway`.
-class HttpAiGatewayClient implements AiGatewayClient {
-  final String endpoint;
-  final String anonKey;
+/// Klien HTTP langsung ke FastAPI AIEM Backend AI Gateway:
+/// - `POST /api/v1/projects/{project_id}/ai/assistant/query`
+/// - `POST /api/v1/projects/{project_id}/ai/pubdok/copy-draft`
+class BackendAiGatewayClient implements AiGatewayClient {
+  final AuthProjectController auth;
 
-  const HttpAiGatewayClient({required this.endpoint, required this.anonKey});
+  const BackendAiGatewayClient({required this.auth});
 
   @override
   Future<AiGatewayResponse> send(AiGatewayRequest request) async {
-    final client = HttpClient();
-    try {
-      final req = await client
-          .postUrl(Uri.parse(endpoint))
-          .timeout(ApiConfig.aiTimeout);
-      req.headers.contentType = ContentType.json;
-      if (anonKey.isNotEmpty) {
-        req.headers.set('Authorization', 'Bearer $anonKey');
-      }
-      req.write(jsonEncode(request.toJson()));
-      final res = await req.close().timeout(ApiConfig.aiTimeout);
-      final body = await res.transform(utf8.decoder).join();
-      if (res.statusCode >= 400) {
-        throw HttpException('AI Gateway ${res.statusCode}');
-      }
-      final json = jsonDecode(body) as Map<String, dynamic>;
-      final text = json['text'];
-      if (text is! String || text.trim().isEmpty) {
-        throw const FormatException('Respons AI Gateway tidak valid');
-      }
-      return AiGatewayResponse(
-        text: text,
-        sources: (json['sources'] as List?)?.whereType<String>().toList() ??
-            const [],
-        isFallback: json['is_fallback'] == true,
+    final apiClient = auth.apiClient;
+    if (apiClient == null || !auth.isBackendConnected) {
+      throw const ApiException(
+        statusCode: 0,
+        code: 'BACKEND_OFFLINE',
+        message: 'Backend AIEM belum terhubung.',
       );
-    } finally {
-      client.close(force: true);
+    }
+
+    final token = await auth.getAccessToken();
+    if (token == null || token.isEmpty) {
+      throw const ApiException(
+        statusCode: 401,
+        code: 'UNAUTHENTICATED',
+        message: 'Token sesi tidak ditemukan.',
+      );
+    }
+
+    final path = request.task == AiTask.captionDraft
+        ? '/projects/${request.projectId}/ai/pubdok/copy-draft'
+        : '/projects/${request.projectId}/ai/assistant/query';
+
+    final response = await apiClient.post(
+      path,
+      accessToken: token,
+      body: {'prompt': request.prompt},
+    );
+
+    if (response is! Map<String, dynamic>) {
+      throw const FormatException('Respons AI Gateway backend tidak valid.');
+    }
+
+    final output = response['output'];
+    String text = '';
+    if (output is Map<String, dynamic>) {
+      text = output['text']?.toString().trim() ?? '';
+    } else if (output is String) {
+      text = output.trim();
+    }
+    if (text.isEmpty) {
+      throw const FormatException('Respons AI Gateway backend kosong.');
+    }
+
+    final scopes = (response['context_scopes'] as List?)
+            ?.map((e) => _scopeLabel(e.toString()))
+            .toList() ??
+        const <String>[];
+
+    final provider = response['provider_used']?.toString();
+    return AiGatewayResponse(
+      text: text,
+      sources: scopes,
+      isFallback: response['fallback_used'] == true,
+      providerUsed: provider,
+    );
+  }
+
+  String _scopeLabel(String scope) {
+    switch (scope) {
+      case 'project':
+        return 'Info Proyek';
+      case 'divisions':
+        return 'Divisi';
+      case 'tasks_summary':
+        return 'Tugas & Progres';
+      case 'rundown_summary':
+        return 'Rundown';
+      case 'finance_rab_items':
+        return 'Keuangan & RAB';
+      case 'pubdok_requests':
+        return 'Pubdok';
+      case 'restricted_incidents':
+        return 'Keamanan';
+      default:
+        return scope;
     }
   }
 }
 
 /// Fallback lokal berbasis aturan: tetap menjawab dari data proyek saat
-/// gateway belum dikonfigurasi atau gagal (README 26.4).
+/// backend sedang offline atau mode simulasi lokal aktif (README 26.4).
 class LocalRuleBasedAiClient implements AiGatewayClient {
   final Duration latency;
 
   const LocalRuleBasedAiClient({
-    this.latency = const Duration(milliseconds: 650),
+    this.latency = const Duration(milliseconds: 500),
   });
 
   @override
@@ -118,6 +166,7 @@ class LocalRuleBasedAiClient implements AiGatewayClient {
         text: _caption(request),
         sources: const ['Data proyek'],
         isFallback: true,
+        providerUsed: 'local_fallback',
       );
     }
 
@@ -127,7 +176,7 @@ class LocalRuleBasedAiClient implements AiGatewayClient {
       if (cond && request.context.containsKey(key)) picked.add(key);
     }
 
-    pickIf(q.contains('progres') || q.contains('progress'), 'Progres');
+    pickIf(q.contains('progres') || q.contains('progress') || q.contains('divisi'), 'Progres');
     pickIf(
         q.contains('tugas') || q.contains('deadline') || q.contains('telat'),
         'Tugas divisi');
@@ -153,12 +202,13 @@ class LocalRuleBasedAiClient implements AiGatewayClient {
             'atau antrean desain proyek ini sesuai hak akses Anda sebagai ${request.roleLabel}. '
             'Coba tanyakan misalnya "Bagaimana progres divisi?" atau "Tugas apa yang mendekati deadline?"',
         isFallback: true,
+        providerUsed: 'local_fallback',
       );
     }
 
     final buffer = StringBuffer();
     for (final key in picked) {
-      buffer.writeln('▸ ${request.context[key]}');
+      buffer.writeln('• ${request.context[key]}');
     }
     buffer.write(
         '\nJawaban disusun dari data proyek yang boleh Anda akses. Mohon tinjau sebelum dijadikan keputusan.');
@@ -166,6 +216,7 @@ class LocalRuleBasedAiClient implements AiGatewayClient {
       text: buffer.toString().trim(),
       sources: picked,
       isFallback: true,
+      providerUsed: 'local_fallback',
     );
   }
 
@@ -204,6 +255,7 @@ class AiGatewayController extends ChangeNotifier {
 
   final Map<String, List<AiChatMessage>> _threads = {};
   bool _isLoading = false;
+  String? _lastProviderUsed;
 
   AiGatewayController({
     required this.auth,
@@ -213,16 +265,11 @@ class AiGatewayController extends ChangeNotifier {
     required this.pubdok,
     AiGatewayClient? primary,
     AiGatewayClient? fallback,
-  })  : primary = primary ??
-            (ApiConfig.isAiGatewayConfigured
-                ? const HttpAiGatewayClient(
-                    endpoint: ApiConfig.aiGatewayUrl,
-                    anonKey: ApiConfig.supabaseAnonKey,
-                  )
-                : const LocalRuleBasedAiClient()),
+  })  : primary = primary ?? BackendAiGatewayClient(auth: auth),
         fallback = fallback ?? const LocalRuleBasedAiClient();
 
   bool get isLoading => _isLoading;
+  String? get lastProviderUsed => _lastProviderUsed;
 
   List<AiChatMessage> thread(String projectId) =>
       List.unmodifiable(_threads[projectId] ?? const []);
@@ -250,6 +297,7 @@ class AiGatewayController extends ChangeNotifier {
       context: buildContext(project),
     );
     final response = await _sendWithFallback(request);
+    _lastProviderUsed = response.providerUsed;
     list.add(
       AiChatMessage(
         text: response.text,
@@ -283,6 +331,7 @@ class AiGatewayController extends ChangeNotifier {
         },
       ),
     );
+    _lastProviderUsed = response.providerUsed;
     pubdok.addCaptionDraft(
       purpose: purpose,
       text: response.text,
@@ -295,6 +344,17 @@ class AiGatewayController extends ChangeNotifier {
   Future<AiGatewayResponse> _sendWithFallback(AiGatewayRequest request) async {
     try {
       return await primary.send(request);
+    } on ApiException catch (e) {
+      // Jika backend menolak karena di luar domain atau kuota habis, sampaikan pesan backend langsung.
+      if (e.statusCode == 400 || e.statusCode == 403 || e.statusCode == 429) {
+        return AiGatewayResponse(
+          text: e.message,
+          sources: const ['Kebijakan Backend AIEM'],
+          isFallback: false,
+          providerUsed: 'backend_guard',
+        );
+      }
+      return fallback.send(request);
     } catch (_) {
       return fallback.send(request);
     }

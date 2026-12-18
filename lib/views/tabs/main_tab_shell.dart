@@ -173,8 +173,11 @@ class _MainTabShellState extends State<MainTabShell> {
         ];
 
         return Scaffold(
+          extendBody: true,
+          backgroundColor: AppColors.paper,
           appBar: AppBar(
-            toolbarHeight: 76,
+            backgroundColor: AppColors.paper,
+            toolbarHeight: 74,
             titleSpacing: 6,
             leadingWidth: 68,
             leading: PixelBackButton(
@@ -185,12 +188,12 @@ class _MainTabShellState extends State<MainTabShell> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const AiemBrandKicker(),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
                   project.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.heading(size: 16, color: AppColors.navy),
+                  style: AppText.heading(size: 16, color: AppColors.ink),
                 ),
                 const SizedBox(height: 3),
                 Row(
@@ -219,7 +222,9 @@ class _MainTabShellState extends State<MainTabShell> {
                 tooltip: 'Mode Simulasi Peran',
                 onPressed: () => _showSimulationDialog(c),
                 icon: Iconsax.user_octagon_copy,
-                color: auth.isSimulationMode ? AppColors.warning : AppColors.navy,
+                color: auth.isSimulationMode
+                    ? AppColors.warning
+                    : AppColors.primary,
               ),
               if (role.canInviteMember) ...[
                 const SizedBox(width: 8),
@@ -251,7 +256,7 @@ class _MainTabShellState extends State<MainTabShell> {
               ),
             ],
           ),
-          bottomNavigationBar: _PixelNavBar(
+          bottomNavigationBar: _FloatingNavBar(
             items: _items,
             currentIndex: _currentIndex,
             onSelect: _goTo,
@@ -265,16 +270,15 @@ class _MainTabShellState extends State<MainTabShell> {
   }
 }
 
-/// Navigasi bawah: lima tujuan tetap berlabel. Tujuan aktif ditandai sumur
-/// biru langit tertanam + ikon/label navy; titik merah menandai tujuan yang
-/// memiliki notifikasi penting (misal siaran darurat aktif).
-class _PixelNavBar extends StatelessWidget {
+/// Floating Bottom Navigation bergaya kapsul khas TARALOGI:
+/// Permukaan putih mengambang dengan pil aktif violet (#635BFF) + bayangan lembut.
+class _FloatingNavBar extends StatelessWidget {
   final List<_NavItem> items;
   final int currentIndex;
   final ValueChanged<int> onSelect;
   final Set<int> alerts;
 
-  const _PixelNavBar({
+  const _FloatingNavBar({
     required this.items,
     required this.currentIndex,
     required this.onSelect,
@@ -283,64 +287,95 @@ class _PixelNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: const Border(top: BorderSide(color: AppColors.line)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.navy.withValues(alpha: 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, -4),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
-          child: Row(
-            children: List.generate(items.length, (index) {
-              final item = items[index];
-              final active = index == currentIndex;
-              final fg = active ? AppColors.navy : AppColors.muted;
-              return Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: active,
-                  label: alerts.contains(index)
-                      ? '${item.label}, ada pemberitahuan penting'
-                      : item.label,
-                  child: GestureDetector(
-                    key: ValueKey('nav-$index'),
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => onSelect(index),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 56),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Stack(
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Container(
+              height: 70,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.white.withValues(alpha: 0.96),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: AppColors.line),
+                boxShadow: AppTheme.floatingShadow,
+              ),
+              child: Row(
+                children: List.generate(items.length, (index) {
+                  final item = items[index];
+                  final active = index == currentIndex;
+                  final fg = active ? AppColors.white : AppColors.muted;
+                  return Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: active,
+                      label: alerts.contains(index)
+                          ? '${item.label}, ada pemberitahuan penting'
+                          : item.label,
+                      child: GestureDetector(
+                        key: ValueKey('nav-$index'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => onSelect(index),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          decoration: BoxDecoration(
+                            color: active
+                                ? AppColors.primary
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(999),
+                            boxShadow: active
+                                ? [
+                                    BoxShadow(
+                                      color: AppColors.primary
+                                          .withValues(alpha: 0.34),
+                                      blurRadius: 16,
+                                      offset: const Offset(0, 5),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Stack(
+                            alignment: Alignment.center,
                             clipBehavior: Clip.none,
                             children: [
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 160),
-                                curve: Curves.easeOut,
-                                width: 52,
-                                height: 32,
-                                decoration: BoxDecoration(
-                                  color: active
-                                      ? AppColors.sky
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(12),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 6,
                                 ),
-                                child: Icon(item.icon, size: 21, color: fg),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(item.icon, size: 20, color: fg),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      item.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily: AppFonts.body,
+                                        fontSize: 10,
+                                        letterSpacing: -0.2,
+                                        fontWeight: active
+                                            ? FontWeight.w700
+                                            : FontWeight.w600,
+                                        color: fg,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                               if (alerts.contains(index))
                                 Positioned(
-                                  right: 10,
-                                  top: 3,
+                                  right: 12,
+                                  top: 8,
                                   child: Container(
                                     width: 9,
                                     height: 9,
@@ -348,33 +383,21 @@ class _PixelNavBar extends StatelessWidget {
                                       color: AppColors.danger,
                                       shape: BoxShape.circle,
                                       border: Border.all(
-                                          color: AppColors.white, width: 1.5),
+                                        color: AppColors.white,
+                                        width: 1.5,
+                                      ),
                                     ),
                                   ),
                                 ),
                             ],
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            item.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: AppFonts.body,
-                              fontSize: 10,
-                              letterSpacing: -0.2,
-                              fontWeight:
-                                  active ? FontWeight.w700 : FontWeight.w500,
-                              color: fg,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              );
-            }),
+                  );
+                }),
+              ),
+            ),
           ),
         ),
       ),

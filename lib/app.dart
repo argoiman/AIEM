@@ -4,8 +4,8 @@ import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/controllers/ai_gateway_controller.dart';
 import 'package:aiem/controllers/auth_project_controller.dart';
-import 'package:aiem/views/auth/login_view.dart';
 import 'package:aiem/views/auth/project_switcher_view.dart';
+import 'package:aiem/views/auth/welcome_view.dart';
 import 'package:aiem/views/tabs/main_tab_shell.dart';
 
 class AIEMApp extends StatefulWidget {
@@ -34,6 +34,9 @@ class _AIEMAppState extends State<AIEMApp> {
       auth: widget.controller,
       aiClient: widget.aiClient,
     );
+    if (_ownsAuth) {
+      _controllers.auth.restoreSession();
+    }
   }
 
   @override
@@ -59,7 +62,7 @@ class _AIEMAppState extends State<AIEMApp> {
           listenable: auth,
           builder: (context, _) {
             if (!auth.isAuthenticated) {
-              return const LoginView();
+              return const WelcomeView();
             }
             final activeProject = auth.activeProject;
             if (activeProject == null) {

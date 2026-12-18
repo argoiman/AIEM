@@ -109,10 +109,10 @@ class _PixelCardState extends State<PixelCard> {
           borderRadius: radius,
           border: customBorder
               ? Border.all(
-                  color: widget.borderColor.withValues(alpha: 0.55),
+                  color: widget.borderColor.withValues(alpha: 0.45),
                   width: widget.borderWidth,
                 )
-              : null,
+              : (isWhite ? Border.all(color: AppColors.line) : null),
           boxShadow: widget.shadow <= 0 || _pressed
               ? AppTheme.flatShadow
               : AppTheme.softShadow(widget.shadowColor),
@@ -184,16 +184,16 @@ class PixelButton extends StatelessWidget {
   (Color, Color) get _colors {
     switch (variant) {
       case PixelButtonVariant.primary:
-        // Aksi utama: navy merek.
-        return (AppColors.navy, AppColors.white);
+        // Aksi utama: violet TARALOGI (#635BFF).
+        return (AppColors.primary, AppColors.white);
       case PixelButtonVariant.secondary:
-        return (AppColors.white, AppColors.ink);
+        return (AppColors.white, AppColors.primaryDeep);
       case PixelButtonVariant.danger:
         return (AppColors.danger, AppColors.white);
       case PixelButtonVariant.success:
         return (AppColors.success, AppColors.white);
       case PixelButtonVariant.dark:
-        return (AppColors.primary, AppColors.white);
+        return (AppColors.ink, AppColors.white);
       case PixelButtonVariant.warning:
         return (AppColors.warningSoft, AppColors.warningDeep);
     }
@@ -242,15 +242,15 @@ class PixelButton extends StatelessWidget {
       color: color,
       surface: disabled || outlined ? ClaySurface.flat : ClaySurface.raised,
       shadow: disabled ? 0 : 1,
-      shadowColor: outlined ? AppColors.navy : bg,
+      shadowColor: outlined ? AppColors.ink : bg,
       borderColor: outlined && !disabled
           ? (variant == PixelButtonVariant.warning
               ? AppColors.warning
-              : AppColors.subtle)
+              : AppColors.line)
           : AppColors.ink,
-      borderRadius: BorderRadius.circular(compact ? 12 : AppTheme.radiusControl),
+      borderRadius: BorderRadius.circular(compact ? 14 : 16),
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 14 : 20,
+        horizontal: compact ? 15 : 22,
         vertical: compact ? 11 : 15,
       ),
       child: content,
@@ -567,13 +567,13 @@ class PixelSegmented<T> extends StatelessWidget {
           alignment: fill ? Alignment.center : null,
           decoration: BoxDecoration(
             color: isActive ? AppColors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(12),
             boxShadow: isActive
                 ? [
                     BoxShadow(
-                      color: AppColors.navy.withValues(alpha: 0.10),
-                      blurRadius: 8,
-                      offset: const Offset(2, 3),
+                      color: const Color(0xFF23264B).withValues(alpha: 0.08),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
                     ),
                   ]
                 : null,
@@ -585,8 +585,8 @@ class PixelSegmented<T> extends StatelessWidget {
             style: TextStyle(
               fontFamily: AppFonts.body,
               fontSize: 13.5,
-              fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-              color: isActive ? AppColors.navy : AppColors.muted,
+              fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
+              color: isActive ? AppColors.primary : AppColors.muted,
             ),
           ),
         ),

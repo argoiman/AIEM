@@ -86,8 +86,8 @@ class DivisionProgressCard extends StatelessWidget {
           padding: const EdgeInsets.only(left: 20),
           child: PixelProgressBar(
             value: summary.hasItems ? summary.percentage / 100 : 0,
-            color: AppColors.navy,
-            height: 6,
+            color: identity,
+            height: 7,
             trackColor: AppColors.surfaceMuted,
           ),
         ),

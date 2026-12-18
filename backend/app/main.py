@@ -25,6 +25,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         init_db(cfg)
+        if not cfg.is_production and cfg.async_database_url.startswith("sqlite"):
+            from app.db.seed import _ensure_tables, seed_database
+            from app.db.session import get_session_factory
+
+            await _ensure_tables()
+            async with get_session_factory()() as session:
+                await seed_database(session)
         try:
             yield
         finally:
@@ -43,6 +50,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cfg.cors_origin_list,
+        allow_origin_regex=None if cfg.is_production else r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=[

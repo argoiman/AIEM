@@ -7,6 +7,7 @@ import 'package:aiem/models/universal_action_model.dart';
 import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/widgets/division_progress_card.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:aiem/views/widgets/taralogi_waves.dart';
 import 'package:aiem/views/widgets/task_widgets.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -498,110 +499,132 @@ class _EventStatusCard extends StatelessWidget {
     final level = ProgressLevel.of(progress);
     final stage = _CountdownStage.of(project.eventDate);
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      decoration: BoxDecoration(
-        color: AppColors.navy,
-        borderRadius: BorderRadius.circular(AppTheme.radiusHero),
-        boxShadow: AppTheme.softShadow(),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Command Center • ${project.templateName}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.caption.copyWith(color: _onNavySoft),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0x1FFFFFFF),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text(
-                  role.shortLabel,
-                  style: AppText.caption.copyWith(
-                    color: AppColors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          // Wrap: di layar sempit chip tahap turun ke baris berikutnya.
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                countdown,
-                style: AppText.pixel(size: 32, color: AppColors.white),
-              ),
-              _StageChip(stage: stage),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _InfoLine(icon: Iconsax.calendar_1_copy, text: Fmt.dayDate(project.eventDate)),
-          if (project.location != null) ...[
-            const SizedBox(height: 6),
-            _InfoLine(icon: Iconsax.location_copy, text: project.location!),
-          ],
-          const SizedBox(height: 16),
-          Container(height: 1, color: const Color(0x1FFFFFFF)),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  role == ProjectRole.anggotaDivisi
-                      ? 'Progres event (ringkasan)'
-                      : 'Progres keseluruhan event',
-                  style: AppText.caption.copyWith(color: _onNavySoft),
-                ),
-              ),
-              _LevelChip(level: level),
-              const SizedBox(width: 10),
-              Text(
-                '${progress.toStringAsFixed(0)}%',
-                style: AppText.pixel(size: 18, color: AppColors.white),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          PixelProgressBar(
-            value: progress / 100,
-            color: level == ProgressLevel.rendah
-                ? const Color(0xFFF08A80)
-                : (level == ProgressLevel.lumayan
-                    ? AppColors.butter
-                    : AppColors.sage),
-            height: 8,
-            trackColor: const Color(0x24FFFFFF),
-            markers: const [
-              ProgressLevel.lumayanMin / 100,
-              ProgressLevel.bagusMin / 100,
-            ],
-            markerColor: AppColors.navy,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Ambang: <40% rendah • 40–69% lumayan • ≥70% bagus',
-            style: AppText.caption.copyWith(
-              fontSize: 11.5,
-              color: const Color(0x8CFFFFFF),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppTheme.radiusHero),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: AppColors.heroGradient,
+          borderRadius: BorderRadius.circular(AppTheme.radiusHero),
+          boxShadow: AppTheme.softShadow(AppColors.primary),
+        ),
+        child: Stack(
+          children: [
+            const Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: CardWaveAccent(height: 108),
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Command Center • ${project.templateName}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.caption.copyWith(color: _onNavySoft),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0x26FFFFFF),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          role.shortLabel,
+                          style: AppText.caption.copyWith(
+                            color: AppColors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        countdown,
+                        style: AppText.pixel(size: 32, color: AppColors.white),
+                      ),
+                      _StageChip(stage: stage),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _InfoLine(
+                    icon: Iconsax.calendar_1_copy,
+                    text: Fmt.dayDate(project.eventDate),
+                  ),
+                  if (project.location != null) ...[
+                    const SizedBox(height: 6),
+                    _InfoLine(
+                      icon: Iconsax.location_copy,
+                      text: project.location!,
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  Container(height: 1, color: const Color(0x24FFFFFF)),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          role == ProjectRole.anggotaDivisi
+                              ? 'Progres event (ringkasan)'
+                              : 'Progres keseluruhan event',
+                          style: AppText.caption.copyWith(color: _onNavySoft),
+                        ),
+                      ),
+                      _LevelChip(level: level),
+                      const SizedBox(width: 10),
+                      Text(
+                        '${progress.toStringAsFixed(0)}%',
+                        style: AppText.pixel(size: 18, color: AppColors.white),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  PixelProgressBar(
+                    value: progress / 100,
+                    color: level == ProgressLevel.rendah
+                        ? const Color(0xFFFFA3B1)
+                        : (level == ProgressLevel.lumayan
+                            ? const Color(0xFFFFD48A)
+                            : const Color(0xFF7CF0DE)),
+                    height: 8,
+                    trackColor: const Color(0x29FFFFFF),
+                    markers: const [
+                      ProgressLevel.lumayanMin / 100,
+                      ProgressLevel.bagusMin / 100,
+                    ],
+                    markerColor: AppColors.heroDeep,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Ambang: <40% rendah • 40–69% lumayan • ≥70% bagus',
+                    style: AppText.caption.copyWith(
+                      fontSize: 11.5,
+                      color: const Color(0xB3FFFFFF),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

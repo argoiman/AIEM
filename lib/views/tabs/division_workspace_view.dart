@@ -11,6 +11,7 @@ import 'package:aiem/views/modules/pubdok_page.dart';
 import 'package:aiem/views/modules/blueprints_page.dart';
 import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:aiem/views/widgets/taralogi_waves.dart';
 import 'package:aiem/views/widgets/task_widgets.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -110,7 +111,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
         final accent = AppColors.identityAt(index < 0 ? 0 : index);
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          padding: AppSpace.page,
           children: [
             if (role.canViewAllProgress) ...[
               PixelSegmented<String>(
@@ -122,77 +123,141 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
               const SizedBox(height: 12),
             ],
 
-            // ---------------- Header ----------------
-            PixelCard(
-              shadowColor: accent,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: MonoKicker(
-                          division.isCoreLeadership
-                              ? 'Divisi inti'
-                              : division.functionTags.map((t) => t.label).join(' • '),
-                        ),
-                      ),
-                      if (isOwn)
-                        const PixelTag(label: 'Divisi Anda', color: AppColors.primary),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(division.name, style: AppText.heading(size: 22)),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Koordinator: ${division.coordinatorName ?? "belum ditunjuk"} • ${members.length} anggota',
-                    style: AppText.caption,
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: PixelProgressBar(
-                          value: summary.hasItems ? summary.percentage / 100 : 0,
-                          color: AppColors.navy,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        summary.hasItems ? summary.formattedPercentage : '—',
-                        style: AppText.pixel(
-                            size: 14,
-                            color: summary.hasItems
-                                ? ProgressLevel.of(summary.percentage).textColor
-                                : AppColors.muted),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Tugas ${summary.tasksCompleted}/${summary.tasksTotal} • Deliverable kunci ${summary.deliverablesCompleted}/${summary.deliverablesTotal}',
-                    style: AppText.mono(size: 10, letterSpacing: 0.3),
-                  ),
-                  if (members.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: members
-                          .map(
-                            (m) => Tooltip(
-                              message: '${m.userName} • ${m.role.label}',
-                              child: PixelAvatar(
-                                initials: PixelAvatar.initialsOf(m.userName),
-                                color: PixelAvatar.colorFor(m.userName),
-                                size: 30,
+            // ---------------- Header Hero dengan Wave ----------------
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppTheme.radiusHero),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: AppColors.heroGradient,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusHero),
+                  boxShadow: AppTheme.softShadow(AppColors.primary),
+                ),
+                child: Stack(
+                  children: [
+                    const Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: CardWaveAccent(height: 100),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  division.isCoreLeadership
+                                      ? 'Divisi Inti'
+                                      : division.functionTags
+                                          .map((t) => t.label)
+                                          .join(' • '),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.caption.copyWith(
+                                    color: Colors.white.withValues(alpha: 0.8),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                               ),
+                              if (isOwn)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.2),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    'Divisi Anda',
+                                    style: AppText.caption.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 11.5,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            division.name,
+                            style: AppText.heading(
+                              size: 22,
+                              color: AppColors.white,
+                              weight: FontWeight.w800,
                             ),
-                          )
-                          .toList(),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Koordinator: ${division.coordinatorName ?? "belum ditunjuk"} • ${members.length} anggota',
+                            style: AppText.caption.copyWith(
+                              color: Colors.white.withValues(alpha: 0.82),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: PixelProgressBar(
+                                  value: summary.hasItems
+                                      ? summary.percentage / 100
+                                      : 0,
+                                  color: const Color(0xFFFFD8A8),
+                                  trackColor:
+                                      Colors.white.withValues(alpha: 0.22),
+                                  height: 8,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                summary.hasItems
+                                    ? summary.formattedPercentage
+                                    : '—',
+                                style: AppText.pixel(
+                                  size: 16,
+                                  color: AppColors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Tugas ${summary.tasksCompleted}/${summary.tasksTotal} • Deliverable kunci ${summary.deliverablesCompleted}/${summary.deliverablesTotal}',
+                            style: AppText.caption.copyWith(
+                              fontSize: 11.5,
+                              color: Colors.white.withValues(alpha: 0.78),
+                            ),
+                          ),
+                          if (members.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: members
+                                  .map(
+                                    (m) => Tooltip(
+                                      message: '${m.userName} • ${m.role.label}',
+                                      child: PixelAvatar(
+                                        initials:
+                                            PixelAvatar.initialsOf(m.userName),
+                                        color: PixelAvatar.colorFor(m.userName),
+                                        size: 32,
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ],
-                ],
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -377,12 +442,13 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
         PixelCard(
           onTap: () => _openModule(context, module),
           semanticLabel: module.label,
-          surface: ClaySurface.flat,
-          padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+          surface: ClaySurface.raised,
+          shadow: 2,
+          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
           child: Row(
             children: [
-              PixelIconBox(icon: module.icon, color: module.color, size: 40),
-              const SizedBox(width: 12),
+              PixelIconBox(icon: module.icon, color: module.color, size: 46),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -391,9 +457,9 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
                       module.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppText.title.copyWith(fontSize: 14.5),
+                      style: AppText.title.copyWith(fontSize: 15),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
                       module.shortDescription,
                       maxLines: 2,
@@ -404,11 +470,23 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(Iconsax.arrow_right_3_copy, size: 18, color: AppColors.subtle),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: const BoxDecoration(
+                  color: AppColors.primarySoft,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Iconsax.arrow_right_3_copy,
+                  size: 16,
+                  color: AppColors.primary,
+                ),
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
       ],
     ];
   }
