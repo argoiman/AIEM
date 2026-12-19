@@ -7,6 +7,7 @@ import 'package:aiem/controllers/auth_project_controller.dart';
 import 'package:aiem/views/auth/project_switcher_view.dart';
 import 'package:aiem/views/auth/welcome_view.dart';
 import 'package:aiem/views/tabs/main_tab_shell.dart';
+import 'package:aiem/views/widgets/mascot.dart';
 
 class AIEMApp extends StatefulWidget {
   final AuthProjectController? controller;
@@ -62,6 +63,7 @@ class _AIEMAppState extends State<AIEMApp> {
           listenable: auth,
           builder: (context, _) {
             if (!auth.isAuthenticated) {
+              if (auth.isRestoringSession) return const _SessionRestoreSplash();
               return const WelcomeView();
             }
             final activeProject = auth.activeProject;
@@ -70,6 +72,28 @@ class _AIEMAppState extends State<AIEMApp> {
             }
             return MainTabShell(key: ValueKey(activeProject.id));
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// Layar singkat saat sesi login dipulihkan dari penyimpanan aman.
+class _SessionRestoreSplash extends StatelessWidget {
+  const _SessionRestoreSplash();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.paper,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const AiemMascotLoading(size: 180, semanticLabel: 'Memulihkan sesi'),
+            const SizedBox(height: 8),
+            Text('Menyiapkan workspace…', style: AppText.caption),
+          ],
         ),
       ),
     );

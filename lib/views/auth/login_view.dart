@@ -167,7 +167,7 @@ class _LoginViewState extends State<LoginView> {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   if (_authError != null) ...[
-                                    _ErrorBanner(message: _authError!),
+                                    MascotErrorBanner(message: _authError!),
                                     const SizedBox(height: 16),
                                   ],
                                   Text(
@@ -460,44 +460,6 @@ class _QuickAccountTile extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ErrorBanner extends StatelessWidget {
-  final String message;
-
-  const _ErrorBanner({required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: AppColors.dangerSoft,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Iconsax.danger_copy,
-            size: 18,
-            color: AppColors.danger,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: AppText.caption.copyWith(
-                color: AppColors.dangerDeep,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

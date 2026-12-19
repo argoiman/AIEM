@@ -141,24 +141,7 @@ class _RegisterViewState extends State<RegisterView> {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   if (_error != null) ...[
-                                    Container(
-                                      padding: const EdgeInsets.all(13),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.dangerSoft,
-                                        borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(
-                                          color: AppColors.danger
-                                              .withValues(alpha: 0.3),
-                                        ),
-                                      ),
-                                      child: Text(
-                                        _error!,
-                                        style: AppText.caption.copyWith(
-                                          color: AppColors.dangerDeep,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
+                                    MascotErrorBanner(message: _error!),
                                     const SizedBox(height: 16),
                                   ],
                                   _label('Nama Lengkap'),

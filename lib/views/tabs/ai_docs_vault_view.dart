@@ -178,6 +178,10 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                   ),
                   const SizedBox(height: 14),
                   if (thread.isEmpty) ...[
+                    const Center(
+                      child: AiemMascot(pose: MascotPose.berpikir, height: 132),
+                    ),
+                    const SizedBox(height: 10),
                     MonoKicker('Coba tanyakan'),
                     const SizedBox(height: 8),
                     ..._suggestions.map(
@@ -207,12 +211,11 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                       padding: const EdgeInsets.only(top: 4),
                       child: Row(
                         children: [
-                          const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                          const AiemMascotLoading(
+                            size: 56,
+                            semanticLabel: 'AI menyusun jawaban',
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 4),
                           MonoKicker('AI menyusun jawaban…'),
                         ],
                       ),
@@ -472,6 +475,7 @@ class _VaultPanelState extends State<_VaultPanel> {
               ),
             if (docs.isEmpty)
               const EmptyStateBox(
+                mascot: MascotPose.bingung,
                 icon: Iconsax.document_text_copy,
                 title: 'Tidak ada dokumen',
                 message: 'Ubah kata kunci atau filter kategori.',
@@ -675,7 +679,11 @@ class _UploadFormState extends State<_UploadForm> {
               access: _access,
               fileType: _type,
             );
-            showPixelSnack(context, 'Dokumen tersimpan di Brankas.');
+            showPixelSnack(
+              context,
+              'Dokumen tersimpan di Brankas.',
+              mascot: MascotPose.merayakan,
+            );
             Navigator.of(context).pop();
           },
         ),

@@ -426,7 +426,11 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     final sent = c.comms.sendMessage(room: widget.room, text: text);
     if (!mounted) return;
     if (!sent) {
-      showPixelSnack(context, 'Pesan tidak terkirim: akses ruang ditolak.');
+      showPixelSnack(
+        context,
+        'Pesan tidak terkirim: akses ruang ditolak.',
+        mascot: MascotPose.sedih,
+      );
       return;
     }
     _input.clear();
@@ -499,6 +503,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                         child: Padding(
                           padding: EdgeInsets.all(24),
                           child: EmptyStateBox(
+                            mascot: MascotPose.megafon,
                             icon: Iconsax.message_copy,
                             title: 'Belum ada pesan',
                             message: 'Mulai percakapan resmi di ruang ini.',

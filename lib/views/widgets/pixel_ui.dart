@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:aiem/views/widgets/mascot.dart';
+
+export 'package:aiem/views/widgets/mascot.dart';
 
 // =========================================================================
 // AIEM UI Kit — Refined Operational Claymorphism (DESIGN-2).
@@ -678,12 +681,16 @@ class EmptyStateBox extends StatelessWidget {
   final String message;
   final Widget? action;
 
+  /// Pose maskot yang menggantikan ikon. Jika null, ikon yang ditampilkan.
+  final MascotPose? mascot;
+
   const EmptyStateBox({
     super.key,
     required this.icon,
     required this.title,
     required this.message,
     this.action,
+    this.mascot,
   });
 
   @override
@@ -692,7 +699,10 @@ class EmptyStateBox extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       child: Column(
         children: [
-          PixelIconBox(icon: icon, color: AppColors.muted, outlined: true, size: 48),
+          if (mascot != null)
+            AiemMascot(pose: mascot!, height: 112)
+          else
+            PixelIconBox(icon: icon, color: AppColors.muted, outlined: true, size: 48),
           const SizedBox(height: 12),
           Text(title, style: AppText.title, textAlign: TextAlign.center),
           const SizedBox(height: 4),
@@ -751,9 +761,11 @@ class PixelAvatar extends StatelessWidget {
   }
 }
 
-/// Logo AIEM: kalender berisi tim (ketua di tengah, anggota di kiri & kanan),
-/// bergaya clay halus. Geometri 64x64 sama dengan `assets/logo/aiem_logo.svg`.
+/// Logo AIEM: maskot Bintang yang mengedipkan mata
+/// (`assets/logo/aiem_logo.webp`, tersedia 1x/2.0x/3.0x).
 class AiemLogo extends StatelessWidget {
+  static const String asset = 'assets/logo/aiem_logo.webp';
+
   final double size;
   final bool showWordmark;
   final Color wordColor;
@@ -767,10 +779,15 @@ class AiemLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mark = SizedBox(
+    final mark = Image.asset(
+      asset,
       width: size,
       height: size,
-      child: const CustomPaint(painter: _AiemMarkPainter()),
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      excludeFromSemantics: showWordmark,
+      semanticLabel: showWordmark ? null : 'Logo AIEM',
+      errorBuilder: (_, _, _) => SizedBox(width: size, height: size),
     );
 
     if (!showWordmark) return mark;
@@ -791,56 +808,6 @@ class AiemLogo extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Penggambar logo AIEM dalam satuan 64x64 — selaraskan dengan
-/// `assets/logo/aiem_logo.svg` bila bentuknya diubah.
-class _AiemMarkPainter extends CustomPainter {
-  const _AiemMarkPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final u = size.shortestSide / 64;
-    RRect rr(double x, double y, double w, double h, double r) =>
-        RRect.fromRectAndRadius(Rect.fromLTWH(x * u, y * u, w * u, h * u), Radius.circular(r * u));
-    Paint fill(Color c) => Paint()..color = c;
-
-    // Bayangan lembut (clay), arah bawah.
-    canvas.drawRRect(
-      rr(6, 12, 52, 50, 14),
-      Paint()
-        ..color = AppColors.navy.withValues(alpha: 0.18)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2.4 * u),
-    );
-    // Badan kalender + pita kepala, kilau, dan kertas.
-    canvas.drawRRect(rr(4, 8, 56, 52, 14), fill(AppColors.primary));
-    canvas.drawRRect(rr(10, 11, 44, 2.5, 1.25), fill(AppColors.white.withValues(alpha: 0.22)));
-    canvas.drawRRect(rr(8, 21, 48, 35, 9), fill(AppColors.white));
-    // Ring kalender.
-    canvas.drawRRect(rr(16, 3, 6, 12, 3), fill(AppColors.navy));
-    canvas.drawRRect(rr(42, 3, 6, 12, 3), fill(AppColors.navy));
-
-    // Orang: kepala bulat + badan setengah kapsul dengan dasar rata di y=50.
-    void person(double cx, double headY, double headR, double bodyW, double shoulderY, Color c) {
-      final p = fill(c);
-      canvas.drawCircle(Offset(cx * u, headY * u), headR * u, p);
-      final r = bodyW / 2;
-      final body = Path()
-        ..moveTo((cx - r) * u, 50 * u)
-        ..lineTo((cx - r) * u, shoulderY * u)
-        ..arcToPoint(Offset((cx + r) * u, shoulderY * u), radius: Radius.circular(r * u))
-        ..lineTo((cx + r) * u, 50 * u)
-        ..close();
-      canvas.drawPath(body, p);
-    }
-
-    person(18, 35.5, 3.6, 12, 47, AppColors.secondary); // anggota kiri
-    person(46, 35.5, 3.6, 12, 47, AppColors.secondary); // anggota kanan
-    person(32, 31.5, 4.6, 14, 45, AppColors.navy); // ketua
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Baris merek kecil "logo + AIEM" untuk app bar setiap halaman,
@@ -1101,10 +1068,66 @@ Future<bool> showPixelConfirm(
   return result ?? false;
 }
 
-void showPixelSnack(BuildContext context, String message) {
+/// Menampilkan snackbar. Beri [mascot] untuk momen penting, misalnya
+/// [MascotPose.merayakan] saat aksi berhasil atau [MascotPose.sedih] saat gagal.
+void showPixelSnack(
+  BuildContext context,
+  String message, {
+  MascotPose? mascot,
+}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+    ..showSnackBar(
+      SnackBar(
+        padding: mascot == null ? null : const EdgeInsets.fromLTRB(8, 6, 16, 6),
+        content: mascot == null
+            ? Text(message)
+            : Row(
+                children: [
+                  AiemMascot(pose: mascot, height: 52),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(message)),
+                ],
+              ),
+      ),
+    );
+}
+
+/// Banner pesan error dengan maskot sedih (dipakai di form login & daftar).
+class MascotErrorBanner extends StatelessWidget {
+  final String message;
+
+  const MascotErrorBanner({super.key, required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(6, 6, 13, 6),
+        decoration: BoxDecoration(
+          color: AppColors.dangerSoft,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          children: [
+            const AiemMascot(pose: MascotPose.sedih, height: 60),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                message,
+                style: AppText.caption.copyWith(
+                  color: AppColors.dangerDeep,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Push halaman baru sambil membawa AiemScope.

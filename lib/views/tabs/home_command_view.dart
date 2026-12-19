@@ -162,6 +162,7 @@ class HomeCommandView extends StatelessWidget {
             ),
             if (attention.isEmpty)
               const EmptyStateBox(
+                mascot: MascotPose.merayakan,
                 icon: Iconsax.tick_circle_copy,
                 title: 'Semua aman',
                 message: 'Tidak ada tugas terlambat atau mendekati deadline.',
@@ -343,6 +344,7 @@ class _RundownSummary extends StatelessWidget {
     final s = session;
     if (s == null) {
       return const EmptyStateBox(
+        mascot: MascotPose.merayakan,
         icon: Iconsax.flag_2_copy,
         title: 'Rundown selesai',
         message: 'Seluruh sesi sudah dijalankan.',

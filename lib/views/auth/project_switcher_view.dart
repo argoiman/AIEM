@@ -226,6 +226,7 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
                 const SizedBox(height: 16),
                 if (projects.isEmpty)
                   EmptyStateBox(
+                    mascot: _showArchived ? MascotPose.membawaMap : MascotPose.menyapa,
                     icon: _showArchived
                         ? Iconsax.archive_book_copy
                         : Iconsax.calendar_add_copy,

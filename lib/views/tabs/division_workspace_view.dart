@@ -78,6 +78,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
             padding: const EdgeInsets.all(16),
             children: const [
               EmptyStateBox(
+                mascot: MascotPose.bingung,
                 icon: Iconsax.hierarchy_square_2_copy,
                 title: 'Belum ada divisi',
                 message: 'Ketua Pelaksana perlu membuat divisi terlebih dahulu.',
@@ -333,6 +334,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
       const SizedBox(height: 12),
       if (tasks.isEmpty)
         EmptyStateBox(
+          mascot: MascotPose.membawaMap,
           icon: Iconsax.tick_square_copy,
           title: 'Checklist kosong',
           message: canManage
@@ -426,6 +428,7 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
     if (division.modules.isEmpty) {
       return const [
         EmptyStateBox(
+          mascot: MascotPose.bingung,
           icon: Iconsax.element_plus_copy,
           title: 'Belum ada modul aktif',
           message: 'Ketua dapat mengaktifkan modul saat membuat atau mengatur proyek.',

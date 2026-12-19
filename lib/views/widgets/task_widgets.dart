@@ -531,11 +531,16 @@ class _AddTaskFormState extends State<_AddTaskForm> {
                 showPixelSnack(
                   context,
                   'Tugas gagal ditambahkan. Periksa proyek dan divisi aktif.',
+                  mascot: MascotPose.sedih,
                 );
                 return;
               }
 
-              showPixelSnack(context, 'Tugas ditambahkan ke checklist divisi.');
+              showPixelSnack(
+                context,
+                'Tugas ditambahkan ke checklist divisi.',
+                mascot: MascotPose.merayakan,
+              );
               Navigator.of(context).pop();
             },
           ),

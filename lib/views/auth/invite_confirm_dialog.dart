@@ -49,7 +49,11 @@ class _InviteConfirmDialogState extends State<InviteConfirmDialog> {
     final auth = AiemScope.of(context).auth;
     final result = auth.acceptInviteToken(_tokenController?.text ?? '');
     if (result.isValid) {
-      showPixelSnack(context, 'Berhasil bergabung ke proyek melalui undangan.');
+      showPixelSnack(
+        context,
+        'Berhasil bergabung ke proyek melalui undangan.',
+        mascot: MascotPose.merayakan,
+      );
       Navigator.of(context).pop();
       return;
     }
@@ -215,6 +219,7 @@ class _CreateInviteSheetState extends State<CreateInviteSheet> {
     ];
     if (allowedRoles.isEmpty) {
       return const EmptyStateBox(
+        mascot: MascotPose.sedih,
         icon: Iconsax.lock_copy,
         title: 'Tidak memiliki akses',
         message: 'Hanya Ketua dan Koordinator Divisi yang dapat membuat undangan.',
@@ -230,6 +235,7 @@ class _CreateInviteSheetState extends State<CreateInviteSheet> {
         : project.divisions;
     if (divisions.isEmpty) {
       return const EmptyStateBox(
+        mascot: MascotPose.bingung,
         icon: Iconsax.hierarchy_square_2_copy,
         title: 'Divisi tidak ditemukan',
         message: 'Anda belum terdaftar di divisi mana pun pada proyek ini.',

@@ -311,7 +311,11 @@ class _BlueprintPageState extends State<BlueprintPage> {
       fileType: 'SVG',
     );
     setState(() => _confirmed = true);
-    showPixelSnack(context, 'Blueprint tersimpan di Brankas Dokumen.');
+    showPixelSnack(
+      context,
+      'Blueprint tersimpan di Brankas Dokumen.',
+      mascot: MascotPose.merayakan,
+    );
   }
 
   @override
@@ -647,6 +651,7 @@ class _BlueprintPageState extends State<BlueprintPage> {
               )
             else
               const EmptyStateBox(
+                mascot: MascotPose.membawaPenggaris,
                 icon: Iconsax.warning_2_copy,
                 title: 'Dimensi tidak valid',
                 message: 'Masukkan panjang dan lebar lokasi yang valid.',

@@ -96,6 +96,7 @@ class _PubdokPageState extends State<PubdokPage> {
       const SizedBox(height: 14),
       if (requests.isEmpty)
         const EmptyStateBox(
+          mascot: MascotPose.membawaKamera,
           icon: Iconsax.color_swatch_copy,
           title: 'Antrean kosong',
           message: 'Divisi lain dapat mengajukan poster, twibbon, atau sertifikat.',
@@ -392,6 +393,7 @@ class _PubdokPageState extends State<PubdokPage> {
       const SizedBox(height: 14),
       if (drafts.isEmpty)
         const EmptyStateBox(
+          mascot: MascotPose.megafon,
           icon: Iconsax.textalign_left_copy,
           title: 'Belum ada draf',
           message: 'Draf caption & rilis pers akan muncul di sini.',

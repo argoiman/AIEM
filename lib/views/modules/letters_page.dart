@@ -71,6 +71,7 @@ class LettersPage extends StatelessWidget {
               const SizedBox(height: 16),
               if (letters.isEmpty)
                 const EmptyStateBox(
+                  mascot: MascotPose.membawaMap,
                   icon: Iconsax.directbox_send_copy,
                   title: 'Belum ada surat',
                   message: 'Ajukan permintaan surat peminjaman, undangan, atau perizinan.',

@@ -40,24 +40,48 @@ class WelcomeView extends StatelessWidget {
             );
           }
 
+          final mascot = _HeroSection.mascotLayout(
+            context,
+            constraints.maxWidth,
+          );
           return SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const _HeroSection(isWide: false),
-                // Signature wave divider TARALOGI
-                Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: [Color(0xFF7C4728), AppColors.heroDeep],
+                _HeroSection(
+                  isWide: false,
+                  tagsReserveRight: mascot.tagsReserveRight,
+                ),
+                // Signature wave divider TARALOGI, dengan maskot yang berdiri
+                // di atasnya (tidak menambah tinggi halaman).
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [Color(0xFF7C4728), AppColors.heroDeep],
+                        ),
+                      ),
+                      child: const HeroWaveDivider(
+                        fillColor: AppColors.paper,
+                        height: 44,
+                      ),
                     ),
-                  ),
-                  child: const HeroWaveDivider(
-                    fillColor: AppColors.paper,
-                    height: 44,
-                  ),
+                    Positioned(
+                      // Geser ke kanan, memakan sebagian ruang transparan di
+                      // sisi kanan gambar (~8,7% tinggi), tanpa memotong garis
+                      // lambaian.
+                      right: -mascot.height * 0.07,
+                      bottom: -6,
+                      child: AiemMascot(
+                        pose: MascotPose.menyapa,
+                        height: mascot.height,
+                      ),
+                    ),
+                  ],
                 ),
                 SafeArea(
                   top: false,
@@ -83,7 +107,10 @@ class WelcomeView extends StatelessWidget {
 class _HeroSection extends StatelessWidget {
   final bool isWide;
 
-  const _HeroSection({required this.isWide});
+  /// Ruang kosong di kanan baris tag (untuk maskot di layar HP).
+  final double tagsReserveRight;
+
+  const _HeroSection({required this.isWide, this.tagsReserveRight = 0});
 
   static const _tags = [
     'Multi-Divisi',
@@ -91,6 +118,66 @@ class _HeroSection extends StatelessWidget {
     'Keuangan & RAB',
     'Asisten AI',
   ];
+
+  static const _tagStyle = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 11.5,
+    fontWeight: FontWeight.w600,
+    color: Colors.white,
+  );
+  static const double _tagPaddingX = 13;
+  static const double _tagSpacing = 8;
+  static const double _heroPaddingX = 20;
+
+  /// Lebar maskot (sejauh ia menutupi baris tag) relatif terhadap tingginya.
+  static const double _mascotCoverRatio = 0.82;
+
+  /// Menentukan ukuran maskot di layar HP: sebesar mungkin selama baris tag
+  /// tetap dua baris, sehingga tinggi hero (dan posisi tombol) tidak berubah.
+  static ({double height, double tagsReserveRight}) mascotLayout(
+    BuildContext context,
+    double screenWidth,
+  ) {
+    const minHeight = 100.0;
+    const maxHeight = 170.0;
+    final scaler = MediaQuery.textScalerOf(context);
+    final widths = <double>[];
+    for (final tag in _tags) {
+      final painter = TextPainter(
+        text: TextSpan(text: tag, style: _tagStyle),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      widths.add(painter.width + _tagPaddingX * 2);
+      painter.dispose();
+    }
+    double rowWidth(int from, int to) {
+      var w = 0.0;
+      for (var i = from; i < to; i++) {
+        w += widths[i] + (i > from ? _tagSpacing : 0);
+      }
+      return w;
+    }
+
+    // Lebar terkecil yang masih memuat semua tag dalam dua baris.
+    var twoRowWidth = double.infinity;
+    for (var split = 1; split <= _tags.length; split++) {
+      final w = [rowWidth(0, split), rowWidth(split, _tags.length)]
+          .reduce((a, b) => a > b ? a : b);
+      if (w < twoRowWidth) twoRowWidth = w;
+    }
+
+    final contentWidth = screenWidth - _heroPaddingX * 2;
+    final room = contentWidth - twoRowWidth - 4;
+    final height = (room / _mascotCoverRatio).clamp(minHeight, maxHeight);
+    if (room < minHeight * _mascotCoverRatio) {
+      // Layar sempit: tag tetap rata tengah dan maskot berukuran kecil
+      // berdiri di sisi kanan baris kedua.
+      return (height: minHeight, tagsReserveRight: 0);
+    }
+    return (height: height, tagsReserveRight: height * _mascotCoverRatio);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -148,22 +235,9 @@ class _HeroSection extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Container(
-                                width: 22,
-                                height: 22,
-                                alignment: Alignment.center,
-                                decoration: const BoxDecoration(
-                                  color: Colors.white,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Text(
-                                  'A',
-                                  style: AppText.heading(
-                                    size: 12,
-                                    color: AppColors.primaryStrong,
-                                    weight: FontWeight.w800,
-                                  ),
-                                ),
+                              // Teks "AIEM" di sebelahnya sudah dibacakan.
+                              const ExcludeSemantics(
+                                child: AiemLogo(size: 24, showWordmark: false),
                               ),
                               const SizedBox(width: 7),
                               const Flexible(
@@ -220,34 +294,33 @@ class _HeroSection extends StatelessWidget {
                   SizedBox(height: isWide ? 32 : 14),
                   const AiemHeroArtwork(),
                   SizedBox(height: isWide ? 32 : 14),
-                  Wrap(
-                    alignment:
-                        isWide ? WrapAlignment.start : WrapAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _tags
-                        .map(
-                          (tag) => Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 13,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              tag,
-                              style: const TextStyle(
-                                fontFamily: AppFonts.body,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
+                  Padding(
+                    padding: EdgeInsets.only(right: tagsReserveRight),
+                    child: Wrap(
+                      alignment: isWide || tagsReserveRight > 0
+                          ? WrapAlignment.start
+                          : WrapAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _tags
+                          .map(
+                            (tag) => Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 13,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                tag,
+                                style: _tagStyle,
                               ),
                             ),
-                          ),
-                        )
-                        .toList(),
+                          )
+                          .toList(),
+                    ),
                   ),
                 ],
               ),
@@ -299,6 +372,11 @@ class _WelcomeContent extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: AiemMascot(pose: MascotPose.menyapa, height: 150),
+          ),
+          const SizedBox(height: 10),
         ],
         Text(
           'Kelola Setiap Event dengan Rapi, Cepat & Kolaboratif',

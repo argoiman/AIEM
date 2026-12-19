@@ -288,6 +288,7 @@ class _FinancePageState extends State<FinancePage> {
       const SizedBox(height: 14),
       if (items.isEmpty)
         const EmptyStateBox(
+          mascot: MascotPose.membawaKalkulator,
           icon: Iconsax.receipt_text_copy,
           title: 'RAB kosong',
           message: 'Divisi mengusulkan pos anggaran; Bendahara mengonsolidasi.',

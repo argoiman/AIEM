@@ -165,7 +165,7 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
         message = 'Permintaan terkirim. Status: Diminta.';
     }
 
-    showPixelSnack(context, message);
+    showPixelSnack(context, message, mascot: MascotPose.merayakan);
     Navigator.of(context).pop();
   }
 

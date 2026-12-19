@@ -41,7 +41,11 @@ class _RundownLiveViewState extends State<RundownLiveView> {
   Future<void> _finish(AiemControllers c, RundownSession session) async {
     final delta = c.rundown.finishSession(session.id);
     if (delta == null || !mounted) return;
-    showPixelSnack(context, 'Sesi selesai • delta ${Fmt.delta(delta)}');
+    showPixelSnack(
+      context,
+      'Sesi selesai • delta ${Fmt.delta(delta)}',
+      mascot: MascotPose.merayakan,
+    );
     if (delta.inMinutes.abs() >= 1) {
       final shift = Duration(minutes: delta.inMinutes);
       final ok = await showPixelConfirm(
@@ -112,6 +116,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
             padding: const EdgeInsets.all(16),
             children: const [
               EmptyStateBox(
+                mascot: MascotPose.membawaJam,
                 icon: Iconsax.clock_copy,
                 title: 'Rundown belum dibuat',
                 message:
@@ -287,6 +292,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
               )
             else
               EmptyStateBox(
+                mascot: MascotPose.merayakan,
                 icon: Iconsax.flag_copy,
                 title: 'Rundown selesai',
                 message: 'Semua sesi telah dijalankan.',
