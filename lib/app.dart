@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:aiem/config/app_constants.dart';
 import 'package:aiem/config/app_theme.dart';
+import 'package:aiem/controllers/aiem_controllers.dart';
+import 'package:aiem/controllers/ai_gateway_controller.dart';
 import 'package:aiem/controllers/auth_project_controller.dart';
-import 'package:aiem/views/auth/login_view.dart';
 import 'package:aiem/views/auth/project_switcher_view.dart';
+import 'package:aiem/views/auth/welcome_view.dart';
 import 'package:aiem/views/tabs/main_tab_shell.dart';
+import 'package:aiem/views/widgets/mascot.dart';
 
 class AIEMApp extends StatefulWidget {
   final AuthProjectController? controller;
+  final AiGatewayClient? aiClient;
 
   const AIEMApp({
     super.key,
     this.controller,
+    this.aiClient,
   });
 
   @override
@@ -19,47 +24,77 @@ class AIEMApp extends StatefulWidget {
 }
 
 class _AIEMAppState extends State<AIEMApp> {
-  late final AuthProjectController _controller;
-  late final bool _ownsController;
+  late final AiemControllers _controllers;
+  late final bool _ownsAuth;
 
   @override
   void initState() {
     super.initState();
-    _ownsController = widget.controller == null;
-    _controller = widget.controller ?? AuthProjectController();
+    _ownsAuth = widget.controller == null;
+    _controllers = AiemControllers.create(
+      auth: widget.controller,
+      aiClient: widget.aiClient,
+    );
+    if (_ownsAuth) {
+      _controllers.auth.restoreSession();
+    }
   }
 
   @override
   void dispose() {
-    if (_ownsController) {
-      _controller.dispose();
-    }
+    _controllers.dispose(includeAuth: _ownsAuth);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: '${AppConstants.appName} - ${AppConstants.appFullName}',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      home: ListenableBuilder(
-        listenable: _controller,
-        builder: (context, _) {
-          if (!_controller.isAuthenticated) {
-            return LoginView(controller: _controller);
-          }
+    final auth = _controllers.auth;
+    return AiemScope(
+      controllers: _controllers,
+      child: MaterialApp(
+        title: '${AppConstants.appName} - ${AppConstants.appFullName}',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        builder: (context, child) => AiemScope(
+          controllers: _controllers,
+          child: child ?? const SizedBox.shrink(),
+        ),
+        home: ListenableBuilder(
+          listenable: auth,
+          builder: (context, _) {
+            if (!auth.isAuthenticated) {
+              if (auth.isRestoringSession) return const _SessionRestoreSplash();
+              return const WelcomeView();
+            }
+            final activeProject = auth.activeProject;
+            if (activeProject == null) {
+              return const ProjectSwitcherView();
+            }
+            return MainTabShell(key: ValueKey(activeProject.id));
+          },
+        ),
+      ),
+    );
+  }
+}
 
-          final activeProject = _controller.activeProject;
-          if (activeProject == null) {
-            return ProjectSwitcherView(controller: _controller);
-          }
+/// Layar singkat saat sesi login dipulihkan dari penyimpanan aman.
+class _SessionRestoreSplash extends StatelessWidget {
+  const _SessionRestoreSplash();
 
-          return MainTabShell(
-            controller: _controller,
-            project: activeProject,
-          );
-        },
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.paper,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const AiemMascotLoading(size: 180, semanticLabel: 'Memulihkan sesi'),
+            const SizedBox(height: 8),
+            Text('Menyiapkan workspace…', style: AppText.caption),
+          ],
+        ),
       ),
     );
   }

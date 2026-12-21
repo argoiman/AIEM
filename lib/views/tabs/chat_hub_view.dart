@@ -1,199 +1,759 @@
 import 'package:flutter/material.dart';
 import 'package:aiem/config/app_theme.dart';
-import 'package:aiem/controllers/auth_project_controller.dart';
+import 'package:aiem/config/formatters.dart';
+import 'package:aiem/controllers/aiem_controllers.dart';
+import 'package:aiem/models/comms_docs_model.dart';
 import 'package:aiem/models/user_project_model.dart';
+import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:aiem/views/widgets/taralogi_waves.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
-class ChatHubView extends StatefulWidget {
-  final AuthProjectController controller;
-  final ProjectModel project;
+/// Tab 4 — Komunikasi Terpadu: desain modern hangat dengan hero wave
+/// dan kartu ruang percakapan interaktif sesuai hak akses peran.
+class ChatHubView extends StatelessWidget {
+  const ChatHubView({super.key});
 
-  const ChatHubView({
-    super.key,
-    required this.controller,
-    required this.project,
-  });
-
-  @override
-  State<ChatHubView> createState() => _ChatHubViewState();
-}
-
-class _ChatHubViewState extends State<ChatHubView> {
-  String _selectedRoomId = 'room_all';
-  final _messageController = TextEditingController();
-
-  @override
-  void dispose() {
-    _messageController.dispose();
-    super.dispose();
+  static IconData iconFor(ChatRoomType room) {
+    switch (room) {
+      case ChatRoomType.allCommittee:
+        return Iconsax.volume_high_copy;
+      case ChatRoomType.bphCoordinators:
+        return Iconsax.crown_1_copy;
+      case ChatRoomType.divisionInternal:
+        return Iconsax.buildings_2_copy;
+      case ChatRoomType.coordinatorDirect:
+        return Iconsax.message_text_copy;
+      case ChatRoomType.emergency:
+        return Iconsax.danger_copy;
+    }
   }
 
-  List<({String id, String title, bool allowed})> _availableRooms() {
-    final role = widget.controller.effectiveRole;
-    final isCoordinatorOrLead = role == ProjectRole.ketuaPelaksana ||
-        role == ProjectRole.koorlap ||
-        role == ProjectRole.koordinatorDivisi;
-
-    return [
-      (id: 'room_all', title: '1. Forum Semua Panitia', allowed: true),
-      (
-        id: 'room_bph',
-        title: '2. Room BPH & Koordinator Divisi',
-        allowed: isCoordinatorOrLead,
-      ),
-      (
-        id: 'room_division',
-        title:
-            '3. Internal Divisi (${widget.controller.effectiveDivision?.name ?? "Umum"})',
-        allowed: true,
-      ),
-      (
-        id: 'room_direct_koor',
-        title: '4. Direct Chat Antar-Koordinator',
-        allowed: isCoordinatorOrLead,
-      ),
-      (
-        id: 'room_emergency',
-        title: '5. Saluran Siaran Darurat',
-        allowed: true,
-      ),
-    ];
+  static Color colorFor(ChatRoomType room) {
+    switch (room) {
+      case ChatRoomType.allCommittee:
+        return AppColors.primary;
+      case ChatRoomType.bphCoordinators:
+        return AppColors.warning;
+      case ChatRoomType.divisionInternal:
+        return AppColors.teal;
+      case ChatRoomType.coordinatorDirect:
+        return const Color(0xFFB36A45);
+      case ChatRoomType.emergency:
+        return AppColors.danger;
+    }
   }
 
-  void _sendMessage() {
-    if (_messageController.text.trim().isEmpty) return;
-    widget.controller.sendChatMessage(
-      roomId: _selectedRoomId,
-      text: _messageController.text,
-      isEmergency: _selectedRoomId == 'room_emergency',
+  Widget _roomCard(
+    BuildContext context,
+    AiemControllers c,
+    ChatRoomType room,
+    ProjectRole role,
+    String projectId,
+    bool hasActiveEmergency,
+  ) {
+    final allowed = room.canAccess(role);
+    final last = allowed ? c.comms.lastMessage(projectId, room) : null;
+    final color = colorFor(room);
+    final isEmergency = room == ChatRoomType.emergency;
+    final title = room == ChatRoomType.divisionInternal
+        ? '${room.label} • ${c.auth.effectiveDivision?.name ?? "-"}'
+        : room.label;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: PixelCard(
+        onTap: allowed
+            ? () => pushAiemPage<void>(
+                  context,
+                  (_) => ChatRoomPage(room: room),
+                )
+            : () => showPixelSnack(
+                  context,
+                  'Ruang ini khusus Koordinator Divisi ke atas.',
+                ),
+        semanticLabel: room.label,
+        surface: allowed ? ClaySurface.raised : ClaySurface.flat,
+        color: !allowed
+            ? AppColors.surface.withValues(alpha: 0.72)
+            : (isEmergency && hasActiveEmergency
+                ? AppColors.dangerSoft
+                : AppColors.white),
+        borderColor: isEmergency && hasActiveEmergency
+            ? AppColors.danger
+            : (allowed ? AppColors.ink : AppColors.line),
+        shadow: allowed ? 2 : 0,
+        padding: const EdgeInsets.all(15),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: allowed
+                    ? AppColors.softOf(color)
+                    : AppColors.paperDeep,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: allowed
+                      ? color.withValues(alpha: 0.22)
+                      : AppColors.line,
+                ),
+              ),
+              child: Icon(
+                allowed ? iconFor(room) : Iconsax.lock_copy,
+                size: 22,
+                color: allowed ? AppColors.textOf(color) : AppColors.muted,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.title.copyWith(
+                            fontSize: 15,
+                            color: allowed ? AppColors.ink : AppColors.muted,
+                          ),
+                        ),
+                      ),
+                      if (last != null) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            Fmt.time(last.sentAt),
+                            style: AppText.caption.copyWith(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    last != null
+                        ? '${last.senderName.split(' ').first}: ${last.text}'
+                        : (allowed
+                            ? room.description
+                            : 'Terkunci untuk peran Anda'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.caption.copyWith(
+                      color: allowed ? AppColors.ink700 : AppColors.muted,
+                      height: 1.38,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: allowed ? AppColors.primarySoft : AppColors.paperDeep,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                allowed
+                    ? Iconsax.arrow_right_3_copy
+                    : Iconsax.shield_cross_copy,
+                size: 16,
+                color: allowed ? AppColors.primary : AppColors.muted,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
-    _messageController.clear();
   }
 
   @override
   Widget build(BuildContext context) {
-    final rooms = _availableRooms();
-    final activeRoom = rooms.firstWhere(
-      (r) => r.id == _selectedRoomId && r.allowed,
-      orElse: () => rooms.first,
-    );
-    if (activeRoom.id != _selectedRoomId) {
-      _selectedRoomId = activeRoom.id;
-    }
+    return AiemBuilder(
+      builder: (context, c) {
+        final project = c.auth.activeProject!;
+        final role = c.auth.effectiveRole;
+        final emergency = c.comms.activeEmergency(project.id);
+        final accessibleCount =
+            ChatRoomType.values.where((r) => r.canAccess(role)).length;
 
-    final messages = widget.controller.messagesForRoom(_selectedRoomId);
-
-    return Column(
-      children: [
-        Container(
-          color: AppTheme.cardBackground,
-          padding: const EdgeInsets.all(12),
-          child: DropdownButtonFormField<String>(
-            initialValue: _selectedRoomId,
-            decoration: const InputDecoration(
-              labelText: 'Ruang Komunikasi (5 Kanal Resmi AIEM)',
-            ),
-            items: rooms
-                .map(
-                  (room) => DropdownMenuItem<String>(
-                    value: room.id,
-                    enabled: room.allowed,
-                    child: Text(
-                      room.allowed
-                          ? room.title
-                          : '${room.title} [Terkunci untuk Anggota]',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: room.allowed
-                            ? AppTheme.textPrimary
-                            : AppTheme.textSecondary,
-                      ),
+        return ListView(
+          padding: AppSpace.page,
+          children: [
+            // Hero Banner Komunikasi dengan Wave Organik
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppTheme.radiusHero),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: AppColors.heroGradient,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusHero),
+                  boxShadow: AppTheme.softShadow(AppColors.primary),
+                ),
+                child: Stack(
+                  children: [
+                    const Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: CardWaveAccent(height: 92),
                     ),
-                  ),
-                )
-                .toList(),
-            onChanged: (value) {
-              if (value != null) {
-                setState(() => _selectedRoomId = value);
-              }
-            },
-          ),
-        ),
-        const Divider(),
-        Expanded(
-          child: messages.isEmpty
-              ? const Center(
-                  child: Text(
-                    'Belum ada pesan pada ruang komunikasi ini.',
-                    style: TextStyle(color: AppTheme.textSecondary),
-                  ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: messages.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    final msg = messages[index];
-                    return Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: msg.isEmergency
-                            ? const Color(0xFFFEF2F2)
-                            : AppTheme.cardBackground,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: msg.isEmergency
-                              ? const Color(0xFFFECACA)
-                              : AppTheme.borderColor,
-                        ),
-                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            '${msg.senderName} • ${msg.senderRoleLabel}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: msg.isEmergency
-                                  ? const Color(0xFFB91C1C)
-                                  : AppTheme.primaryColor,
-                            ),
+                          Row(
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: const Icon(
+                                  Iconsax.messages_2_copy,
+                                  color: Colors.white,
+                                  size: 22,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Chat Hub',
+                                      style: AppText.heading(
+                                        size: 21,
+                                        color: AppColors.white,
+                                        weight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Komunikasi terpadu sesuai peran panitia',
+                                      style: AppText.caption.copyWith(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.85),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            msg.text,
-                            style: const TextStyle(fontSize: 13),
+                          const SizedBox(height: 14),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 11,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  '$accessibleCount/${ChatRoomType.values.length} ruang aktif',
+                                  style: AppText.caption.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 11,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: emergency != null
+                                      ? AppColors.danger
+                                      : AppColors.teal.withValues(alpha: 0.35),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      emergency != null
+                                          ? Iconsax.danger_copy
+                                          : Iconsax.shield_tick_copy,
+                                      size: 13,
+                                      color: Colors.white,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      emergency != null
+                                          ? 'Siaran darurat aktif'
+                                          : 'Kondisi aman',
+                                      style: AppText.caption.copyWith(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 11.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    );
-                  },
+                    ),
+                  ],
                 ),
-        ),
-        const Divider(),
-        Container(
-          color: AppTheme.cardBackground,
-          padding: const EdgeInsets.all(12),
-          child: Row(
+              ),
+            ),
+            const SizedBox(height: 18),
+            const PixelSectionHeader(
+              kicker: 'Ketuk ruang untuk mulai berkoordinasi',
+              title: 'Ruang Percakapan',
+              icon: Iconsax.messages_2_copy,
+              color: AppColors.primary,
+            ),
+            for (final room in ChatRoomType.values)
+              _roomCard(
+                context,
+                c,
+                room,
+                role,
+                project.id,
+                emergency != null,
+              ),
+            const SizedBox(height: 4),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.warningSoft,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: AppColors.warning.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: AppColors.warning.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Iconsax.info_circle_copy,
+                      size: 17,
+                      color: AppColors.warningDeep,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Siaran Darurat bukan pengganti layanan darurat resmi. '
+                      'Untuk kondisi gawat darurat, hubungi 112 / 119.',
+                      style: AppText.caption.copyWith(
+                        color: AppColors.ink700,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class ChatRoomPage extends StatefulWidget {
+  final ChatRoomType room;
+
+  const ChatRoomPage({super.key, required this.room});
+
+  @override
+  State<ChatRoomPage> createState() => _ChatRoomPageState();
+}
+
+class _ChatRoomPageState extends State<ChatRoomPage> {
+  final _input = TextEditingController();
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _input.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send(AiemControllers c) async {
+    final text = _input.text.trim();
+    if (text.isEmpty) return;
+    if (widget.room == ChatRoomType.emergency) {
+      final ok = await showPixelConfirm(
+        context,
+        title: 'Kirim siaran darurat?',
+        message:
+            'Pesan akan tampil sebagai banner merah di Beranda seluruh panitia proyek ini.',
+        confirmLabel: 'Kirim Siaran',
+        variant: PixelButtonVariant.danger,
+      );
+      if (!ok) return;
+    }
+    final sent = c.comms.sendMessage(room: widget.room, text: text);
+    if (!mounted) return;
+    if (!sent) {
+      showPixelSnack(
+        context,
+        'Pesan tidak terkirim: akses ruang ditolak.',
+        mascot: MascotPose.sedih,
+      );
+      return;
+    }
+    _input.clear();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final room = widget.room;
+    final color = ChatHubView.colorFor(room);
+    final isEmergency = room == ChatRoomType.emergency;
+
+    return AiemBuilder(
+      builder: (context, c) {
+        final project = c.auth.activeProject!;
+        final userId = c.auth.currentUser?.id;
+        final messages = c.comms.messages(project.id, room);
+
+        return PixelPageScaffold(
+          kicker: room == ChatRoomType.divisionInternal
+              ? c.auth.effectiveDivision?.name ?? 'Divisi'
+              : project.name,
+          title: room.label,
+          accent: color,
+          body: Column(
             children: [
+              if (isEmergency)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.danger,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Iconsax.danger_copy,
+                        size: 16,
+                        color: AppColors.white,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Untuk laporan kejadian lapangan. Gunakan seperlunya.',
+                          style: AppText.caption.copyWith(
+                            color: AppColors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               Expanded(
-                child: TextField(
-                  controller: _messageController,
-                  decoration: InputDecoration(
-                    hintText: _selectedRoomId == 'room_emergency'
-                        ? 'Tulis laporan / instruksi darurat...'
-                        : 'Tulis pesan koordinasi...',
+                child: messages.isEmpty
+                    ? const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: EmptyStateBox(
+                            mascot: MascotPose.megafon,
+                            icon: Iconsax.message_copy,
+                            title: 'Belum ada pesan',
+                            message: 'Mulai percakapan resmi di ruang ini.',
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        controller: _scroll,
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                        itemCount: messages.length,
+                        itemBuilder: (context, index) {
+                          final m = messages[index];
+                          return _Bubble(
+                            message: m,
+                            mine: m.senderId == userId,
+                            canResolve: m.isEmergency &&
+                                !m.isResolved &&
+                                c.comms.canResolveEmergency,
+                            onResolve: () => c.comms.resolveEmergency(m.id),
+                          );
+                        },
+                      ),
+              ),
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.white,
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: AppColors.line),
+                      boxShadow: AppTheme.flatShadow,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _input,
+                            minLines: 1,
+                            maxLines: 4,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) => _send(c),
+                            decoration: InputDecoration(
+                              hintText: isEmergency
+                                  ? 'Laporkan kejadian & lokasi…'
+                                  : 'Tulis pesan ke tim…',
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 10,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Material(
+                          color:
+                              isEmergency ? AppColors.danger : AppColors.primary,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => _send(c),
+                            child: const SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Icon(
+                                Iconsax.send_2_copy,
+                                size: 20,
+                                color: AppColors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              ElevatedButton(
-                onPressed: _sendMessage,
-                child: const Text('Kirim'),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  final ChatMessage message;
+  final bool mine;
+  final bool canResolve;
+  final VoidCallback onResolve;
+
+  const _Bubble({
+    required this.message,
+    required this.mine,
+    required this.canResolve,
+    required this.onResolve,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final emergency = message.isEmergency;
+    final bg = emergency
+        ? (message.isResolved ? AppColors.paperDeep : AppColors.dangerSoft)
+        : (mine ? AppColors.primary : AppColors.white);
+    final onBubble = (mine && !emergency) ? AppColors.white : AppColors.ink;
+    final metaColor =
+        (mine && !emergency) ? const Color(0xCCFFFFFF) : AppColors.muted;
+    const r = Radius.circular(20);
+    const tail = Radius.circular(6);
+    final personColor = PixelAvatar.colorFor(message.senderName);
+
+    final bubble = ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.of(context).size.width * (mine ? 0.8 : 0.72),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(15, 11, 15, 11),
+          decoration: BoxDecoration(
+            color: (mine && !emergency) ? null : bg,
+            gradient: (mine && !emergency) ? AppColors.warmCaramelGradient : null,
+            borderRadius: mine
+                ? const BorderRadius.only(
+                    topLeft: r,
+                    topRight: r,
+                    bottomLeft: r,
+                    bottomRight: tail,
+                  )
+                : const BorderRadius.only(
+                    topLeft: tail,
+                    topRight: r,
+                    bottomLeft: r,
+                    bottomRight: r,
+                  ),
+            border: (mine && !emergency)
+                ? null
+                : Border.all(
+                    color: emergency ? AppColors.danger.withValues(alpha: 0.4) : AppColors.line,
+                  ),
+            boxShadow: AppTheme.flatShadow,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!mine)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          message.senderName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.heading(
+                            size: 13.5,
+                            color: AppColors.textOf(personColor),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          message.senderRoleLabel,
+                          style: AppText.caption.copyWith(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              Text(
+                message.text,
+                style: AppText.body.copyWith(
+                  fontSize: 14,
+                  color: onBubble,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    Fmt.time(message.sentAt),
+                    style: AppText.caption.copyWith(
+                      fontSize: 10.5,
+                      color: metaColor,
+                    ),
+                  ),
+                  if (emergency) ...[
+                    const SizedBox(width: 8),
+                    PixelTag(
+                      label: message.isResolved ? 'Ditangani' : 'Aktif',
+                      color: message.isResolved
+                          ? AppColors.success
+                          : AppColors.danger,
+                    ),
+                  ],
+                  if (canResolve) ...[
+                    const SizedBox(width: 6),
+                    GestureDetector(
+                      onTap: onResolve,
+                      child: const PixelTag(
+                        label: 'Tandai ditangani',
+                        color: AppColors.success,
+                        filled: true,
+                        icon: Iconsax.tick_circle_copy,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ],
           ),
         ),
+      ),
+    );
+
+    if (mine) {
+      return Align(alignment: Alignment.centerRight, child: bubble);
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PixelAvatar(
+          initials: PixelAvatar.initialsOf(message.senderName),
+          color: personColor,
+          size: 36,
+        ),
+        const SizedBox(width: 10),
+        Flexible(child: bubble),
       ],
     );
   }

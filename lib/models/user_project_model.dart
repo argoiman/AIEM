@@ -19,6 +19,38 @@ extension ProjectRoleExtension on ProjectRole {
     }
   }
 
+  String get shortLabel {
+    switch (this) {
+      case ProjectRole.ketuaPelaksana:
+        return 'Ketua';
+      case ProjectRole.koorlap:
+        return 'Koorlap';
+      case ProjectRole.koordinatorDivisi:
+        return 'Koor Divisi';
+      case ProjectRole.anggotaDivisi:
+        return 'Anggota';
+    }
+  }
+
+  String get summary {
+    switch (this) {
+      case ProjectRole.ketuaPelaksana:
+        return 'Mengelola dan mengambil keputusan proyek.';
+      case ProjectRole.koorlap:
+        return 'Mengendalikan pelaksanaan lapangan.';
+      case ProjectRole.koordinatorDivisi:
+        return 'Mengelola satu divisi.';
+      case ProjectRole.anggotaDivisi:
+        return 'Menjalankan tugas divisi.';
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Matriks hak akses (README Bagian 6.4 & dokumen role panitia).
+  // Ini hanya untuk menyesuaikan tampilan. Validasi sebenarnya WAJIB
+  // dilakukan backend melalui Supabase RLS.
+  // ---------------------------------------------------------------------
+
   bool get canManageProject => this == ProjectRole.ketuaPelaksana;
 
   bool get canInviteCoordinator => this == ProjectRole.ketuaPelaksana;
@@ -27,8 +59,69 @@ extension ProjectRoleExtension on ProjectRole {
       this == ProjectRole.ketuaPelaksana ||
       this == ProjectRole.koordinatorDivisi;
 
+  /// Koorlap memegang kendali utama; Ketua memiliki hak override.
   bool get canControlLiveRundown =>
       this == ProjectRole.koorlap || this == ProjectRole.ketuaPelaksana;
+
+  bool get canApproveDocuments => this == ProjectRole.ketuaPelaksana;
+
+  bool get canApproveFinalRab => this == ProjectRole.ketuaPelaksana;
+
+  bool get canViewAllProgress =>
+      this == ProjectRole.ketuaPelaksana || this == ProjectRole.koorlap;
+
+  bool get canManageDivisionTasks =>
+      this == ProjectRole.ketuaPelaksana ||
+      this == ProjectRole.koordinatorDivisi;
+
+  /// Meninjau pengajuan anggota, misalnya reimbursement di luar RAB.
+  bool get canReviewMemberSubmissions =>
+      this == ProjectRole.ketuaPelaksana ||
+      this == ProjectRole.koordinatorDivisi;
+
+  bool get isLeadership =>
+      this == ProjectRole.ketuaPelaksana || this == ProjectRole.koorlap;
+
+  bool get isCoordinatorOrAbove => this != ProjectRole.anggotaDivisi;
+}
+
+/// Tag fungsi divisi (README 8.5). Nama divisi boleh berubah,
+/// tetapi tag fungsi menjaga riwayat dan hak modul tetap konsisten.
+enum DivisionFunction {
+  acara,
+  sekretariat,
+  keuangan,
+  logistik,
+  pubdok,
+  keamanan,
+  medis,
+  produksi,
+  lainnya,
+}
+
+extension DivisionFunctionExtension on DivisionFunction {
+  String get label {
+    switch (this) {
+      case DivisionFunction.acara:
+        return 'Acara';
+      case DivisionFunction.sekretariat:
+        return 'Sekretariat';
+      case DivisionFunction.keuangan:
+        return 'Keuangan';
+      case DivisionFunction.logistik:
+        return 'Logistik';
+      case DivisionFunction.pubdok:
+        return 'Pubdok';
+      case DivisionFunction.keamanan:
+        return 'Keamanan';
+      case DivisionFunction.medis:
+        return 'Medis';
+      case DivisionFunction.produksi:
+        return 'Produksi';
+      case DivisionFunction.lainnya:
+        return 'Lainnya';
+    }
+  }
 }
 
 enum ProjectStatus {
@@ -117,12 +210,14 @@ class DivisionTemplateSeed {
   final bool isCoreLeadership;
   final int defaultDeliverables;
   final List<CapabilityModule> modules;
+  final List<DivisionFunction> functionTags;
 
   const DivisionTemplateSeed({
     required this.name,
     this.isCoreLeadership = false,
     this.defaultDeliverables = 1,
     required this.modules,
+    this.functionTags = const [],
   });
 }
 
@@ -170,6 +265,7 @@ class DivisionModel {
   final int keyDeliverablesTotal;
   final int keyDeliverablesCompleted;
   final bool isCoreLeadership;
+  final List<DivisionFunction> functionTags;
 
   const DivisionModel({
     required this.id,
@@ -180,7 +276,18 @@ class DivisionModel {
     this.keyDeliverablesTotal = 1,
     this.keyDeliverablesCompleted = 0,
     this.isCoreLeadership = false,
+    this.functionTags = const [],
   });
+
+  bool hasModule(CapabilityModule module) => modules.contains(module);
+
+  bool hasFunction(DivisionFunction function) =>
+      functionTags.contains(function);
+
+  /// Bendahara = divisi bertag fungsi keuangan yang memegang modul Finance.
+  bool get isTreasury =>
+      hasFunction(DivisionFunction.keuangan) &&
+      hasModule(CapabilityModule.financeRab);
 
   DivisionModel copyWith({
     String? name,
@@ -188,6 +295,7 @@ class DivisionModel {
     List<CapabilityModule>? modules,
     int? keyDeliverablesTotal,
     int? keyDeliverablesCompleted,
+    List<DivisionFunction>? functionTags,
   }) {
     return DivisionModel(
       id: id,
@@ -199,6 +307,7 @@ class DivisionModel {
       keyDeliverablesCompleted:
           keyDeliverablesCompleted ?? this.keyDeliverablesCompleted,
       isCoreLeadership: isCoreLeadership,
+      functionTags: functionTags ?? this.functionTags,
     );
   }
 }

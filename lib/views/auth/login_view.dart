@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:aiem/config/app_constants.dart';
 import 'package:aiem/config/app_theme.dart';
+import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/controllers/auth_project_controller.dart';
+import 'package:aiem/models/user_project_model.dart';
+import 'package:aiem/views/auth/register_view.dart';
+import 'package:aiem/views/widgets/module_style.dart';
+import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:aiem/views/widgets/taralogi_waves.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
+/// Halaman masuk bergaya TARALOGI dengan dukungan multi-user login ke backend.
 class LoginView extends StatefulWidget {
-  final AuthProjectController controller;
-
-  const LoginView({
-    super.key,
-    required this.controller,
-  });
+  const LoginView({super.key});
 
   @override
   State<LoginView> createState() => _LoginViewState();
@@ -17,9 +19,11 @@ class LoginView extends StatefulWidget {
 
 class _LoginViewState extends State<LoginView> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController(text: 'argo.iman@aiem.app');
-  final _passwordController = TextEditingController(text: 'aiem2026');
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  String? _authError;
+  String? _loadingAccountEmail;
 
   @override
   void dispose() {
@@ -28,199 +32,432 @@ class _LoginViewState extends State<LoginView> {
     super.dispose();
   }
 
-  void _submitEmailLogin() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    widget.controller.loginWithEmail(
-      email: _emailController.text,
-      password: _passwordController.text,
-    );
+  Future<void> _submitEmailLogin(
+    AuthProjectController auth, {
+    String? emailOverride,
+    String? passwordOverride,
+  }) async {
+    final isQuick = emailOverride != null;
+    if (!isQuick && !(_formKey.currentState?.validate() ?? false)) return;
+
+    final targetEmail = (emailOverride ?? _emailController.text).trim();
+    final targetPassword = passwordOverride ?? _passwordController.text;
+
+    setState(() {
+      _authError = null;
+      _loadingAccountEmail = targetEmail;
+    });
+
+    try {
+      await auth.loginWithEmail(
+        email: targetEmail,
+        password: targetPassword,
+      );
+      if (!mounted) return;
+      // Pop kembali ke root agar AIEMApp langsung menampilkan ProjectSwitcherView.
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _authError = e.toString().replaceFirst('Exception: ', '');
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _loadingAccountEmail = null);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final auth = AiemScope.of(context).auth;
+    final canPop = Navigator.of(context).canPop();
+
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(
-                          Icons.hub_outlined,
-                          color: AppTheme.primaryColor,
-                          size: 32,
-                        ),
-                        SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: AppColors.paper,
+      body: Stack(
+        children: [
+          const Positioned(
+            top: -70,
+            right: -70,
+            child: SoftBlob(size: 240, tone: SoftBlobTone.primary),
+          ),
+          const Positioned(
+            bottom: -60,
+            left: -70,
+            child: SoftBlob(size: 220, tone: SoftBlobTone.teal),
+          ),
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(22, 16, 22, 28),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: ListenableBuilder(
+                    listenable: auth,
+                    builder: (context, _) {
+                      final busy = auth.isAuthenticating;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
                             children: [
-                              Text(
-                                '${AppConstants.appName} (${AppConstants.appPronunciation})',
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppTheme.textPrimary,
-                                ),
-                              ),
-                              Text(
-                                AppConstants.appFullName,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppTheme.primaryColor,
+                              if (canPop)
+                                const PixelBackButton(
+                                  tooltip: 'Kembali ke halaman sambutan',
+                                )
+                              else
+                                const AiemLogo(size: 28),
+                              const Spacer(),
+                              Flexible(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 13,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primarySoft,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    'AIEM · Workspace',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppText.caption.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.primaryDeep,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    AppConstants.appTagline,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Ruang kerja internal kepanitiaan lintas divisi dari tahap perencanaan hingga pelaporan akhir.',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppTheme.textSecondary,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFFBEB),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFFDE68A)),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(
-                          Icons.info_outline,
-                          size: 18,
-                          color: Color(0xFFB45309),
-                        ),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            AppConstants.simulationNotice,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF92400E),
+                          const SizedBox(height: 24),
+                          Text(
+                            'Selamat datang kembali',
+                            style: AppText.heading(
+                              size: 27,
+                              weight: FontWeight.w800,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  OutlinedButton.icon(
-                    onPressed: widget.controller.loginWithGoogle,
-                    icon: const Icon(Icons.login),
-                    label: const Text('Masuk dengan Google'),
-                  ),
-                  const SizedBox(height: 18),
-                  const Row(
-                    children: [
-                      Expanded(child: Divider()),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
-                          'atau gunakan email',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.textSecondary,
+                          const SizedBox(height: 6),
+                          Text(
+                            'Masuk untuk melanjutkan koordinasi divisi, rundown, dan asisten AI proyekmu.',
+                            style: AppText.body.copyWith(
+                              color: AppColors.ink700,
+                              fontSize: 14,
+                            ),
                           ),
-                        ),
-                      ),
-                      Expanded(child: Divider()),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        TextFormField(
-                          controller: _emailController,
-                          keyboardType: TextInputType.emailAddress,
-                          decoration: const InputDecoration(
-                            labelText: 'Email Panitia',
-                            prefixIcon: Icon(Icons.email_outlined),
-                          ),
-                          validator: (value) {
-                            if (value == null || !value.contains('@')) {
-                              return 'Masukkan alamat email yang valid';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _passwordController,
-                          obscureText: _obscurePassword,
-                          decoration: InputDecoration(
-                            labelText: 'Kata Sandi',
-                            prefixIcon: const Icon(Icons.lock_outline),
-                            suffixIcon: IconButton(
-                              onPressed: () {
-                                setState(() {
-                                  _obscurePassword = !_obscurePassword;
-                                });
-                              },
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
+                          const SizedBox(height: 22),
+
+                          // Kartu form login bersih bergaya TARALOGI
+                          Container(
+                            padding: const EdgeInsets.all(22),
+                            decoration: BoxDecoration(
+                              color: AppColors.white,
+                              borderRadius: BorderRadius.circular(
+                                AppTheme.radiusFeature,
+                              ),
+                              border: Border.all(color: AppColors.line),
+                              boxShadow: AppTheme.flatShadow,
+                            ),
+                            child: Form(
+                              key: _formKey,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (_authError != null) ...[
+                                    MascotErrorBanner(message: _authError!),
+                                    const SizedBox(height: 16),
+                                  ],
+                                  Text(
+                                    'Email Panitia',
+                                    style: AppText.caption.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.ink700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  TextFormField(
+                                    controller: _emailController,
+                                    enabled: !busy,
+                                    keyboardType: TextInputType.emailAddress,
+                                    textInputAction: TextInputAction.next,
+                                    decoration: const InputDecoration(
+                                      hintText: 'argo.iman@aiem.app',
+                                      prefixIcon: Icon(
+                                        Iconsax.sms_tracking_copy,
+                                        size: 18,
+                                      ),
+                                    ),
+                                    validator: (value) {
+                                      final v = value?.trim() ?? '';
+                                      if (v.isEmpty) return 'Email wajib diisi.';
+                                      if (!v.contains('@')) {
+                                        return 'Format email tidak valid.';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    'Kata Sandi',
+                                    style: AppText.caption.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.ink700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  TextFormField(
+                                    controller: _passwordController,
+                                    enabled: !busy,
+                                    obscureText: _obscurePassword,
+                                    textInputAction: TextInputAction.done,
+                                    onFieldSubmitted: (_) =>
+                                        _submitEmailLogin(auth),
+                                    decoration: InputDecoration(
+                                      hintText: 'Masukkan kata sandi',
+                                      prefixIcon: const Icon(
+                                        Iconsax.lock_copy,
+                                        size: 18,
+                                      ),
+                                      suffixIcon: IconButton(
+                                        tooltip: _obscurePassword
+                                            ? 'Tampilkan kata sandi'
+                                            : 'Sembunyikan kata sandi',
+                                        onPressed: () => setState(
+                                          () => _obscurePassword =
+                                              !_obscurePassword,
+                                        ),
+                                        icon: Icon(
+                                          _obscurePassword
+                                              ? Iconsax.eye_copy
+                                              : Iconsax.eye_slash_copy,
+                                          size: 18,
+                                        ),
+                                      ),
+                                    ),
+                                    validator: (value) {
+                                      if ((value ?? '').length < 6) {
+                                        return 'Kata sandi minimal 6 karakter.';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  const SizedBox(height: 20),
+                                  PixelButton(
+                                    label: busy &&
+                                            _loadingAccountEmail ==
+                                                _emailController.text.trim()
+                                        ? 'Memproses...'
+                                        : 'Masuk',
+                                    expand: true,
+                                    onPressed: busy
+                                        ? null
+                                        : () => _submitEmailLogin(auth),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
-                          validator: (value) {
-                            if (value == null || value.length < 4) {
-                              return 'Kata sandi minimal 4 karakter';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 18),
-                        ElevatedButton(
-                          onPressed: _submitEmailLogin,
-                          child: const Text('Masuk dengan Email'),
-                        ),
-                      ],
-                    ),
+
+                          const SizedBox(height: 22),
+                          Row(
+                            children: [
+                              const Expanded(child: DashedDivider()),
+                              Flexible(
+                                flex: 3,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                  child: Text(
+                                    'atau masuk cepat multi-user',
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppText.caption.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const Expanded(child: DashedDivider()),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+
+                          // Multi-User Quick-Login Picker (terhubung ke seeder backend)
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.white,
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(color: AppColors.line),
+                              boxShadow: AppTheme.flatShadow,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Iconsax.people_copy,
+                                      size: 16,
+                                      color: AppColors.primary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        'Pilih Akun Panitia (Sandi: aiem2026)',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppText.caption.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.ink700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                ...AuthProjectController.demoAccounts.map((acc) {
+                                  final isThisLoading =
+                                      _loadingAccountEmail == acc.profile.email;
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: _QuickAccountTile(
+                                      account: acc,
+                                      loading: isThisLoading,
+                                      disabled: busy,
+                                      onTap: () => _submitEmailLogin(
+                                        auth,
+                                        emailOverride: acc.profile.email,
+                                        passwordOverride: 'aiem2026',
+                                      ),
+                                    ),
+                                  );
+                                }),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 22),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                'Belum punya akun? ',
+                                style: AppText.body.copyWith(fontSize: 14),
+                              ),
+                              GestureDetector(
+                                onTap: busy
+                                    ? null
+                                    : () => Navigator.of(context)
+                                        .pushReplacement(
+                                          MaterialPageRoute(
+                                            builder: (_) => AiemScope(
+                                              controllers:
+                                                  AiemScope.of(context),
+                                              child: const RegisterView(),
+                                            ),
+                                          ),
+                                        ),
+                                child: Text(
+                                  'Daftar sekarang',
+                                  style: AppText.title.copyWith(
+                                    fontSize: 14,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
                   ),
-                ],
+                ),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickAccountTile extends StatelessWidget {
+  final DemoAccount account;
+  final bool loading;
+  final bool disabled;
+  final VoidCallback onTap;
+
+  const _QuickAccountTile({
+    required this.account,
+    required this.loading,
+    required this.disabled,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = account.profile;
+    final role = account.roleInMainProject;
+
+    return Material(
+      color: AppColors.paper,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: disabled ? null : onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(
+            children: [
+              PixelAvatar(
+                initials: profile.initials,
+                color: PixelAvatar.colorFor(profile.name),
+                size: 36,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      profile.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.title.copyWith(fontSize: 13.5),
+                    ),
+                    Text(
+                      profile.email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.caption.copyWith(fontSize: 11.5),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (loading)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                PixelTag(
+                  label: role.shortLabel,
+                  color: role.color,
+                ),
+            ],
           ),
         ),
       ),

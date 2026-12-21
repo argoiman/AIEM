@@ -5,10 +5,7 @@ class AppConstants {
 
   static const String appName = 'AIEM';
   static const String appFullName = 'All In Event Management';
-  static const String appPronunciation = 'I Am';
   static const String appTagline = 'One Workspace for Every Event Team';
-  static const String simulationNotice =
-      'Mode Simulasi Lokal — Sinkronisasi Supabase menyusul';
 
   static const List<ProjectTemplatePreset> projectTemplates = [
     ProjectTemplatePreset(
@@ -31,6 +28,7 @@ class AppConstants {
         DivisionTemplateSeed(
           name: 'Sekretaris',
           defaultDeliverables: 1,
+          functionTags: [DivisionFunction.sekretariat],
           modules: [
             CapabilityModule.taskChecklist,
             CapabilityModule.documentsLetters,
@@ -40,6 +38,7 @@ class AppConstants {
         DivisionTemplateSeed(
           name: 'Bendahara',
           defaultDeliverables: 2,
+          functionTags: [DivisionFunction.keuangan],
           modules: [
             CapabilityModule.taskChecklist,
             CapabilityModule.financeRab,
@@ -50,6 +49,7 @@ class AppConstants {
         DivisionTemplateSeed(
           name: 'Acara',
           defaultDeliverables: 2,
+          functionTags: [DivisionFunction.acara],
           modules: [
             CapabilityModule.taskChecklist,
             CapabilityModule.rundownCoordination,
@@ -60,6 +60,7 @@ class AppConstants {
         DivisionTemplateSeed(
           name: 'Production & Stage Management',
           defaultDeliverables: 1,
+          functionTags: [DivisionFunction.produksi],
           modules: [
             CapabilityModule.taskChecklist,
             CapabilityModule.blueprint2d,
@@ -70,6 +71,7 @@ class AppConstants {
         DivisionTemplateSeed(
           name: 'Logistik',
           defaultDeliverables: 1,
+          functionTags: [DivisionFunction.logistik],
           modules: [
             CapabilityModule.taskChecklist,
             CapabilityModule.logisticsInventory,
@@ -80,6 +82,7 @@ class AppConstants {
         DivisionTemplateSeed(
           name: 'Publikasi & Dokumentasi',
           defaultDeliverables: 2,
+          functionTags: [DivisionFunction.pubdok],
           modules: [
             CapabilityModule.taskChecklist,
             CapabilityModule.publicationDocumentation,
@@ -89,6 +92,7 @@ class AppConstants {
         DivisionTemplateSeed(
           name: 'Medis',
           defaultDeliverables: 1,
+          functionTags: [DivisionFunction.medis],
           modules: [
             CapabilityModule.taskChecklist,
             CapabilityModule.medicalP3k,
@@ -99,6 +103,7 @@ class AppConstants {
         DivisionTemplateSeed(
           name: 'Kedisiplinan & Keamanan',
           defaultDeliverables: 1,
+          functionTags: [DivisionFunction.keamanan],
           modules: [
             CapabilityModule.taskChecklist,
             CapabilityModule.securityEmergency,
@@ -128,6 +133,7 @@ class AppConstants {
         DivisionTemplateSeed(
           name: 'Sekretaris & Administrasi',
           defaultDeliverables: 1,
+          functionTags: [DivisionFunction.sekretariat],
           modules: [
             CapabilityModule.taskChecklist,
             CapabilityModule.documentsLetters,
@@ -137,6 +143,7 @@ class AppConstants {
         DivisionTemplateSeed(
           name: 'Bendahara',
           defaultDeliverables: 2,
+          functionTags: [DivisionFunction.keuangan],
           modules: [
             CapabilityModule.taskChecklist,
             CapabilityModule.financeRab,
@@ -146,6 +153,7 @@ class AppConstants {
         DivisionTemplateSeed(
           name: 'Acara & Stage',
           defaultDeliverables: 2,
+          functionTags: [DivisionFunction.acara, DivisionFunction.produksi],
           modules: [
             CapabilityModule.taskChecklist,
             CapabilityModule.rundownCoordination,
@@ -156,6 +164,12 @@ class AppConstants {
         DivisionTemplateSeed(
           name: 'Logistik, Pubdok & Keamanan',
           defaultDeliverables: 2,
+          functionTags: [
+            DivisionFunction.logistik,
+            DivisionFunction.pubdok,
+            DivisionFunction.medis,
+            DivisionFunction.keamanan,
+          ],
           modules: [
             CapabilityModule.taskChecklist,
             CapabilityModule.logisticsInventory,
@@ -186,6 +200,10 @@ class AppConstants {
         DivisionTemplateSeed(
           name: 'Sekretaris & Bendahara',
           defaultDeliverables: 2,
+          functionTags: [
+            DivisionFunction.sekretariat,
+            DivisionFunction.keuangan,
+          ],
           modules: [
             CapabilityModule.taskChecklist,
             CapabilityModule.documentsLetters,
@@ -196,6 +214,7 @@ class AppConstants {
         DivisionTemplateSeed(
           name: 'Acara & Perlombaan',
           defaultDeliverables: 2,
+          functionTags: [DivisionFunction.acara],
           modules: [
             CapabilityModule.taskChecklist,
             CapabilityModule.rundownCoordination,
@@ -205,6 +224,7 @@ class AppConstants {
         DivisionTemplateSeed(
           name: 'Production & Blueprint',
           defaultDeliverables: 1,
+          functionTags: [DivisionFunction.produksi],
           modules: [
             CapabilityModule.taskChecklist,
             CapabilityModule.blueprint2d,
@@ -214,6 +234,7 @@ class AppConstants {
         DivisionTemplateSeed(
           name: 'Logistik & Medis',
           defaultDeliverables: 2,
+          functionTags: [DivisionFunction.logistik, DivisionFunction.medis],
           modules: [
             CapabilityModule.taskChecklist,
             CapabilityModule.logisticsInventory,
@@ -224,6 +245,10 @@ class AppConstants {
         DivisionTemplateSeed(
           name: 'Publikasi, Dokumentasi & Keamanan',
           defaultDeliverables: 2,
+          functionTags: [
+            DivisionFunction.pubdok,
+            DivisionFunction.keamanan,
+          ],
           modules: [
             CapabilityModule.taskChecklist,
             CapabilityModule.publicationDocumentation,

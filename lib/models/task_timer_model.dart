@@ -1,13 +1,18 @@
 enum TaskStatus {
+  /// Permintaan dari divisi lain yang belum diterima koordinator tujuan.
+  requested,
   todo,
   inProgress,
   waiting,
   done,
+  cancelled,
 }
 
 extension TaskStatusExtension on TaskStatus {
   String get label {
     switch (this) {
+      case TaskStatus.requested:
+        return 'Diminta';
       case TaskStatus.todo:
         return 'Belum Dikerjakan';
       case TaskStatus.inProgress:
@@ -16,6 +21,31 @@ extension TaskStatusExtension on TaskStatus {
         return 'Menunggu';
       case TaskStatus.done:
         return 'Selesai';
+      case TaskStatus.cancelled:
+        return 'Dibatalkan';
+    }
+  }
+
+  /// Status yang bisa dipilih langsung oleh PIC/koordinator.
+  static const List<TaskStatus> workflow = [
+    TaskStatus.todo,
+    TaskStatus.inProgress,
+    TaskStatus.waiting,
+    TaskStatus.done,
+  ];
+}
+
+enum TaskPriority { low, medium, high }
+
+extension TaskPriorityExtension on TaskPriority {
+  String get label {
+    switch (this) {
+      case TaskPriority.low:
+        return 'Rendah';
+      case TaskPriority.medium:
+        return 'Sedang';
+      case TaskPriority.high:
+        return 'Tinggi';
     }
   }
 }
@@ -23,6 +53,8 @@ extension TaskStatusExtension on TaskStatus {
 enum TaskSource {
   manual,
   meetingMinutes,
+  template,
+  divisionRequest,
 }
 
 extension TaskSourceExtension on TaskSource {
@@ -31,7 +63,11 @@ extension TaskSourceExtension on TaskSource {
       case TaskSource.manual:
         return 'Input Manual';
       case TaskSource.meetingMinutes:
-        return 'Notulensi Rapat';
+        return 'Catatan Rapat';
+      case TaskSource.template:
+        return 'Templat Event Lalu';
+      case TaskSource.divisionRequest:
+        return 'Permintaan Divisi';
     }
   }
 }
@@ -45,11 +81,17 @@ class TaskItem {
   final String assigneeName;
   final DateTime? dueDate;
   final TaskStatus status;
+  final TaskPriority priority;
   final TaskSource source;
   final bool hasReminder;
   final bool reminderForWholeDivision;
   final String updatedBy;
   final DateTime updatedAt;
+
+  /// Diisi bila tugas berasal dari permintaan divisi lain (README 11.1).
+  final String? requestedByDivisionId;
+  final String? requestedByDivisionName;
+  final String? rejectionReason;
 
   const TaskItem({
     required this.id,
@@ -60,14 +102,45 @@ class TaskItem {
     required this.assigneeName,
     this.dueDate,
     this.status = TaskStatus.todo,
+    this.priority = TaskPriority.medium,
     this.source = TaskSource.manual,
     this.hasReminder = false,
     this.reminderForWholeDivision = false,
     required this.updatedBy,
     required this.updatedAt,
+    this.requestedByDivisionId,
+    this.requestedByDivisionName,
+    this.rejectionReason,
   });
 
   bool get isCompleted => status == TaskStatus.done;
+
+  bool get isCancelled => status == TaskStatus.cancelled;
+
+  bool get isPendingRequest => status == TaskStatus.requested;
+
+  bool get isCrossDivision => requestedByDivisionId != null;
+
+  /// Hanya tugas aktif yang dihitung dalam progres divisi.
+  bool get countsTowardProgress => !isCancelled && !isPendingRequest;
+
+  bool isOverdue(DateTime now) {
+    final due = dueDate;
+    if (due == null || isCompleted || isCancelled) return false;
+    final today = DateTime(now.year, now.month, now.day);
+    return DateTime(due.year, due.month, due.day).isBefore(today);
+  }
+
+  /// Mendekati deadline: ≤ 3 hari dan belum selesai (README 22.3).
+  bool isDueSoon(DateTime now) {
+    final due = dueDate;
+    if (due == null || isCompleted || isCancelled || isOverdue(now)) {
+      return false;
+    }
+    final today = DateTime(now.year, now.month, now.day);
+    final days = DateTime(due.year, due.month, due.day).difference(today).inDays;
+    return days <= 3;
+  }
 
   TaskItem copyWith({
     String? title,
@@ -75,10 +148,12 @@ class TaskItem {
     String? assigneeName,
     DateTime? dueDate,
     TaskStatus? status,
+    TaskPriority? priority,
     bool? hasReminder,
     bool? reminderForWholeDivision,
     String? updatedBy,
     DateTime? updatedAt,
+    String? rejectionReason,
   }) {
     return TaskItem(
       id: id,
@@ -89,12 +164,16 @@ class TaskItem {
       assigneeName: assigneeName ?? this.assigneeName,
       dueDate: dueDate ?? this.dueDate,
       status: status ?? this.status,
+      priority: priority ?? this.priority,
       source: source,
       hasReminder: hasReminder ?? this.hasReminder,
       reminderForWholeDivision:
           reminderForWholeDivision ?? this.reminderForWholeDivision,
       updatedBy: updatedBy ?? this.updatedBy,
       updatedAt: updatedAt ?? this.updatedAt,
+      requestedByDivisionId: requestedByDivisionId,
+      requestedByDivisionName: requestedByDivisionName,
+      rejectionReason: rejectionReason ?? this.rejectionReason,
     );
   }
 }
@@ -130,6 +209,8 @@ class DivisionProgressCalculator {
   /// Rumus deterministik README Bagian 22.1:
   /// Progress Divisi (%) = ((Checklist Tugas Selesai + Deliverable Kunci Terpenuhi)
   /// / (Total Checklist Tugas + Total Deliverable Kunci)) * 100%
+  ///
+  /// Tugas Dibatalkan dan permintaan yang belum diterima tidak dihitung.
   static DivisionProgressSummary calculate({
     required List<TaskItem> divisionTasks,
     required int deliverablesCompleted,
@@ -143,9 +224,10 @@ class DivisionProgressCalculator {
             ? safeDeliverablesTotal
             : deliverablesCompleted);
 
-    final int tasksTotal = divisionTasks.length;
-    final int tasksCompleted =
-        divisionTasks.where((task) => task.isCompleted).length;
+    final counted =
+        divisionTasks.where((task) => task.countsTowardProgress).toList();
+    final int tasksTotal = counted.length;
+    final int tasksCompleted = counted.where((task) => task.isCompleted).length;
 
     final int denominator = tasksTotal + safeDeliverablesTotal;
     if (denominator == 0) {
@@ -171,5 +253,17 @@ class DivisionProgressCalculator {
       percentage: clampedPercentage,
       hasItems: true,
     );
+  }
+
+  /// Progres keseluruhan event = rata-rata tertimbang item seluruh divisi.
+  static double overall(Iterable<DivisionProgressSummary> summaries) {
+    int numerator = 0;
+    int denominator = 0;
+    for (final s in summaries) {
+      numerator += s.tasksCompleted + s.deliverablesCompleted;
+      denominator += s.tasksTotal + s.deliverablesTotal;
+    }
+    if (denominator == 0) return 0;
+    return (numerator / denominator * 100).clamp(0.0, 100.0);
   }
 }

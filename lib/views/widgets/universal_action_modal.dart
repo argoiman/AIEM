@@ -1,32 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:aiem/config/app_theme.dart';
-import 'package:aiem/controllers/auth_project_controller.dart';
+import 'package:aiem/config/formatters.dart';
+import 'package:aiem/controllers/aiem_controllers.dart';
+import 'package:aiem/models/finance_model.dart';
+import 'package:aiem/models/pubdok_model.dart';
+import 'package:aiem/models/universal_action_model.dart';
+import 'package:aiem/views/widgets/pixel_ui.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:aiem/views/widgets/division_label.dart';
 
+/// Komponen aksi universal (README 11.3). Satu komponen reusable, tetapi
+/// field yang tampil mengikuti konfigurasi jenis aksi sehingga setiap
+/// formulir tetap sesuai kebutuhan datanya.
 class UniversalActionModal extends StatefulWidget {
-  final AuthProjectController controller;
   final UniversalRequestType initialType;
+  final bool allowTypeSwitch;
 
   const UniversalActionModal({
     super.key,
-    required this.controller,
     this.initialType = UniversalRequestType.letterRequest,
+    this.allowTypeSwitch = true,
   });
 
   static Future<void> show(
     BuildContext context, {
-    required AuthProjectController controller,
     UniversalRequestType initialType = UniversalRequestType.letterRequest,
+    bool allowTypeSwitch = true,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.cardBackground,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-      ),
+    return showPixelSheet<void>(
+      context,
+      kicker: 'Aksi universal',
+      title: 'Pengajuan Baru',
+      color: AppColors.warning,
       builder: (_) => UniversalActionModal(
-        controller: controller,
         initialType: initialType,
+        allowTypeSwitch: allowTypeSwitch,
       ),
     );
   }
@@ -37,183 +45,387 @@ class UniversalActionModal extends StatefulWidget {
 
 class _UniversalActionModalState extends State<UniversalActionModal> {
   final _formKey = GlobalKey<FormState>();
-  late UniversalRequestType _selectedType;
-  final _titleController = TextEditingController();
-  final _descriptionController = TextEditingController();
-  final _amountController = TextEditingController();
+  late UniversalRequestType _type;
+  final Map<String, TextEditingController> _text = {};
+  DateTime? _date;
+  DesignAssetType _asset = DesignAssetType.poster;
+  String? _budgetItemId;
+  String? _targetDivisionId;
+  bool _receiptAttached = false;
+  String? _formError;
 
   @override
   void initState() {
     super.initState();
-    _selectedType = widget.initialType;
+    _type = widget.initialType;
+    _resetFor(_type);
   }
 
   @override
   void dispose() {
-    _titleController.dispose();
-    _descriptionController.dispose();
-    _amountController.dispose();
+    for (final c in _text.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
-  bool get _requiresAmount =>
-      _selectedType == UniversalRequestType.rabProposal ||
-      _selectedType == UniversalRequestType.reimbursement;
+  void _resetFor(UniversalRequestType type) {
+    for (final c in _text.values) {
+      c.dispose();
+    }
+    _text.clear();
+    _date = DateTime.now().add(const Duration(days: 3));
+    _budgetItemId = null;
+    _targetDivisionId = null;
+    _receiptAttached = false;
+    _formError = null;
+    if (type == UniversalRequestType.reimbursement) {
+      _date = DateTime.now();
+    }
+  }
 
-  void _handleSubmit() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-
-    final int? parsedAmount = _requiresAmount
-        ? int.tryParse(_amountController.text.replaceAll(RegExp(r'[^0-9]'), ''))
-        : null;
-
-    widget.controller.submitUniversalRequest(
-      type: _selectedType,
-      title: _titleController.text,
-      description: _descriptionController.text,
-      amount: parsedAmount,
-    );
-
-    Navigator.of(context).pop();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${_selectedType.label} berhasil dikirim.'),
+  TextEditingController _controllerFor(ActionFieldSpec spec) {
+    return _text.putIfAbsent(
+      spec.key,
+      () => TextEditingController(
+        text: spec.kind == ActionFieldKind.number ? '1' : '',
       ),
     );
+  }
+
+  String _value(String key) => _text[key]?.text.trim() ?? '';
+
+  void _submit(AiemControllers c) {
+    setState(() => _formError = null);
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final fields = _type.fields;
+    final needsDate = fields.any((f) => f.kind == ActionFieldKind.date && f.required);
+    if (needsDate && _date == null) {
+      setState(() => _formError = 'Tanggal wajib dipilih.');
+      return;
+    }
+    if (fields.any((f) => f.kind == ActionFieldKind.receipt && f.required) &&
+        !_receiptAttached) {
+      setState(() => _formError = 'Foto nota wajib dilampirkan sebagai bukti.');
+      return;
+    }
+    if (fields.any((f) => f.kind == ActionFieldKind.division) &&
+        _targetDivisionId == null) {
+      setState(() => _formError = 'Pilih divisi tujuan.');
+      return;
+    }
+
+    String message;
+    switch (_type) {
+      case UniversalRequestType.letterRequest:
+        c.comms.submitLetterRequest(
+          title: _value('title'),
+          recipient: _value('recipient'),
+          purpose: _value('description'),
+          neededBy: _date!,
+        );
+        message = 'Permintaan surat dikirim ke Sekretaris.';
+      case UniversalRequestType.rabProposal:
+        c.finance.proposeBudgetItem(
+          title: _value('title'),
+          category: _value('category'),
+          quantity: Fmt.digitsToInt(_value('quantity')),
+          unitPrice: Fmt.digitsToInt(_value('amount')),
+          note: _value('description'),
+        );
+        message = 'Usulan RAB masuk antrean konsolidasi Bendahara.';
+      case UniversalRequestType.reimbursement:
+        final status = c.finance.submitReimbursement(
+          title: _value('title'),
+          purpose: _value('description'),
+          amount: Fmt.digitsToInt(_value('amount')),
+          expenseDate: _date!,
+          budgetItemId: _budgetItemId,
+          hasReceipt: _receiptAttached,
+        );
+        message = status == ReimbursementStatus.waitingCoordinator
+            ? 'Di luar RAB / melebihi pagu → menunggu persetujuan Koordinator.'
+            : 'Sesuai pos RAB → langsung masuk antrean Bendahara.';
+      case UniversalRequestType.designRequest:
+        c.pubdok.submitDesignRequest(
+          type: _asset,
+          title: _value('title'),
+          brief: _value('description'),
+          deadline: _date!,
+        );
+        message = 'Request desain masuk antrean Pubdok.';
+      case UniversalRequestType.divisionTaskRequest:
+        c.auth.requestTaskFromDivision(
+          targetDivisionId: _targetDivisionId!,
+          title: _value('title'),
+          description: _value('description'),
+          dueDate: _date,
+        );
+        message = 'Permintaan terkirim. Status: Diminta.';
+    }
+
+    showPixelSnack(context, message, mascot: MascotPose.merayakan);
+    Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    final divisionName = widget.controller.effectiveDivision?.name ?? 'Umum';
+    final c = AiemScope.of(context);
+    final user = c.auth.currentUser;
+    final division = c.auth.effectiveDivision;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottomInset),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  const Expanded(
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.allowTypeSwitch) ...[
+            MonoKicker('Jenis pengajuan'),
+            const SizedBox(height: 8),
+            PixelSegmented<UniversalRequestType>(
+              selected: _type,
+              activeColor: AppColors.warning,
+              onChanged: (t) => setState(() {
+                _type = t;
+                _resetFor(t);
+              }),
+              options: UniversalRequestType.values
+                  .map((t) => (t, t.label))
+                  .toList(),
+            ),
+            const SizedBox(height: 14),
+          ],
+          PixelCard(
+            color: AppColors.paperDeep,
+            shadow: 0,
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    PixelTag(label: _type.kicker, color: AppColors.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Pengaju: ${user?.name ?? "-"} • ${division?.name ?? "Umum"}',
+                        style: AppText.caption.copyWith(fontSize: 11),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(_type.flowNote, style: AppText.caption.copyWith(color: AppColors.ink)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          ..._type.fields.map(
+            (spec) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _buildField(c, spec),
+            ),
+          ),
+          if (_formError != null) ...[
+            Text(_formError!, style: AppText.caption.copyWith(color: AppColors.danger)),
+            const SizedBox(height: 10),
+          ],
+          PixelButton(
+            label: _type.submitLabel,
+            trailingIcon: Iconsax.send_2_copy,
+            expand: true,
+            onPressed: () => _submit(c),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildField(AiemControllers c, ActionFieldSpec spec) {
+    final label = '${spec.label}${spec.required ? ' *' : ''}';
+    switch (spec.kind) {
+      case ActionFieldKind.text:
+      case ActionFieldKind.multiline:
+      case ActionFieldKind.number:
+      case ActionFieldKind.money:
+        final numeric = spec.kind == ActionFieldKind.number ||
+            spec.kind == ActionFieldKind.money;
+        return TextFormField(
+          controller: _controllerFor(spec),
+          maxLines: spec.kind == ActionFieldKind.multiline ? 3 : 1,
+          keyboardType: numeric ? TextInputType.number : TextInputType.text,
+          decoration: InputDecoration(
+            labelText: label,
+            hintText: spec.hint,
+            prefixText: spec.kind == ActionFieldKind.money ? 'Rp ' : null,
+          ),
+          onChanged: spec.kind == ActionFieldKind.money
+              ? (_) => setState(() {})
+              : null,
+          validator: (value) {
+            final v = value?.trim() ?? '';
+            if (spec.required && v.isEmpty) return '${spec.label} wajib diisi';
+            if (numeric && v.isNotEmpty && Fmt.digitsToInt(v) <= 0) {
+              return 'Masukkan angka yang valid';
+            }
+            return null;
+          },
+        );
+
+      case ActionFieldKind.date:
+        return InkWell(
+          onTap: () async {
+            final picked = await showDatePicker(
+              context: context,
+              initialDate: _date ?? DateTime.now(),
+              firstDate: DateTime.now().subtract(const Duration(days: 60)),
+              lastDate: DateTime.now().add(const Duration(days: 365)),
+            );
+            if (picked != null) setState(() => _date = picked);
+          },
+          child: InputDecorator(
+            decoration: InputDecoration(
+              labelText: label,
+              prefixIcon: const Icon(Iconsax.calendar_1_copy, size: 18),
+            ),
+            child: Text(
+              _date == null ? 'Pilih tanggal' : Fmt.dayDate(_date!),
+              style: AppText.body,
+            ),
+          ),
+        );
+
+      case ActionFieldKind.division:
+        final project = c.auth.activeProject;
+        final ownId = c.auth.effectiveDivisionId;
+        final options = project?.divisions.where((d) => d.id != ownId).toList() ?? [];
+        return DropdownButtonFormField<String>(
+          icon: const Icon(Iconsax.arrow_down_1_copy, size: 20),
+          initialValue: _targetDivisionId,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: label),
+          items: options
+              .map((d) => DropdownMenuItem(
+                value: d.id,
+                child: DivisionMenuItemLabel(division: d, project: project!),
+              ))
+              .toList(),
+          onChanged: (v) => setState(() => _targetDivisionId = v),
+        );
+
+      case ActionFieldKind.assetType:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            MonoKicker(spec.label),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: DesignAssetType.values.map((t) {
+                final active = t == _asset;
+                return GestureDetector(
+                  onTap: () => setState(() => _asset = t),
+                  child: PixelTag(
+                    label: t.label,
+                    color: active ? AppColors.danger : AppColors.muted,
+                    filled: active,
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        );
+
+      case ActionFieldKind.budgetItem:
+        final project = c.auth.activeProject;
+        final items = project == null
+            ? <BudgetItem>[]
+            : c.finance
+                .budgetItems(project.id)
+                .where((i) => i.status != BudgetItemStatus.rejected)
+                .toList();
+        BudgetItem? selected;
+        for (final i in items) {
+          if (i.id == _budgetItemId) selected = i;
+        }
+        final amount = Fmt.digitsToInt(_value('amount'));
+        final needsCoordinator = FinanceCalculator.requiresCoordinatorApproval(
+          amount: amount,
+          budgetItem: selected,
+          alreadyClaimed: selected == null ? 0 : c.finance.claimedAgainst(selected.id),
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DropdownButtonFormField<String?>(
+              icon: const Icon(Iconsax.arrow_down_1_copy, size: 20),
+              initialValue: _budgetItemId,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: label),
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('Di luar RAB'),
+                ),
+                ...items.map(
+                  (i) => DropdownMenuItem<String?>(
+                    value: i.id,
                     child: Text(
-                      'Pengajuan Lintas Divisi',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-              Text(
-                'Pengaju: ${widget.controller.currentUser?.name ?? "-"} ($divisionName)',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppTheme.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 14),
-              DropdownButtonFormField<UniversalRequestType>(
-                initialValue: _selectedType,
-                decoration: const InputDecoration(labelText: 'Jenis Pengajuan'),
-                items: UniversalRequestType.values
-                    .map(
-                      (type) => DropdownMenuItem(
-                        value: type,
-                        child: Text(type.label),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() => _selectedType = value);
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _titleController,
-                decoration: InputDecoration(
-                  labelText: 'Judul / Perihal *',
-                  hintText: _selectedType.titleHint,
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Judul pengajuan wajib diisi';
-                  }
-                  return null;
-                },
-              ),
-              if (_requiresAmount) ...[
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _amountController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Nominal (Rupiah) *',
-                    hintText: 'Contoh: 250000',
-                  ),
-                  validator: (value) {
-                    final digits =
-                        (value ?? '').replaceAll(RegExp(r'[^0-9]'), '');
-                    final amount = int.tryParse(digits);
-                    if (amount == null || amount <= 0) {
-                      return 'Masukkan nominal yang valid';
-                    }
-                    return null;
-                  },
-                ),
-              ],
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _descriptionController,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Rincian / Keterangan *',
-                  hintText: 'Tujuan, spesifikasi, atau catatan verifikasi',
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Rincian pengajuan wajib diisi';
-                  }
-                  return null;
-                },
-              ),
-              if (_selectedType == UniversalRequestType.reimbursement) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppTheme.surfaceBackground,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppTheme.borderColor),
-                  ),
-                  child: const Text(
-                    'Lampiran nota (System Photo Picker) akan terhubung pada tahap integrasi Supabase Storage.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.textSecondary,
+                      '${i.title} • sisa ${Fmt.rupiahShort(i.total - c.finance.claimedAgainst(i.id))}',
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: _handleSubmit,
-                child: Text('Kirim ${_selectedType.label}'),
+              onChanged: (v) => setState(() => _budgetItemId = v),
+            ),
+            const SizedBox(height: 6),
+            PixelTag(
+              label: needsCoordinator
+                  ? 'Perlu persetujuan koordinator'
+                  : 'Langsung ke Bendahara',
+              color: needsCoordinator ? AppColors.warning : AppColors.success,
+              icon: needsCoordinator ? Iconsax.user_search_copy : Iconsax.flash_1_copy,
+            ),
+          ],
+        );
+
+      case ActionFieldKind.receipt:
+        return PixelCard(
+          onTap: () => setState(() => _receiptAttached = !_receiptAttached),
+          semanticLabel: 'Lampirkan foto nota',
+          color: _receiptAttached ? AppColors.successSoft : AppColors.white,
+          shadow: 2,
+          shadowColor: _receiptAttached ? AppColors.success : AppColors.ink,
+          child: Row(
+            children: [
+              PixelIconBox(
+                icon: _receiptAttached ? Iconsax.tick_circle_copy : Iconsax.camera_copy,
+                color: _receiptAttached ? AppColors.success : AppColors.primary,
+                size: 34,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _receiptAttached ? 'nota_${DateTime.now().day}.jpg terlampir' : 'Lampirkan foto nota *',
+                      style: AppText.title.copyWith(fontSize: 13),
+                    ),
+                    Text(
+                      'System Photo Picker • tersimpan di Supabase Storage',
+                      style: AppText.caption.copyWith(fontSize: 11),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-        ),
-      ),
-    );
+        );
+    }
   }
 }
