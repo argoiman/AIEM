@@ -12,11 +12,13 @@ import 'package:aiem/views/widgets/mascot.dart';
 class AIEMApp extends StatefulWidget {
   final AuthProjectController? controller;
   final AiGatewayClient? aiClient;
+  final bool enableLocalSeed;
 
   const AIEMApp({
     super.key,
     this.controller,
     this.aiClient,
+    this.enableLocalSeed = false,
   });
 
   @override
@@ -34,6 +36,7 @@ class _AIEMAppState extends State<AIEMApp> {
     _controllers = AiemControllers.create(
       auth: widget.controller,
       aiClient: widget.aiClient,
+      enableLocalSeed: widget.enableLocalSeed,
     );
     if (_ownsAuth) {
       _controllers.auth.restoreSession();

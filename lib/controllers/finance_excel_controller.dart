@@ -16,9 +16,150 @@ class FinanceController extends ChangeNotifier {
   final List<ReimbursementRequest> _reimbursements = [];
   final List<CashTransaction> _transactions = [];
   final Map<String, int> _ceilings = {};
+  final Map<String, String> _primaryBudgetIds = {};
 
-  FinanceController(this.auth) {
-    _seed();
+  FinanceController(this.auth, {bool enableLocalSeed = false}) {
+    if (enableLocalSeed) {
+      _seed();
+    }
+  }
+
+  /// Muat RAB, transaksi kas, dan reimbursement dari FastAPI backend.
+  Future<void> loadProject(String projectId) async {
+    if (!auth.isBackendConnected || auth.apiClient == null) return;
+    final token = await auth.getAccessToken();
+    if (token == null || token.isEmpty) return;
+
+    int parseAmount(dynamic raw) {
+      if (raw is num) return raw.round();
+      final d = double.tryParse(raw?.toString() ?? '0') ?? 0;
+      return d.round();
+    }
+
+    try {
+      final budgetsResp = await auth.apiClient!.get(
+        '/projects/$projectId/budgets',
+        accessToken: token,
+      );
+      if (budgetsResp is List) {
+        _items.removeWhere((i) => i.projectId == projectId);
+        for (final b in budgetsResp) {
+          if (b is! Map<String, dynamic>) continue;
+          final bid = b['id']?.toString();
+          if (bid != null && bid.isNotEmpty) {
+            _primaryBudgetIds[projectId] = bid;
+          }
+          _ceilings[projectId] = parseAmount(b['budget_cap']);
+          final bItems = b['items'];
+          if (bItems is List) {
+            for (final raw in bItems) {
+              if (raw is! Map<String, dynamic>) continue;
+              final st = raw['status']?.toString();
+              final itemStatus = st == 'approved'
+                  ? BudgetItemStatus.approved
+                  : (st == 'consolidated'
+                      ? BudgetItemStatus.consolidated
+                      : BudgetItemStatus.proposed);
+              final divId = raw['division_id']?.toString() ?? '';
+              final divName = auth.divisionById(divId)?.name ?? 'Umum';
+              _items.add(
+                BudgetItem(
+                  id: raw['id'].toString(),
+                  projectId: projectId,
+                  divisionId: divId,
+                  divisionName: divName,
+                  title: raw['name']?.toString() ?? 'Pos RAB',
+                  category: raw['category']?.toString() ?? 'Umum',
+                  quantity: (raw['quantity'] as num?)?.toInt() ?? 1,
+                  unitPrice: parseAmount(raw['unit_price']),
+                  status: itemStatus,
+                  source: BudgetSource.treasurer,
+                  proposedBy: 'Bendahara',
+                ),
+              );
+            }
+          }
+        }
+      }
+    } catch (_) {}
+
+    try {
+      final txResp = await auth.apiClient!.get(
+        '/projects/$projectId/transactions',
+        accessToken: token,
+      );
+      if (txResp is Map<String, dynamic> && txResp['transactions'] is List) {
+        _transactions.removeWhere((t) => t.projectId == projectId);
+        for (final raw in (txResp['transactions'] as List)) {
+          if (raw is! Map<String, dynamic>) continue;
+          _transactions.add(
+            CashTransaction(
+              id: raw['id'].toString(),
+              projectId: projectId,
+              title: raw['description']?.toString() ?? 'Transaksi',
+              amount: parseAmount(raw['amount']),
+              type: raw['tx_type']?.toString() == 'income'
+                  ? CashFlowType.income
+                  : CashFlowType.expense,
+              date: DateTime.tryParse(raw['occurred_at']?.toString() ?? '')
+                      ?.toLocal() ??
+                  DateTime.now(),
+              reference: 'Kas',
+            ),
+          );
+        }
+      }
+    } catch (_) {}
+
+    try {
+      final reimbResp = await auth.apiClient!.get(
+        '/projects/$projectId/reimbursements',
+        accessToken: token,
+      );
+      if (reimbResp is List) {
+        _reimbursements.removeWhere((r) => r.projectId == projectId);
+        for (final raw in reimbResp) {
+          if (raw is! Map<String, dynamic>) continue;
+          final st = raw['status']?.toString();
+          final rStatus = switch (st) {
+            'pending_coordinator' => ReimbursementStatus.waitingCoordinator,
+            'pending_treasurer' => ReimbursementStatus.waitingTreasurer,
+            'verified' => ReimbursementStatus.verified,
+            'paid' => ReimbursementStatus.paid,
+            'rejected' => ReimbursementStatus.rejected,
+            _ => ReimbursementStatus.waitingTreasurer,
+          };
+          final divId = raw['requester_division_id']?.toString() ?? '';
+          final divName = auth.divisionById(divId)?.name ?? 'Divisi';
+          _reimbursements.add(
+            ReimbursementRequest(
+              id: raw['id'].toString(),
+              projectId: projectId,
+              divisionId: divId,
+              divisionName: divName,
+              submittedByName: 'Panitia',
+              title: raw['title']?.toString() ?? 'Reimbursement',
+              purpose: raw['title']?.toString() ?? '',
+              amount: parseAmount(raw['amount']),
+              expenseDate:
+                  DateTime.tryParse(raw['expense_date']?.toString() ?? '')
+                          ?.toLocal() ??
+                      DateTime.now(),
+              budgetItemId: raw['budget_item_id']?.toString(),
+              hasReceipt: true,
+              status: rStatus,
+              rejectionReason: raw['rejection_reason']?.toString(),
+              createdAt:
+                  DateTime.tryParse(raw['created_at']?.toString() ?? '')
+                          ?.toLocal() ??
+                      DateTime.now(),
+            ),
+          );
+        }
+      }
+    } catch (_) {}
+
+    notifyListeners();
   }
 
   // ---------------------------------------------------------------------
@@ -136,6 +277,44 @@ class FinanceController extends ChangeNotifier {
       action: 'Mengajukan pos RAB "${title.trim()}"',
     );
     notifyListeners();
+    _syncAddBudgetItem(
+      project.id,
+      name: title.trim(),
+      category: category.trim().isEmpty ? 'Lainnya' : category.trim(),
+      quantity: quantity < 1 ? 1 : quantity,
+      unitPrice: unitPrice,
+      divisionId: division?.id,
+    );
+  }
+
+  Future<void> _syncAddBudgetItem(
+    String projectId, {
+    required String name,
+    required String category,
+    required int quantity,
+    required int unitPrice,
+    String? divisionId,
+  }) async {
+    if (!auth.isBackendConnected || auth.apiClient == null) return;
+    final budgetId = _primaryBudgetIds[projectId];
+    if (budgetId == null) return;
+    try {
+      final token = await auth.getAccessToken();
+      if (token == null || token.isEmpty) return;
+      await auth.apiClient!.post(
+        '/projects/$projectId/budgets/$budgetId/items',
+        accessToken: token,
+        body: {
+          'name': name,
+          'category': category,
+          'quantity': quantity,
+          'unit_price': '$unitPrice.00',
+          if (divisionId != null && divisionId.isNotEmpty)
+            'division_id': divisionId,
+        },
+      );
+      await loadProject(projectId);
+    } catch (_) {}
   }
 
   void setBudgetStatus(String itemId, BudgetItemStatus status) {
@@ -228,10 +407,44 @@ class FinanceController extends ChangeNotifier {
       action: 'Mengajukan reimbursement "${title.trim()}"',
     );
     notifyListeners();
+    _syncSubmitReimbursement(
+      project.id,
+      title: title.trim(),
+      amount: amount,
+      expenseDate: expenseDate,
+      budgetItemId: budgetItem?.id,
+    );
     return status;
   }
 
+  Future<void> _syncSubmitReimbursement(
+    String projectId, {
+    required String title,
+    required int amount,
+    required DateTime expenseDate,
+    String? budgetItemId,
+  }) async {
+    if (!auth.isBackendConnected || auth.apiClient == null) return;
+    try {
+      final token = await auth.getAccessToken();
+      if (token == null || token.isEmpty) return;
+      await auth.apiClient!.post(
+        '/projects/$projectId/reimbursements',
+        accessToken: token,
+        body: {
+          'title': title,
+          'amount': '$amount.00',
+          'expense_date': expenseDate.toUtc().toIso8601String(),
+          if (budgetItemId != null) 'budget_item_id': budgetItemId,
+        },
+      );
+      await loadProject(projectId);
+    } catch (_) {}
+  }
+
   void coordinatorDecision(String id, {required bool approve, String? reason}) {
+    final index = _reimbursements.indexWhere((r) => r.id == id);
+    final pid = index != -1 ? _reimbursements[index].projectId : null;
     _updateReimbursement(
       id,
       approve ? ReimbursementStatus.waitingTreasurer : ReimbursementStatus.rejected,
@@ -240,6 +453,34 @@ class FinanceController extends ChangeNotifier {
           ? 'Koordinator menyetujui reimbursement'
           : 'Koordinator menolak reimbursement',
     );
+    if (pid != null) {
+      if (approve) {
+        _postFinanceAction(pid, '/reimbursements/$id/review');
+      } else {
+        _postFinanceAction(pid, '/reimbursements/$id/reject', body: {
+          'rejection_reason': (reason == null || reason.trim().isEmpty)
+              ? 'Ditolak koordinator'
+              : reason.trim(),
+        });
+      }
+    }
+  }
+
+  Future<void> _postFinanceAction(
+    String projectId,
+    String suffix, {
+    Map<String, dynamic>? body,
+  }) async {
+    if (!auth.isBackendConnected || auth.apiClient == null) return;
+    try {
+      final token = await auth.getAccessToken();
+      if (token == null || token.isEmpty) return;
+      await auth.apiClient!.post(
+        '/projects/$projectId$suffix',
+        accessToken: token,
+        body: body,
+      );
+    } catch (_) {}
   }
 
   /// Bendahara memverifikasi bukti lalu mencatat transaksi pengeluaran.
@@ -264,6 +505,7 @@ class FinanceController extends ChangeNotifier {
       action: 'Bendahara memverifikasi reimbursement "${r.title}"',
     );
     notifyListeners();
+    _postFinanceAction(r.projectId, '/reimbursements/$id/verify');
   }
 
   void markPaid(String id) {
@@ -326,6 +568,11 @@ class FinanceController extends ChangeNotifier {
           'Mencatat ${type == CashFlowType.income ? "pemasukan" : "pengeluaran"} "${title.trim()}"',
     );
     notifyListeners();
+    _postFinanceAction(project.id, '/transactions', body: {
+      'tx_type': type == CashFlowType.income ? 'income' : 'expense',
+      'amount': '$amount.00',
+      'description': title.trim(),
+    });
   }
 
   // ---------------------------------------------------------------------

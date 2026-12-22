@@ -14,7 +14,6 @@ from app.integrations.ai_providers.adapters import build_default_providers
 from app.integrations.ai_providers.base import (
     AIProviderAdapter,
     AIProviderError,
-    AIProviderResponse,
 )
 from app.modules.ai.context import (
     build_authorized_context,
@@ -41,137 +40,6 @@ def _get_providers() -> dict[str, AIProviderAdapter]:
     if _provider_overrides is not None:
         return _provider_overrides
     return build_default_providers()
-
-
-def _synthesize_backend_fallback(
-    *,
-    operation_key: str,
-    user_input: str,
-    context_data: dict[str, Any],
-) -> AIProviderResponse:
-    """Built-in deterministic backend AI synthesizer when external LLM keys are absent."""
-    project = context_data.get("project") or {}
-    project_name = project.get("name") or "Proyek AIEM"
-    location = project.get("location") or "lokasi acara"
-    event_date = (project.get("event_date") or "")[:10]
-
-    if operation_key == "pubdok.copy_draft":
-        purpose = user_input.strip()
-        lower_p = purpose.lower()
-        if "open" in lower_p or "daftar" in lower_p or "registrasi" in lower_p:
-            text = (
-                f"Pendaftaran {project_name} resmi DIBUKA! "
-                f"Catat tanggalnya: {event_date or 'segera'} di {location}. "
-                "Kuota terbatas — amankan tempatmu sekarang lewat tautan di bio. #AIEM"
-            )
-        elif "h-1" in lower_p or "pengingat" in lower_p:
-            text = (
-                f"Besok kita bertemu di {project_name}! "
-                f"Pastikan kamu datang tepat waktu di {location} dan bawa semangat terbaikmu."
-            )
-        elif "pers" in lower_p or "rilis" in lower_p:
-            text = (
-                f"[RILIS PERS] Panitia {project_name} akan menyelenggarakan kegiatan pada "
-                f"{event_date or 'jadwal yang ditentukan'} di {location}. "
-                "Informasi resmi dan narahubung tersedia melalui sekretariat panitia."
-            )
-        else:
-            text = (
-                f"Persiapkan dirimu untuk {project_name} ({event_date or 'segera'}) di {location}! "
-                f"Topik: {purpose}. Pantau terus info terbaru dari tim panitia."
-            )
-        return AIProviderResponse(
-            content=text,
-            provider_name="aiem_backend_engine",
-            model_name="contextual-v1",
-            latency_ms=8,
-        )
-
-    q = user_input.lower()
-    sections: list[str] = []
-
-    tasks = context_data.get("tasks_summary") or []
-    divisions = context_data.get("divisions") or []
-    rundown = context_data.get("rundown_summary") or []
-    rab_items = context_data.get("finance_rab_items")
-    pubdok_items = context_data.get("pubdok_requests") or []
-
-    want_progress = any(k in q for k in ("progres", "progress", "divisi", "ringkas", "status"))
-    want_tasks = any(k in q for k in ("tugas", "task", "deadline", "telat", "terlambat"))
-    want_finance = any(k in q for k in ("rab", "anggaran", "uang", "keuangan", "biaya", "budget"))
-    want_rundown = any(k in q for k in ("rundown", "sesi", "jadwal", "acara"))
-    want_pubdok = any(k in q for k in ("pubdok", "desain", "poster", "konten", "dokumentasi"))
-
-    if want_progress or want_tasks:
-        total = len(tasks)
-        done = sum(1 for t in tasks if t.get("status") == "done")
-        in_prog = sum(1 for t in tasks if t.get("status") == "in_progress")
-        pct = round((done / total) * 100) if total else 0
-        now_iso = datetime.now(UTC).isoformat()
-        overdue = [
-            t["title"]
-            for t in tasks
-            if t.get("status") != "done" and t.get("due_at") and t["due_at"] < now_iso
-        ]
-        div_names = ", ".join(d["name"] for d in divisions[:6])
-        sections.append(
-            f"Progres {project_name}: {done}/{total} tugas selesai ({pct}%), "
-            f"{in_prog} sedang dikerjakan pada {len(divisions)} divisi aktif ({div_names})."
-        )
-        if overdue:
-            sections.append(f"Tugas melewati deadline: {'; '.join(overdue[:4])}.")
-        elif want_tasks:
-            active_titles = [t["title"] for t in tasks if t.get("status") != "done"][:4]
-            if active_titles:
-                sections.append(f"Prioritas tugas aktif: {'; '.join(active_titles)}.")
-
-    if want_finance:
-        if rab_items is not None:
-            total_rab = sum(Decimal(str(i["estimated_total_idr"])) for i in rab_items)
-            sections.append(
-                f"Data RAB ({len(rab_items)} pos): total estimasi Rp {total_rab:,.0f}. "
-                "Detail transaksi dan persetujuan tersedia di modul Keuangan."
-            )
-        else:
-            sections.append(
-                "Akses detail RAB proyek dibatasi untuk Ketua, Koorlap, dan Bendahara sesuai RBAC."
-            )
-
-    if want_rundown:
-        if rundown:
-            titles = ", ".join(r["title"] for r in rundown[:4])
-            sections.append(
-                f"Tercatat {len(rundown)} sesi rundown untuk {project_name}: {titles}."
-            )
-        else:
-            sections.append("Belum ada sesi rundown terjadwal untuk proyek ini.")
-
-    if want_pubdok:
-        if pubdok_items:
-            open_pub = [p["title"] for p in pubdok_items if p.get("status") != "done"]
-            sections.append(
-                f"Antrean Pubdok: {len(open_pub)} permintaan aktif ({'; '.join(open_pub[:3]) or 'semua selesai'})."
-            )
-        else:
-            sections.append("Belum ada antrean desain Pubdok saat ini.")
-
-    if not sections:
-        total = len(tasks)
-        done = sum(1 for t in tasks if t.get("status") == "done")
-        sections.append(
-            f"Ringkasan {project_name} ({location}): {len(divisions)} divisi aktif, "
-            f"{done}/{total} tugas selesai, dan {len(rundown)} sesi rundown terjadwal. "
-            "Tanyakan tentang progres divisi, tugas terlambat, rundown, pubdok, atau anggaran."
-        )
-
-    body = "\n".join(f"• {s}" for s in sections)
-    body += "\n\n(Disusun langsung oleh AIEM Backend Gateway sesuai hak akses peran Anda.)"
-    return AIProviderResponse(
-        content=body,
-        provider_name="aiem_backend_engine",
-        model_name="contextual-v1",
-        latency_ms=10,
-    )
 
 
 async def _check_and_increment_quota(
@@ -270,8 +138,6 @@ async def execute_ai_operation(
     )
 
     providers = _get_providers()
-    primary = providers[policy.primary_provider]
-    fallback = providers[policy.fallback_provider]
 
     job = AIJob(
         project_id=ctx.project.id,
@@ -287,42 +153,42 @@ async def execute_ai_operation(
 
     resp = None
     fallback_used = False
-    try:
-        resp = await primary.generate(
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-            expect_json=policy.expect_json,
-            timeout_seconds=policy.timeout_seconds,
-        )
-    except AIProviderError:
-        fallback_used = True
+    candidate_names = [policy.primary_provider, policy.fallback_provider]
+    if _provider_overrides is None:
+        for extra_name in ("groq", "gemini", "openrouter", "jev_ai"):
+            if extra_name not in candidate_names and extra_name in providers:
+                candidate_names.append(extra_name)
+
+    last_error: AIProviderError | None = None
+    for idx, pname in enumerate(candidate_names):
+        adapter = providers[pname]
+        if idx > 0:
+            fallback_used = True
         try:
-            resp = await fallback.generate(
+            resp = await adapter.generate(
                 system_prompt=system_prompt,
                 user_prompt=user_prompt,
                 expect_json=policy.expect_json,
                 timeout_seconds=policy.timeout_seconds,
             )
-        except AIProviderError:
-            if _provider_overrides is None and not policy.expect_json:
-                resp = _synthesize_backend_fallback(
-                    operation_key=operation_key,
-                    user_input=sanitized_input,
-                    context_data=context_data,
-                )
-            else:
-                job.status = "failed"
-                job.error_code = ErrorCode.AI_PROVIDER_UNAVAILABLE.value
-                job.fallback_used = True
-                await db.commit()
-                raise AppError(
-                    code=ErrorCode.AI_PROVIDER_UNAVAILABLE,
-                    message=(
-                        "Layanan AI sedang tidak tersedia. "
-                        "Silakan lanjutkan menggunakan input manual (fitur inti tetap berjalan)."
-                    ),
-                    status_code=503,
-                ) from None
+            break
+        except AIProviderError as exc:
+            last_error = exc
+            continue
+
+    if resp is None:
+        job.status = "failed"
+        job.error_code = ErrorCode.AI_PROVIDER_UNAVAILABLE.value
+        job.fallback_used = True
+        await db.commit()
+        raise AppError(
+            code=ErrorCode.AI_PROVIDER_UNAVAILABLE,
+            message=(
+                "Layanan AI sedang tidak tersedia atau API key penyedia AI belum terpasang di server. "
+                "Pastikan GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY sudah dikonfigurasi di backend."
+            ),
+            status_code=503,
+        ) from last_error
 
     job.provider_used = resp.provider_name
     job.model_used = resp.model_name

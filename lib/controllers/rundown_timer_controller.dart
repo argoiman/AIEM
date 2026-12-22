@@ -14,8 +14,92 @@ class RundownTimerController extends ChangeNotifier {
   final List<RundownSession> _sessions = [];
   final List<ScheduleChangeLog> _logs = [];
 
-  RundownTimerController(this.auth) {
-    _seed();
+  RundownTimerController(this.auth, {bool enableLocalSeed = false}) {
+    if (enableLocalSeed) {
+      _seed();
+    }
+  }
+
+  /// Muat rundown dan log perubahan jadwal dari FastAPI backend.
+  Future<void> loadProject(String projectId) async {
+    if (!auth.isBackendConnected || auth.apiClient == null) return;
+    final token = await auth.getAccessToken();
+    if (token == null || token.isEmpty) return;
+
+    try {
+      final resp = await auth.apiClient!.get(
+        '/projects/$projectId/rundown?layer=core',
+        accessToken: token,
+      );
+      if (resp is List) {
+        _sessions.removeWhere((s) => s.projectId == projectId);
+        for (final item in resp) {
+          if (item is! Map<String, dynamic>) continue;
+          final plannedStart = DateTime.tryParse(
+                  item['planned_start_at']?.toString() ?? '') ??
+              DateTime.now();
+          final durSec = (item['planned_duration_sec'] as num?)?.toInt() ?? 1800;
+          final readinessList = item['readiness'];
+          SessionReadiness rStatus = SessionReadiness.pending;
+          if (readinessList is List && readinessList.isNotEmpty) {
+            final allReady = readinessList.every(
+                (r) => r is Map<String, dynamic> && r['is_ready'] == true);
+            rStatus = allReady ? SessionReadiness.ready : SessionReadiness.pending;
+          }
+          _sessions.add(
+            RundownSession(
+              id: item['id'].toString(),
+              projectId: projectId,
+              title: item['title']?.toString() ?? 'Sesi',
+              category: item['category']?.toString() ?? 'Acara',
+              plannedStart: plannedStart.toLocal(),
+              plannedDuration: Duration(seconds: durSec),
+              actualStart: DateTime.tryParse(
+                      item['actual_start_at']?.toString() ?? '')
+                  ?.toLocal(),
+              actualEnd: DateTime.tryParse(
+                      item['actual_end_at']?.toString() ?? '')
+                  ?.toLocal(),
+              publicNote: item['public_notes']?.toString() ?? '',
+              crewNote: item['core_committee_notes']?.toString() ?? '',
+              picDivision: 'Acara & Stage',
+              readiness: rStatus,
+            ),
+          );
+        }
+      }
+
+      final logsResp = await auth.apiClient!.get(
+        '/projects/$projectId/rundown/change-logs',
+        accessToken: token,
+      );
+      if (logsResp is List) {
+        _logs.removeWhere((l) => l.projectId == projectId);
+        for (final row in logsResp) {
+          if (row is! Map<String, dynamic>) continue;
+          _logs.add(
+            ScheduleChangeLog(
+              id: row['id']?.toString() ??
+                  'log-${DateTime.now().microsecondsSinceEpoch}',
+              projectId: projectId,
+              sessionTitle: row['session_title']?.toString() ?? 'Sesi',
+              oldStart: DateTime.tryParse(row['old_start_at']?.toString() ?? '')
+                      ?.toLocal() ??
+                  DateTime.now(),
+              newStart: DateTime.tryParse(row['new_start_at']?.toString() ?? '')
+                      ?.toLocal() ??
+                  DateTime.now(),
+              reason: row['reason']?.toString() ?? 'Penyesuaian jadwal',
+              changedBy: row['changed_by_name']?.toString() ?? 'Koorlap',
+              changedAt: DateTime.tryParse(row['created_at']?.toString() ?? '')
+                      ?.toLocal() ??
+                  DateTime.now(),
+            ),
+          );
+        }
+      }
+      notifyListeners();
+    } catch (_) {}
   }
 
   bool get canControl => auth.effectiveRole.canControlLiveRundown;
@@ -70,7 +154,47 @@ class RundownTimerController extends ChangeNotifier {
       action: 'Memulai sesi "${session.title}"',
     );
     notifyListeners();
+    _postAction(session.projectId, '/rundown/sessions/$id/start');
     return true;
+  }
+
+  Future<void> _postAction(
+    String projectId,
+    String suffix, {
+    Map<String, dynamic>? body,
+  }) async {
+    if (!auth.isBackendConnected || auth.apiClient == null) return;
+    try {
+      final token = await auth.getAccessToken();
+      if (token == null || token.isEmpty) return;
+      await auth.apiClient!.post(
+        '/projects/$projectId$suffix',
+        accessToken: token,
+        body: body,
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _putReadiness(
+    String projectId,
+    String sessionId,
+    SessionReadiness readiness,
+  ) async {
+    if (!auth.isBackendConnected || auth.apiClient == null) return;
+    try {
+      final token = await auth.getAccessToken();
+      final divId = auth.effectiveDivisionId;
+      if (token == null || token.isEmpty || divId == null) return;
+      await auth.apiClient!.put(
+        '/projects/$projectId/rundown/sessions/$sessionId/readiness',
+        accessToken: token,
+        body: {
+          'division_id': divId,
+          'is_ready': readiness == SessionReadiness.ready,
+          'notes': readiness.label,
+        },
+      );
+    } catch (_) {}
   }
 
   /// Menyelesaikan sesi live dan mengembalikan selisihnya.
@@ -87,6 +211,7 @@ class RundownTimerController extends ChangeNotifier {
       action: 'Menyelesaikan sesi "${session.title}"',
     );
     notifyListeners();
+    _postAction(session.projectId, '/rundown/sessions/$id/complete');
     return updated.delta;
   }
 
@@ -134,6 +259,14 @@ class RundownTimerController extends ChangeNotifier {
             'Menggeser $count sesi sebesar ${shift.inMinutes} menit ($reason)',
       );
       notifyListeners();
+      _postAction(
+        anchor.projectId,
+        '/rundown/sessions/$afterSessionId/shift-schedule',
+        body: {
+          'delta_seconds': shift.inSeconds,
+          'reason': reason.trim().isEmpty ? 'Penyesuaian live' : reason.trim(),
+        },
+      );
     }
     return count;
   }
@@ -141,8 +274,10 @@ class RundownTimerController extends ChangeNotifier {
   void setReadiness(String id, SessionReadiness readiness) {
     final index = _sessions.indexWhere((s) => s.id == id);
     if (index == -1) return;
-    _sessions[index] = _sessions[index].copyWith(readiness: readiness);
+    final sess = _sessions[index];
+    _sessions[index] = sess.copyWith(readiness: readiness);
     notifyListeners();
+    _putReadiness(sess.projectId, id, readiness);
   }
 
   /// Mengulang simulasi gladi: menghapus waktu aktual semua sesi.

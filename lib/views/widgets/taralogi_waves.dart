@@ -292,7 +292,7 @@ class AiemHeroArtwork extends StatelessWidget {
               borderRadius: BorderRadius.circular(18),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF3A1E0F).withValues(alpha: 0.22),
+                  color: const Color(0xFF102E66).withValues(alpha: 0.22),
                   blurRadius: 20,
                   offset: const Offset(0, 8),
                 ),

@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/controllers/auth_project_controller.dart';
-import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/auth/register_view.dart';
-import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/taralogi_waves.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -132,23 +130,17 @@ class _LoginViewState extends State<LoginView> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 24),
-                          Text(
-                            'Selamat datang kembali',
-                            style: AppText.heading(
-                              size: 27,
-                              weight: FontWeight.w800,
-                            ),
+                          const SizedBox(height: 18),
+                          const AiemMascotSpotlightCard(
+                            pose: MascotPose.menyapa,
+                            badge: 'Bintang · Maskot AIEM',
+                            title: 'Selamat datang kembali!',
+                            subtitle:
+                                'Masuk untuk melanjutkan koordinasi divisi, rundown, dan asisten AI proyekmu bersama Bintang.',
+                            accent: AppColors.primary,
+                            mascotHeight: 82,
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Masuk untuk melanjutkan koordinasi divisi, rundown, dan asisten AI proyekmu.',
-                            style: AppText.body.copyWith(
-                              color: AppColors.ink700,
-                              fontSize: 14,
-                            ),
-                          ),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 18),
 
                           // Kartu form login bersih bergaya TARALOGI
                           Container(
@@ -184,7 +176,7 @@ class _LoginViewState extends State<LoginView> {
                                     keyboardType: TextInputType.emailAddress,
                                     textInputAction: TextInputAction.next,
                                     decoration: const InputDecoration(
-                                      hintText: 'argo.iman@aiem.app',
+                                      hintText: 'reynaldo@aiem.app',
                                       prefixIcon: Icon(
                                         Iconsax.sms_tracking_copy,
                                         size: 18,
@@ -261,88 +253,7 @@ class _LoginViewState extends State<LoginView> {
                             ),
                           ),
 
-                          const SizedBox(height: 22),
-                          Row(
-                            children: [
-                              const Expanded(child: DashedDivider()),
-                              Flexible(
-                                flex: 3,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                  ),
-                                  child: Text(
-                                    'atau masuk cepat multi-user',
-                                    textAlign: TextAlign.center,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppText.caption.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const Expanded(child: DashedDivider()),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-
-                          // Multi-User Quick-Login Picker (terhubung ke seeder backend)
-                          Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: AppColors.white,
-                              borderRadius: BorderRadius.circular(22),
-                              border: Border.all(color: AppColors.line),
-                              boxShadow: AppTheme.flatShadow,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    const Icon(
-                                      Iconsax.people_copy,
-                                      size: 16,
-                                      color: AppColors.primary,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(
-                                        'Pilih Akun Panitia (Sandi: aiem2026)',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppText.caption.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.ink700,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 10),
-                                ...AuthProjectController.demoAccounts.map((acc) {
-                                  final isThisLoading =
-                                      _loadingAccountEmail == acc.profile.email;
-                                  return Padding(
-                                    padding: const EdgeInsets.only(bottom: 8),
-                                    child: _QuickAccountTile(
-                                      account: acc,
-                                      loading: isThisLoading,
-                                      disabled: busy,
-                                      onTap: () => _submitEmailLogin(
-                                        auth,
-                                        emailOverride: acc.profile.email,
-                                        passwordOverride: 'aiem2026',
-                                      ),
-                                    ),
-                                  );
-                                }),
-                              ],
-                            ),
-                          ),
-
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 24),
                           Wrap(
                             alignment: WrapAlignment.center,
                             crossAxisAlignment: WrapCrossAlignment.center,
@@ -383,83 +294,6 @@ class _LoginViewState extends State<LoginView> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _QuickAccountTile extends StatelessWidget {
-  final DemoAccount account;
-  final bool loading;
-  final bool disabled;
-  final VoidCallback onTap;
-
-  const _QuickAccountTile({
-    required this.account,
-    required this.loading,
-    required this.disabled,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final profile = account.profile;
-    final role = account.roleInMainProject;
-
-    return Material(
-      color: AppColors.paper,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: disabled ? null : onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.line),
-          ),
-          child: Row(
-            children: [
-              PixelAvatar(
-                initials: profile.initials,
-                color: PixelAvatar.colorFor(profile.name),
-                size: 36,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      profile.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.title.copyWith(fontSize: 13.5),
-                    ),
-                    Text(
-                      profile.email,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.caption.copyWith(fontSize: 11.5),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (loading)
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              else
-                PixelTag(
-                  label: role.shortLabel,
-                  color: role.color,
-                ),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -7,10 +7,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import ProjectContext, get_project_context
+from app.api.v1.ws import ws_manager
 from app.core.errors import AppError, ErrorCode
 from app.core.permissions import ProjectRole
 from app.core.schemas import ok
 from app.db.session import get_db
+from app.modules.auth.models import User
 from app.modules.chat.models import ChatMessage, ChatRoom, ChatRoomMember
 
 router = APIRouter(prefix="/projects/{project_id}/communications", tags=["Chat & Communications"])
@@ -143,12 +145,20 @@ async def list_messages(
             .limit(limit)
         )
     ).all()
+    sender_ids = {m.sender_user_id for m in msgs}
+    sender_names: dict[uuid.UUID, str] = {}
+    if sender_ids:
+        rows = (await db.execute(select(User.id, User.full_name).where(User.id.in_(sender_ids)))).all()
+        sender_names = {uid: name for uid, name in rows}
     return ok(
         [
             {
                 "id": str(m.id),
                 "room_id": str(m.room_id),
+                "room_type": room.room_type,
+                "division_id": str(room.division_id) if room.division_id else None,
                 "sender_user_id": str(m.sender_user_id),
+                "sender_name": sender_names.get(m.sender_user_id, "Panitia"),
                 "content": m.content,
                 "created_at": m.created_at.isoformat(),
             }
@@ -188,12 +198,22 @@ async def send_message(
     db.add(msg)
     await db.commit()
     await db.refresh(msg)
-    return ok(
-        {
-            "id": str(msg.id),
-            "room_id": str(msg.room_id),
-            "sender_user_id": str(msg.sender_user_id),
-            "content": msg.content,
-            "created_at": msg.created_at.isoformat(),
-        }
+    payload = {
+        "id": str(msg.id),
+        "room_id": str(msg.room_id),
+        "room_type": room.room_type,
+        "division_id": str(room.division_id) if room.division_id else None,
+        "sender_user_id": str(msg.sender_user_id),
+        "sender_name": ctx.user.full_name,
+        "content": msg.content,
+        "created_at": msg.created_at.isoformat(),
+    }
+    await ws_manager.broadcast_event(
+        project_id=ctx.project.id,
+        event_type="chat.message.created",
+        resource_type="chat_message",
+        resource_id=str(msg.id),
+        version=1,
+        data=payload,
     )
+    return ok(payload)

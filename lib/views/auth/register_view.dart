@@ -3,6 +3,7 @@ import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/controllers/auth_project_controller.dart';
 import 'package:aiem/views/auth/login_view.dart';
+import 'package:aiem/views/widgets/mascot.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/taralogi_waves.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -108,23 +109,17 @@ class _RegisterViewState extends State<RegisterView> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 24),
-                          Text(
-                            'Mulai ruang kerjamu',
-                            style: AppText.heading(
-                              size: 27,
-                              weight: FontWeight.w800,
-                            ),
+                          const SizedBox(height: 18),
+                          const AiemMascotSpotlightCard(
+                            pose: MascotPose.menyapa,
+                            badge: 'Bintang · Maskot AIEM',
+                            title: 'Mulai ruang kerjamu',
+                            subtitle:
+                                'Daftar sekali untuk membuat proyek event atau bergabung lewat kode undangan divisi.',
+                            accent: AppColors.teal,
+                            mascotHeight: 80,
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Daftar sekali untuk membuat proyek event atau bergabung lewat kode undangan divisi.',
-                            style: AppText.body.copyWith(
-                              color: AppColors.ink700,
-                              fontSize: 14,
-                            ),
-                          ),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 18),
                           Container(
                             padding: const EdgeInsets.all(22),
                             decoration: BoxDecoration(

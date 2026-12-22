@@ -5,6 +5,7 @@ import 'package:aiem/config/formatters.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/comms_docs_model.dart';
 import 'package:aiem/views/modules/letters_page.dart';
+import 'package:aiem/views/widgets/mascot.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/taralogi_waves.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -116,20 +117,12 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                             padding: const EdgeInsets.all(16),
                             child: Row(
                               children: [
-                                Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.18),
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  child: const Icon(
-                                    Iconsax.magic_star_copy,
-                                    color: Colors.white,
-                                    size: 22,
-                                  ),
+                                const AiemMascotFloating(
+                                  pose: MascotPose.berpikir,
+                                  height: 68,
+                                  floatDistance: 2.5,
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: 10),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
@@ -144,8 +137,8 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
-                                        'Terhubung ke Backend AI Gateway sesuai hak akses peran Anda. '
-                                        'Keputusan akhir tetap di tangan panitia.',
+                                        'Bintang AI terhubung langsung ke Backend AI Gateway '
+                                        'khusus untuk operasional proyek AIEM aktif Anda.',
                                         style: TextStyle(
                                           fontFamily: AppFonts.body,
                                           color: Colors.white
@@ -319,16 +312,19 @@ class _AiBubble extends StatelessWidget {
               children: [
                 if (!mine)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
+                    padding: const EdgeInsets.only(bottom: 6),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Iconsax.magic_star_copy, size: 12, color: AppColors.warningDeep),
-                        const SizedBox(width: 4),
-                        MonoKicker('AIEM AI', size: 9.5, color: AppColors.ink),
+                        const AiemMascotAvatar(
+                          pose: MascotPose.berpikir,
+                          size: 24,
+                        ),
+                        const SizedBox(width: 6),
+                        MonoKicker('Bintang · AIEM AI', size: 9.5, color: AppColors.ink),
                         if (message.isFallback) ...[
                           const SizedBox(width: 6),
-                          const PixelTag(label: 'Fallback lokal', color: AppColors.muted),
+                          const PixelTag(label: 'Failover AI', color: AppColors.teal),
                         ],
                       ],
                     ),

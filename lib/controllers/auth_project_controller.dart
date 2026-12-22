@@ -63,39 +63,39 @@ class AuthProjectController extends ChangeNotifier {
   static const List<DemoAccount> demoAccounts = [
     DemoAccount(
       UserProfile(
-        id: 'user-argo-001',
-        name: 'Muhamad Argo Iman',
-        username: 'argoiman',
-        email: 'argo.iman@aiem.app',
+        id: 'user-reynaldo-001',
+        name: 'Reynaldo',
+        username: 'reynaldo',
+        email: 'reynaldo@aiem.app',
       ),
       ProjectRole.ketuaPelaksana,
     ),
     DemoAccount(
       UserProfile(
-        id: 'user-raka-003',
-        name: 'Raka Pratama',
-        username: 'rakapratama',
-        email: 'raka.pratama@aiem.app',
+        id: 'user-argo-002',
+        name: 'Muhamad Argo Iman',
+        username: 'argo',
+        email: 'argo@aiem.app',
       ),
       ProjectRole.koorlap,
     ),
     DemoAccount(
       UserProfile(
-        id: 'user-tari-005',
-        name: 'Tari Rahmawati',
-        username: 'tarirahma',
-        email: 'tari.rahmawati@aiem.app',
+        id: 'user-bekhyun-003',
+        name: 'Bekhyun',
+        username: 'bekhyun',
+        email: 'bekhyun@aiem.app',
       ),
       ProjectRole.koordinatorDivisi,
     ),
     DemoAccount(
       UserProfile(
-        id: 'user-salsa-008',
-        name: 'Salsa Nadia',
-        username: 'salsanadia',
-        email: 'salsa.nadia@aiem.app',
+        id: 'user-hafiz-004',
+        name: 'Hafiz Fayadh Ahmad',
+        username: 'hafiz',
+        email: 'hafiz@aiem.app',
       ),
-      ProjectRole.anggotaDivisi,
+      ProjectRole.koordinatorDivisi,
     ),
   ];
 
@@ -122,8 +122,11 @@ class AuthProjectController extends ChangeNotifier {
   AuthProjectController({
     this.apiClient,
     AuthSessionStorage? sessionStorage,
+    bool enableLocalSeed = false,
   }) : _sessionStorage = sessionStorage ?? AuthSessionStorage() {
-    _seedInitialSimulationData();
+    if (enableLocalSeed) {
+      _seedInitialSimulationData();
+    }
   }
 
   bool get usesBackendAuth =>
@@ -876,8 +879,9 @@ class AuthProjectController extends ChangeNotifier {
       ..clear()
       ..addAll(loadedProjects);
 
-    // Muat tugas dari backend untuk tiap proyek agar progres & daftar tugas sinkron.
+    // Muat tugas & deliverable kunci dari backend untuk tiap proyek.
     final loadedTasks = <TaskItem>[];
+    _deliverablesByDivision.clear();
     for (final project in loadedProjects) {
       try {
         final taskResponse = await apiClient!.get(
@@ -890,15 +894,27 @@ class AuthProjectController extends ChangeNotifier {
             loadedTasks.add(_mapBackendTask(project.id, rawTask));
           }
         }
-      } catch (_) {
-        // Biarkan proyek tetap terbuka meskipun endpoint tugas gagal dimuat.
+      } catch (_) {}
+
+      for (final div in project.divisions) {
+        try {
+          final delivResp = await apiClient!.get(
+            '/projects/${project.id}/deliverables?division_id=${div.id}',
+            accessToken: accessToken,
+          );
+          if (delivResp is List) {
+            _deliverablesByDivision[_deliverableCacheKey(project.id, div.id)] =
+                delivResp
+                    .whereType<Map<String, dynamic>>()
+                    .map(DivisionDeliverable.fromJson)
+                    .toList();
+          }
+        } catch (_) {}
       }
     }
-    if (loadedTasks.isNotEmpty) {
-      _tasks
-        ..clear()
-        ..addAll(loadedTasks);
-    }
+    _tasks
+      ..clear()
+      ..addAll(loadedTasks);
 
     _isBackendConnected = true;
     _activeProjectId = null;
@@ -1008,62 +1024,50 @@ class AuthProjectController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      if (usesBackendAuth) {
-        try {
-          final response = await apiClient!.post(
-            '/auth/register',
-            body: {
-              'full_name': trimmedName,
-              'email': trimmedEmail,
-              'password': password,
-            },
-          );
-          if (response is! Map<String, dynamic>) {
-            throw const FormatException('Respons pendaftaran tidak valid.');
-          }
-          final user = response['user'];
-          final accessToken = response['access_token']?.toString();
-          final refreshToken = response['refresh_token']?.toString();
-          if (user is! Map<String, dynamic> ||
-              accessToken == null ||
-              accessToken.isEmpty ||
-              refreshToken == null ||
-              refreshToken.isEmpty) {
-            throw const FormatException('Data akun/token dari server tidak valid.');
-          }
-
-          await _sessionStorage.saveTokens(
-            accessToken: accessToken,
-            refreshToken: refreshToken,
-          );
-          loginAs(
-            UserProfile(
-              id: user['id'].toString(),
-              name: user['full_name'].toString(),
-              username: user['username']?.toString() ??
-                  trimmedEmail.split('@').first,
-              email: user['email'].toString(),
-            ),
-          );
-          await _loadBackendProjects(accessToken);
-          return;
-        } on ApiException catch (e) {
-          if (e.code != 'NETWORK_ERROR' && e.code != 'REQUEST_TIMEOUT') {
-            rethrow;
-          }
-          // Jika backend sedang mati, fallback ke mode simulasi lokal.
-          _isBackendConnected = false;
-        }
+      if (!usesBackendAuth) {
+        throw const ApiException(
+          statusCode: 0,
+          code: 'BACKEND_NOT_CONFIGURED',
+          message: 'Backend API AIEM belum dikonfigurasi.',
+        );
       }
 
+      final response = await apiClient!.post(
+        '/auth/register',
+        body: {
+          'full_name': trimmedName,
+          'email': trimmedEmail,
+          'password': password,
+        },
+      );
+      if (response is! Map<String, dynamic>) {
+        throw const FormatException('Respons pendaftaran tidak valid.');
+      }
+      final user = response['user'];
+      final accessToken = response['access_token']?.toString();
+      final refreshToken = response['refresh_token']?.toString();
+      if (user is! Map<String, dynamic> ||
+          accessToken == null ||
+          accessToken.isEmpty ||
+          refreshToken == null ||
+          refreshToken.isEmpty) {
+        throw const FormatException('Data akun/token dari server tidak valid.');
+      }
+
+      await _sessionStorage.saveTokens(
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+      );
       loginAs(
         UserProfile(
-          id: 'user-${trimmedEmail.hashCode.abs()}',
-          name: trimmedName.isEmpty ? 'Panitia AIEM' : trimmedName,
-          username: trimmedEmail.split('@').first,
-          email: trimmedEmail,
+          id: user['id'].toString(),
+          name: user['full_name'].toString(),
+          username: user['username']?.toString() ??
+              trimmedEmail.split('@').first,
+          email: user['email'].toString(),
         ),
       );
+      await _loadBackendProjects(accessToken);
     } finally {
       _isAuthenticating = false;
       notifyListeners();
@@ -1079,94 +1083,64 @@ class AuthProjectController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Login backend jika API sudah dikonfigurasi.
-      if (usesBackendAuth) {
-        try {
-          final response = await apiClient!.post(
-            '/auth/login',
-            body: {
-              'email': trimmedEmail,
-              'password': password,
-            },
-          );
-
-          if (response is! Map<String, dynamic>) {
-            throw const FormatException(
-              'Respons login dari server tidak valid.',
-            );
-          }
-
-          final user = response['user'];
-
-          if (user is! Map<String, dynamic>) {
-            throw const FormatException(
-              'Data pengguna dari server tidak valid.',
-            );
-          }
-
-          final accessToken = response['access_token']?.toString();
-          final refreshToken = response['refresh_token']?.toString();
-
-          if (accessToken == null ||
-              accessToken.isEmpty ||
-              refreshToken == null ||
-              refreshToken.isEmpty) {
-            throw const FormatException(
-              'Token autentikasi tidak ditemukan.',
-            );
-          }
-
-          await _sessionStorage.saveTokens(
-            accessToken: accessToken,
-            refreshToken: refreshToken,
-          );
-
-          loginAs(
-            UserProfile(
-              id: user['id'].toString(),
-              name: user['full_name'].toString(),
-              username: user['username']?.toString() ??
-                  trimmedEmail.split('@').first,
-              email: user['email'].toString(),
-            ),
-          );
-
-          await _loadBackendProjects(accessToken);
-          return;
-        } on ApiException catch (e) {
-          // Kesalahan autentikasi (401/400/422) harus langsung disampaikan ke pengguna.
-          if (e.code != 'NETWORK_ERROR' && e.code != 'REQUEST_TIMEOUT') {
-            rethrow;
-          }
-          // Server tidak terjangkau -> fallback ke data simulasi lokal agar tetap bisa demo.
-          _isBackendConnected = false;
-        }
+      if (!usesBackendAuth) {
+        throw const ApiException(
+          statusCode: 0,
+          code: 'BACKEND_NOT_CONFIGURED',
+          message: 'Backend API AIEM belum dikonfigurasi.',
+        );
       }
 
-      // Login simulasi lokal.
-      _isBackendConnected = false;
-      for (final account in demoAccounts) {
-        if (account.profile.email == trimmedEmail) {
-          loginAs(account.profile);
-          return;
-        }
+      final response = await apiClient!.post(
+        '/auth/login',
+        body: {
+          'email': trimmedEmail,
+          'password': password,
+        },
+      );
+
+      if (response is! Map<String, dynamic>) {
+        throw const FormatException(
+          'Respons login dari server tidak valid.',
+        );
       }
 
-      final localName = trimmedEmail.split('@').first.replaceAll('.', ' ');
-      final formattedName = localName
-          .split(' ')
-          .where((part) => part.isNotEmpty)
-          .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
-          .join(' ');
+      final user = response['user'];
+
+      if (user is! Map<String, dynamic>) {
+        throw const FormatException(
+          'Data pengguna dari server tidak valid.',
+        );
+      }
+
+      final accessToken = response['access_token']?.toString();
+      final refreshToken = response['refresh_token']?.toString();
+
+      if (accessToken == null ||
+          accessToken.isEmpty ||
+          refreshToken == null ||
+          refreshToken.isEmpty) {
+        throw const FormatException(
+          'Token autentikasi tidak ditemukan.',
+        );
+      }
+
+      await _sessionStorage.saveTokens(
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+      );
 
       loginAs(
         UserProfile(
-          id: 'user-${trimmedEmail.hashCode.abs()}',
-          name: formattedName.isEmpty ? 'Panitia AIEM' : formattedName,
-          username: trimmedEmail.split('@').first,
-          email: trimmedEmail,
+          id: user['id'].toString(),
+          name: user['full_name'].toString(),
+          username: user['username']?.toString() ??
+              trimmedEmail.split('@').first,
+          email: user['email'].toString(),
         ),
       );
+
+      await _loadBackendProjects(accessToken);
     } finally {
       _isAuthenticating = false;
       notifyListeners();
@@ -1194,11 +1168,10 @@ class AuthProjectController extends ChangeNotifier {
     _currentUser = null;
     _activeProjectId = null;
     _isBackendConnected = false;
+    _projects.clear();
+    _tasks.clear();
+    _deliverablesByDivision.clear();
     _resetSimulation();
-    // Pulihkan data simulasi jika proyek sempat ditimpa oleh sesi backend sebelumnya.
-    if (_projects.isEmpty) {
-      _seedInitialSimulationData();
-    }
     notifyListeners();
   }
 
@@ -1471,10 +1444,18 @@ class AuthProjectController extends ChangeNotifier {
 
   DivisionProgressSummary progressForDivision(DivisionModel division) {
     final divTasks = tasksForDivision(division.projectId, division.id);
+    final cachedDelivs = _deliverablesByDivision[
+        _deliverableCacheKey(division.projectId, division.id)];
+    final delivTotal = cachedDelivs != null
+        ? cachedDelivs.length
+        : division.keyDeliverablesTotal;
+    final delivDone = cachedDelivs != null
+        ? cachedDelivs.where((d) => d.isFulfilled).length
+        : division.keyDeliverablesCompleted;
     return DivisionProgressCalculator.calculate(
       divisionTasks: divTasks,
-      deliverablesCompleted: division.keyDeliverablesCompleted,
-      deliverablesTotal: division.keyDeliverablesTotal,
+      deliverablesCompleted: delivDone,
+      deliverablesTotal: delivTotal,
     );
   }
 
@@ -1547,7 +1528,38 @@ class AuthProjectController extends ChangeNotifier {
       action: 'Menambahkan tugas "${newTask.title}"',
     );
     notifyListeners();
+
+    if (_isBackendConnected && apiClient != null) {
+      _syncCreateTaskToBackend(project.id, newTask);
+    }
     return true;
+  }
+
+  Future<void> _syncCreateTaskToBackend(String projectId, TaskItem local) async {
+    try {
+      final token = await _sessionStorage.getAccessToken();
+      if (token == null || token.isEmpty) return;
+      final res = await apiClient!.post(
+        '/projects/$projectId/tasks',
+        accessToken: token,
+        body: {
+          'division_id': local.divisionId,
+          'title': local.title,
+          if (local.description.isNotEmpty) 'description': local.description,
+          'priority': local.priority.name,
+          if (local.dueDate != null) 'due_at': local.dueDate!.toUtc().toIso8601String(),
+        },
+      );
+      if (res is Map<String, dynamic> && res['id'] != null) {
+        final idx = _tasks.indexWhere((t) => t.id == local.id);
+        if (idx != -1) {
+          _tasks[idx] = _mapBackendTask(projectId, res);
+          notifyListeners();
+        }
+      }
+    } catch (_) {
+      // Biarkan error tercatat tanpa merusak state UI
+    }
   }
 
   /// Divisi A meminta tugas kepada divisi B (README 11.1).
@@ -1643,6 +1655,34 @@ class AuthProjectController extends ChangeNotifier {
           'Mengubah status tugas "${current.title}" menjadi ${newStatus.label}',
     );
     notifyListeners();
+
+    if (_isBackendConnected && apiClient != null) {
+      _syncTaskStatusToBackend(current.projectId, taskId, newStatus);
+    }
+  }
+
+  Future<void> _syncTaskStatusToBackend(
+    String projectId,
+    String taskId,
+    TaskStatus status,
+  ) async {
+    try {
+      final token = await _sessionStorage.getAccessToken();
+      if (token == null || token.isEmpty) return;
+      final backendStatus = switch (status) {
+        TaskStatus.inProgress => 'in_progress',
+        TaskStatus.waiting => 'waiting',
+        TaskStatus.done => 'done',
+        TaskStatus.requested => 'requested',
+        TaskStatus.cancelled => 'cancelled',
+        TaskStatus.todo => 'todo',
+      };
+      await apiClient!.patch(
+        '/projects/$projectId/tasks/$taskId',
+        accessToken: token,
+        body: {'status': backendStatus},
+      );
+    } catch (_) {}
   }
 
   void toggleTaskCompletion(String taskId) {

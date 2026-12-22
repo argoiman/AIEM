@@ -4,6 +4,7 @@ import 'package:aiem/config/formatters.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/comms_docs_model.dart';
 import 'package:aiem/models/user_project_model.dart';
+import 'package:aiem/views/widgets/mascot.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/taralogi_waves.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -37,7 +38,7 @@ class ChatHubView extends StatelessWidget {
       case ChatRoomType.divisionInternal:
         return AppColors.teal;
       case ChatRoomType.coordinatorDirect:
-        return const Color(0xFFB36A45);
+        return AppColors.royalBlue;
       case ChatRoomType.emergency:
         return AppColors.danger;
     }
@@ -215,26 +216,13 @@ class ChatHubView extends StatelessWidget {
                       child: CardWaveAccent(height: 92),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                      padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.18),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: const Icon(
-                                  Iconsax.messages_2_copy,
-                                  color: Colors.white,
-                                  size: 22,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,15 +235,22 @@ class ChatHubView extends StatelessWidget {
                                         weight: FontWeight.w800,
                                       ),
                                     ),
+                                    const SizedBox(height: 3),
                                     Text(
-                                      'Komunikasi terpadu sesuai peran panitia',
+                                      'Komunikasi real-time sesuai peran panitia',
                                       style: AppText.caption.copyWith(
                                         color: Colors.white
-                                            .withValues(alpha: 0.85),
+                                            .withValues(alpha: 0.86),
                                       ),
                                     ),
                                   ],
                                 ),
+                              ),
+                              const SizedBox(width: 8),
+                              const AiemMascotFloating(
+                                pose: MascotPose.megafon,
+                                height: 72,
+                                floatDistance: 2.5,
                               ),
                             ],
                           ),
@@ -499,14 +494,36 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                 ),
               Expanded(
                 child: messages.isEmpty
-                    ? const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(24),
-                          child: EmptyStateBox(
-                            mascot: MascotPose.megafon,
-                            icon: Iconsax.message_copy,
-                            title: 'Belum ada pesan',
-                            message: 'Mulai percakapan resmi di ruang ini.',
+                    ? Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 32,
+                            vertical: 24,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const AiemMascotFloating(
+                                pose: MascotPose.megafon,
+                                height: 132,
+                                glowColor: AppColors.royalBlue,
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'Belum ada pesan',
+                                style: AppText.heading(size: 18),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Mulai percakapan resmi di ruang ini. Pesan tersinkronisasi secara real-time.',
+                                style: AppText.body.copyWith(
+                                  fontSize: 13.5,
+                                  color: AppColors.muted,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
                           ),
                         ),
                       )

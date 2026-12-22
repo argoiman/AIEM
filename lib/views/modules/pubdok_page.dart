@@ -4,6 +4,7 @@ import 'package:aiem/config/formatters.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/pubdok_model.dart';
 import 'package:aiem/models/universal_action_model.dart';
+import 'package:aiem/views/widgets/mascot.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -46,6 +47,16 @@ class _PubdokPageState extends State<PubdokPage> {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             children: [
+              const AiemMascotSpotlightCard(
+                pose: MascotPose.membawaKamera,
+                badge: 'Bintang · Pubdok',
+                title: 'Studio Kreatif & Dokumentasi',
+                subtitle:
+                    'Kelola antrean desain, shot-list hari-H, kalender konten, dan caption AI.',
+                accent: AppColors.danger,
+                mascotHeight: 74,
+              ),
+              const SizedBox(height: 14),
               PixelSegmented<_PubdokTab>(
                 selected: _tab,
                 activeColor: AppColors.danger,

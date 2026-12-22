@@ -696,8 +696,9 @@ class EmptyStateBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PixelCard(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           if (mascot != null)
             AiemMascot(pose: mascot!, height: 112)

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:aiem/config/app_theme.dart';
-import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/auth/invite_confirm_dialog.dart';
 import 'package:aiem/views/tabs/ai_docs_vault_view.dart';
@@ -11,7 +10,6 @@ import 'package:aiem/views/tabs/rundown_live_view.dart';
 import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
-import 'package:aiem/views/widgets/division_label.dart';
 
 class MainTabShell extends StatefulWidget {
   const MainTabShell({super.key});
@@ -40,119 +38,6 @@ class _MainTabShellState extends State<MainTabShell> {
   ];
 
   void _goTo(int index) => setState(() => _currentIndex = index);
-
-  void _showSimulationDialog(AiemControllers c) {
-    final auth = c.auth;
-    final project = auth.activeProject;
-    if (project == null) return;
-    final divisions = project.divisions;
-    ProjectRole selectedRole = auth.effectiveRole;
-    String? selectedDivisionId = auth.effectiveDivisionId ??
-        (divisions.isNotEmpty ? divisions.first.id : null);
-
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text('Mode Simulasi Peran'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Untuk pengujian/demo. Log audit tetap tercatat atas nama '
-                      '${auth.currentUser?.name ?? "-"}.',
-                      style: AppText.caption,
-                    ),
-                    const SizedBox(height: 14),
-                    MonoKicker('Peran uji'),
-                    const SizedBox(height: 8),
-                    ...ProjectRole.values.map((role) {
-                      final active = role == selectedRole;
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: PixelCard(
-                          onTap: () => setDialogState(() => selectedRole = role),
-                          semanticLabel: role.label,
-                          shadow: active ? 3 : 0,
-                          shadowColor: role.color,
-                          color: active ? AppColors.softOf(role.color) : AppColors.white,
-                          padding: const EdgeInsets.all(10),
-                          child: Row(
-                            children: [
-                              Icon(role.icon, size: 18, color: AppColors.ink),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(role.label, style: AppText.title.copyWith(fontSize: 13)),
-                                    Text(role.summary, style: AppText.caption.copyWith(fontSize: 11)),
-                                  ],
-                                ),
-                              ),
-                              if (active)
-                                const Icon(Iconsax.tick_circle_copy, size: 18, color: AppColors.ink),
-                            ],
-                          ),
-                        ),
-                      );
-                    }),
-                    if (divisions.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      DropdownButtonFormField<String>(
-                        icon: const Icon(Iconsax.arrow_down_1_copy, size: 20),
-                        initialValue: selectedDivisionId,
-                        isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'Divisi uji'),
-                        items: divisions
-                            .map((d) => DropdownMenuItem(
-                                  value: d.id,
-                                  child: DivisionMenuItemLabel(division: d, project: project),
-                                ))
-                            .toList(),
-                        onChanged: (v) {
-                          if (v != null) setDialogState(() => selectedDivisionId = v);
-                        },
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              actions: [
-                if (auth.isSimulationMode)
-                  TextButton(
-                    onPressed: () {
-                      auth.toggleSimulationMode(false);
-                      Navigator.of(dialogContext).pop();
-                    },
-                    child: const Text('Matikan'),
-                  ),
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Batal'),
-                ),
-                PixelButton(
-                  label: 'Terapkan',
-                  compact: true,
-                  onPressed: () {
-                    auth.setSimulatedPersona(
-                      role: selectedRole,
-                      divisionId: selectedDivisionId,
-                    );
-                    Navigator.of(dialogContext).pop();
-                  },
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -218,44 +103,16 @@ class _MainTabShellState extends State<MainTabShell> {
               ],
             ),
             actions: [
-              PixelIconButton(
-                tooltip: 'Mode Simulasi Peran',
-                onPressed: () => _showSimulationDialog(c),
-                icon: Iconsax.user_octagon_copy,
-                color: auth.isSimulationMode
-                    ? AppColors.warning
-                    : AppColors.primary,
-              ),
-              if (role.canInviteMember) ...[
-                const SizedBox(width: 8),
+              if (role.canInviteMember)
                 PixelIconButton(
                   tooltip: 'Buat Undangan',
                   onPressed: () => CreateInviteSheet.show(context),
                   icon: Iconsax.user_add_copy,
                 ),
-              ],
               const SizedBox(width: 14),
             ],
           ),
-          body: Column(
-            children: [
-              if (auth.isSimulationMode)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  decoration: const BoxDecoration(color: AppColors.warningSoft),
-                  child: Text(
-                    'Simulasi: ${role.label} — audit tetap atas nama ${auth.currentUser?.name ?? "-"}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.caption.copyWith(color: AppColors.warningDeep, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              Expanded(
-                child: GridPaperBackground(child: pages[_currentIndex]),
-              ),
-            ],
-          ),
+          body: GridPaperBackground(child: pages[_currentIndex]),
           bottomNavigationBar: _FloatingNavBar(
             items: _items,
             currentIndex: _currentIndex,

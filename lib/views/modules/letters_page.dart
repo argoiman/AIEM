@@ -3,6 +3,7 @@ import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/config/formatters.dart';
 import 'package:aiem/models/comms_docs_model.dart';
 import 'package:aiem/models/universal_action_model.dart';
+import 'package:aiem/views/widgets/mascot.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -44,6 +45,16 @@ class LettersPage extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             children: [
+              const AiemMascotSpotlightCard(
+                pose: MascotPose.membawaMap,
+                badge: 'Bintang · Sekretariat',
+                title: 'Alur Persuratan Resmi',
+                subtitle:
+                    'Ajukan surat, susun draf sekretaris, dan sahkan langsung ke Brankas Dokumen.',
+                accent: AppColors.primary,
+                mascotHeight: 74,
+              ),
+              const SizedBox(height: 14),
               PixelButton(
                 label: 'Minta Surat',
                 icon: Iconsax.sms_copy,

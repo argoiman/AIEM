@@ -8,6 +8,13 @@ import 'package:aiem/models/comms_docs_model.dart';
 import 'package:aiem/views/modules/blueprints_page.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 
+class _StubAiClient implements AiGatewayClient {
+  const _StubAiClient();
+  @override
+  Future<AiGatewayResponse> send(AiGatewayRequest request) async =>
+      const AiGatewayResponse(text: 'ok');
+}
+
 void main() {
   testWidgets(
     'Simulasi blueprint dapat divalidasi lalu dikonfirmasi ke Brankas',
@@ -16,11 +23,12 @@ void main() {
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
 
-      final auth = AuthProjectController();
+      final auth = AuthProjectController(enableLocalSeed: true);
       await tester.pumpWidget(
         AIEMApp(
           controller: auth,
-          aiClient: const LocalRuleBasedAiClient(latency: Duration.zero),
+          aiClient: const _StubAiClient(),
+          enableLocalSeed: true,
         ),
       );
       auth.loginAs(AuthProjectController.demoAccounts[0].profile);

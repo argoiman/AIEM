@@ -14,8 +14,156 @@ class PubdokController extends ChangeNotifier {
   final List<PublicationScheduleItem> _schedule = [];
   final List<CaptionDraft> _captions = [];
 
-  PubdokController(this.auth) {
-    _seed();
+  PubdokController(this.auth, {bool enableLocalSeed = false}) {
+    if (enableLocalSeed) {
+      _seed();
+    }
+  }
+
+  /// Muat antrean desain, shot-list, dan jadwal publikasi dari FastAPI backend.
+  Future<void> loadProject(String projectId) async {
+    if (!auth.isBackendConnected || auth.apiClient == null) return;
+    final token = await auth.getAccessToken();
+    if (token == null || token.isEmpty) return;
+
+    try {
+      final reqs = await auth.apiClient!.get(
+        '/projects/$projectId/pubdok/requests',
+        accessToken: token,
+      );
+      if (reqs is List) {
+        _requests.removeWhere((r) => r.projectId == projectId);
+        for (final row in reqs) {
+          if (row is! Map<String, dynamic>) continue;
+          _requests.add(
+            DesignRequest(
+              id: row['id'].toString(),
+              projectId: projectId,
+              requesterName: 'Panitia',
+              requesterDivision: 'Divisi',
+              type: _parseAssetType(row['asset_type']?.toString()),
+              title: row['title']?.toString() ?? 'Request Desain',
+              brief: row['description']?.toString() ?? '',
+              deadline: DateTime.tryParse(row['due_at']?.toString() ?? '')
+                      ?.toLocal() ??
+                  DateTime.now().add(const Duration(days: 3)),
+              status: _parseDesignStatus(row['status']?.toString()),
+              resultLink: row['result_url']?.toString(),
+            ),
+          );
+        }
+      }
+
+      final shots = await auth.apiClient!.get(
+        '/projects/$projectId/pubdok/shot-list',
+        accessToken: token,
+      );
+      if (shots is List) {
+        _shots.removeWhere((s) => s.projectId == projectId);
+        for (final row in shots) {
+          if (row is! Map<String, dynamic>) continue;
+          _shots.add(
+            ShotListItem(
+              id: row['id'].toString(),
+              projectId: projectId,
+              sessionTitle: row['shot_type']?.toString() == 'video'
+                  ? 'Dokumentasi Video'
+                  : 'Dokumentasi Foto',
+              moment: row['moment_title']?.toString() ?? 'Momen Acara',
+              isCaptured: row['is_captured'] == true,
+            ),
+          );
+        }
+      }
+
+      final pubs = await auth.apiClient!.get(
+        '/projects/$projectId/pubdok/publications',
+        accessToken: token,
+      );
+      if (pubs is List) {
+        _schedule.removeWhere((p) => p.projectId == projectId);
+        for (final row in pubs) {
+          if (row is! Map<String, dynamic>) continue;
+          _schedule.add(
+            PublicationScheduleItem(
+              id: row['id'].toString(),
+              projectId: projectId,
+              phase: PublicationPhase.teaser,
+              platform: _parsePlatform(row['platform']?.toString()),
+              title: row['title']?.toString() ?? 'Konten Publikasi',
+              scheduledAt:
+                  DateTime.tryParse(row['scheduled_at']?.toString() ?? '')
+                          ?.toLocal() ??
+                      DateTime.now(),
+              link: row['post_url']?.toString(),
+            ),
+          );
+        }
+      }
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  DesignAssetType _parseAssetType(String? v) {
+    switch (v?.toLowerCase()) {
+      case 'poster':
+        return DesignAssetType.poster;
+      case 'backdrop':
+      case 'banner':
+        return DesignAssetType.backdrop;
+      case 'twibbon':
+        return DesignAssetType.twibbon;
+      case 'nametag':
+        return DesignAssetType.nametag;
+      case 'certificate':
+      case 'sertifikat':
+        return DesignAssetType.sertifikat;
+      default:
+        return DesignAssetType.lainnya;
+    }
+  }
+
+  DesignRequestStatus _parseDesignStatus(String? v) {
+    switch (v) {
+      case 'in_progress':
+        return DesignRequestStatus.inProgress;
+      case 'needs_revision':
+        return DesignRequestStatus.waitingRevision;
+      case 'done':
+        return DesignRequestStatus.done;
+      default:
+        return DesignRequestStatus.queued;
+    }
+  }
+
+  String _backendDesignStatus(DesignRequestStatus s) {
+    switch (s) {
+      case DesignRequestStatus.queued:
+        return 'queued';
+      case DesignRequestStatus.inProgress:
+        return 'in_progress';
+      case DesignRequestStatus.waitingRevision:
+        return 'needs_revision';
+      case DesignRequestStatus.done:
+        return 'done';
+    }
+  }
+
+  PublicationPlatform _parsePlatform(String? v) {
+    switch (v?.toLowerCase()) {
+      case 'tiktok':
+        return PublicationPlatform.tiktok;
+      case 'youtube':
+        return PublicationPlatform.youtube;
+      case 'media':
+      case 'linkedin':
+      case 'website':
+        return PublicationPlatform.media;
+      case 'drive':
+        return PublicationPlatform.drive;
+      default:
+        return PublicationPlatform.instagram;
+    }
   }
 
   /// Hanya divisi Pubdok (dan Ketua) yang mengelola antrean & status.
@@ -76,6 +224,32 @@ class PubdokController extends ChangeNotifier {
       action: 'Mengajukan request desain "${title.trim()}"',
     );
     notifyListeners();
+    _syncCreateDesign(project.id, type, title.trim(), brief.trim(), deadline);
+  }
+
+  Future<void> _syncCreateDesign(
+    String projectId,
+    DesignAssetType type,
+    String title,
+    String brief,
+    DateTime deadline,
+  ) async {
+    if (!auth.isBackendConnected || auth.apiClient == null) return;
+    try {
+      final token = await auth.getAccessToken();
+      if (token == null || token.isEmpty) return;
+      await auth.apiClient!.post(
+        '/projects/$projectId/pubdok/requests',
+        accessToken: token,
+        body: {
+          'asset_type': type.name,
+          'title': title,
+          'description': brief,
+          'due_at': deadline.toUtc().toIso8601String(),
+        },
+      );
+      await loadProject(projectId);
+    } catch (_) {}
   }
 
   void advanceDesignStatus(String id) {
@@ -83,23 +257,47 @@ class PubdokController extends ChangeNotifier {
     if (index == -1) return;
     final next = _requests[index].status.next;
     if (next == null) return;
+    final pid = _requests[index].projectId;
     _requests[index] = _requests[index].copyWith(status: next);
     auth.recordAudit(
-      projectId: _requests[index].projectId,
+      projectId: pid,
       action:
           'Request desain "${_requests[index].title}" → ${next.label}',
     );
     notifyListeners();
+    _syncUpdateDesign(pid, id, {'status': _backendDesignStatus(next)});
   }
 
   void setDesignResult(String id, String link) {
     final index = _requests.indexWhere((r) => r.id == id);
     if (index == -1) return;
+    final pid = _requests[index].projectId;
     _requests[index] = _requests[index].copyWith(
       resultLink: link.trim(),
       status: DesignRequestStatus.done,
     );
     notifyListeners();
+    _syncUpdateDesign(pid, id, {
+      'status': 'done',
+      'result_url': link.trim(),
+    });
+  }
+
+  Future<void> _syncUpdateDesign(
+    String projectId,
+    String requestId,
+    Map<String, dynamic> body,
+  ) async {
+    if (!auth.isBackendConnected || auth.apiClient == null) return;
+    try {
+      final token = await auth.getAccessToken();
+      if (token == null || token.isEmpty) return;
+      await auth.apiClient!.patch(
+        '/projects/$projectId/pubdok/requests/$requestId',
+        accessToken: token,
+        body: body,
+      );
+    } catch (_) {}
   }
 
   // ---------------------------------------------------------------------
@@ -110,11 +308,26 @@ class PubdokController extends ChangeNotifier {
     final index = _shots.indexWhere((s) => s.id == id);
     if (index == -1) return;
     final shot = _shots[index];
+    final nextVal = !shot.isCaptured;
     _shots[index] = shot.copyWith(
-      isCaptured: !shot.isCaptured,
+      isCaptured: nextVal,
       capturedBy: shot.isCaptured ? null : auth.currentUser?.name,
     );
     notifyListeners();
+    _syncToggleShot(shot.projectId, id, nextVal);
+  }
+
+  Future<void> _syncToggleShot(String projectId, String itemId, bool val) async {
+    if (!auth.isBackendConnected || auth.apiClient == null) return;
+    try {
+      final token = await auth.getAccessToken();
+      if (token == null || token.isEmpty) return;
+      await auth.apiClient!.patch(
+        '/projects/$projectId/pubdok/shot-list/$itemId',
+        accessToken: token,
+        body: {'is_captured': val},
+      );
+    } catch (_) {}
   }
 
   void addShot({required String sessionTitle, required String moment}) {
@@ -129,6 +342,21 @@ class PubdokController extends ChangeNotifier {
       ),
     );
     notifyListeners();
+    _syncAddShot(project.id, moment.trim());
+  }
+
+  Future<void> _syncAddShot(String projectId, String moment) async {
+    if (!auth.isBackendConnected || auth.apiClient == null) return;
+    try {
+      final token = await auth.getAccessToken();
+      if (token == null || token.isEmpty) return;
+      await auth.apiClient!.post(
+        '/projects/$projectId/pubdok/shot-list',
+        accessToken: token,
+        body: {'moment_title': moment, 'shot_type': 'photo'},
+      );
+      await loadProject(projectId);
+    } catch (_) {}
   }
 
   // ---------------------------------------------------------------------
@@ -154,17 +382,57 @@ class PubdokController extends ChangeNotifier {
       ),
     );
     notifyListeners();
+    _syncAddPub(project.id, title.trim(), platform.name, scheduledAt);
+  }
+
+  Future<void> _syncAddPub(
+    String projectId,
+    String title,
+    String platform,
+    DateTime scheduledAt,
+  ) async {
+    if (!auth.isBackendConnected || auth.apiClient == null) return;
+    try {
+      final token = await auth.getAccessToken();
+      if (token == null || token.isEmpty) return;
+      await auth.apiClient!.post(
+        '/projects/$projectId/pubdok/publications',
+        accessToken: token,
+        body: {
+          'title': title,
+          'platform': platform,
+          'scheduled_at': scheduledAt.toUtc().toIso8601String(),
+          'status': 'planned',
+        },
+      );
+      await loadProject(projectId);
+    } catch (_) {}
   }
 
   void setPublishedLink(String id, String link) {
     final index = _schedule.indexWhere((s) => s.id == id);
     if (index == -1) return;
+    final pid = _schedule[index].projectId;
     _schedule[index] = _schedule[index].copyWith(link: link.trim());
     auth.recordAudit(
-      projectId: _schedule[index].projectId,
+      projectId: pid,
       action: 'Mencatat tautan publikasi "${_schedule[index].title}"',
     );
     notifyListeners();
+    _syncPubLink(pid, id, link.trim());
+  }
+
+  Future<void> _syncPubLink(String projectId, String pubId, String link) async {
+    if (!auth.isBackendConnected || auth.apiClient == null) return;
+    try {
+      final token = await auth.getAccessToken();
+      if (token == null || token.isEmpty) return;
+      await auth.apiClient!.patch(
+        '/projects/$projectId/pubdok/publications/$pubId',
+        accessToken: token,
+        body: {'post_url': link, 'status': 'published'},
+      );
+    } catch (_) {}
   }
 
   // ---------------------------------------------------------------------

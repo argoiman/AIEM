@@ -1,3 +1,168 @@
+# AIEM — All In Event Management
+
+Platform manajemen operasional kepanitiaan event berbasis **Flutter** (Frontend), **FastAPI** (Backend), **MySQL 8.x** (Database), **WebSocket** (Chat Real-time), dan **AI Gateway** (Groq / Gemini / OpenRouter).
+
+---
+
+## Panduan Setup dari Awal (Clone sampai Jalan Penuh)
+
+Ikuti langkah berikut secara berurutan setelah melakukan `git clone` agar backend MySQL, seeder, WebSocket, AI Gateway, dan aplikasi Flutter berjalan lancar tanpa error.
+
+### Prasyarat
+Pastikan perangkat sudah terpasang:
+- **Git**
+- **Python 3.12+** (`python --version`)
+- **MySQL 8.x** (disarankan pakai **Laragon** atau XAMPP / MySQL Server lokal)
+- **Flutter SDK 3.x** (`flutter --version`)
+- **Emulator Android** (misal **MuMu Player 12** / Android Studio Emulator) atau HP Android fisik dengan USB Debugging aktif
+
+---
+
+### Langkah 1 — Clone Repository
+```powershell
+git clone <URL_REPO_AIEM>
+cd AIEM
+```
+
+---
+
+### Langkah 2 — Nyalakan MySQL & Buat Database `aiem`
+1. Buka **Laragon** lalu klik **Start All** (pastikan service **MySQL** berjalan di port `3306`).
+2. Buat database kosong bernama `aiem` melalui HeidiSQL / phpMyAdmin / CLI MySQL:
+   ```sql
+   CREATE DATABASE IF NOT EXISTS aiem CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+
+---
+
+### Langkah 3 — Setup & Install Backend (FastAPI)
+Buka terminal (PowerShell) lalu masuk ke folder `backend`:
+```powershell
+cd backend
+```
+
+*(Opsional tapi sangat disarankan)* Buat dan aktifkan virtual environment Python:
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+Install seluruh dependency backend:
+```powershell
+pip install -e .
+```
+
+---
+
+### Langkah 4 — Konfigurasi File `backend/.env`
+Salin file contoh `.env.example` menjadi `.env`:
+```powershell
+Copy-Item .env.example .env
+```
+
+Buka `backend/.env` lalu pastikan konfigurasi MySQL Laragon & AI API Key sudah sesuai:
+```env
+# Application
+APP_ENV=development
+APP_SECRET_KEY=aiem-local-dev-secret-key-at-least-32-characters-long
+JWT_SIGNING_KEY=aiem-local-dev-jwt-signing-key-at-least-32-characters
+
+# MySQL (Laragon default: user root, password kosong)
+MYSQL_HOST=127.0.0.1
+MYSQL_PORT=3306
+MYSQL_DATABASE=aiem
+MYSQL_USER=root
+MYSQL_PASSWORD=
+DATABASE_URL_OVERRIDE=
+
+# AI Gateway — isi minimal salah satu API key berikut agar Asisten AI aktif
+AI_ENABLED=true
+GROQ_API_KEY=
+GEMINI_API_KEY=
+OPENROUTER_API_KEY=
+```
+> **Catatan:** Jangan mengisi `DATABASE_URL_OVERRIDE` jika ingin menggunakan MySQL. Isi minimal salah satu key AI (`GROQ_API_KEY`, `GEMINI_API_KEY`, atau `OPENROUTER_API_KEY`) agar fitur Asisten AI dan Caption Pubdok menjawab langsung dari model AI.
+
+---
+
+### Langkah 5 — Jalankan Migrasi Database (Alembic) & Seeder Akun
+Masih di dalam folder `backend`:
+
+1. Jalankan migrasi tabel ke MySQL:
+   ```powershell
+   alembic upgrade head
+   ```
+2. Jalankan seeder untuk mengisi 4 akun panitia + data event awal (proyek, divisi, tugas, deliverable, rundown, RAB/keuangan, ruang chat, dokumen, pubdok):
+   ```powershell
+   python -m app.db.seed
+   ```
+   *(Jika ingin mengosongkan lalu mengisi ulang data seeder dari awal, jalankan `python -m app.db.seed --reset`)*
+
+---
+
+### Langkah 6 — Jalankan Server Backend FastAPI
+Masih di dalam folder `backend`:
+```powershell
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Verifikasi backend & koneksi MySQL sudah siap dengan membuka di browser:
+- Health Check: `http://127.0.0.1:8000/health/ready` → harus mengembalikan `{"status": "ready", "database": "ok"}`
+- Dokumentasi API (Swagger): `http://127.0.0.1:8000/docs`
+
+*(Biarkan terminal backend ini tetap terbuka saat menjalankan Flutter).*
+
+---
+
+### Langkah 7 — Jalankan Frontend Flutter
+
+Buka **terminal baru** di root folder proyek (`AIEM`), lalu install package Flutter:
+```powershell
+flutter pub get
+```
+
+#### Opsi A — Menjalankan di MuMu Player 12 (Android Emulator)
+1. Buka **MuMu Player 12**.
+2. Hubungkan ADB & forward port backend `8000`:
+   ```powershell
+   adb connect 127.0.0.1:16384
+   adb -s 127.0.0.1:16384 reverse tcp:8000 tcp:8000
+   flutter devices
+   ```
+   *(Untuk MuMu Player versi lama, ganti port `16384` menjadi `7555`.)*
+3. Jalankan aplikasi Flutter:
+   ```powershell
+   flutter run -d 127.0.0.1:16384 --dart-define=API_BASE_URL=http://127.0.0.1:8000/api/v1
+   ```
+
+#### Opsi B — Menjalankan di Android Studio Emulator / Chrome Web
+- **Android Studio Emulator:**
+  ```powershell
+  flutter run
+  ```
+  *(Otomatis mengarah ke `http://10.0.2.2:8000/api/v1`)*
+- **Chrome Web:**
+  ```powershell
+  flutter run -d chrome
+  ```
+- **Build ke VPS Produksi:**
+  ```powershell
+  flutter build apk --release --dart-define=API_BASE_URL=https://api.domain-anda.com/api/v1
+  ```
+
+---
+
+### Daftar Akun Seeder (Sandi: `aiem2026`)
+
+| Nama | Email | Username | Password | Peran di Semnas 2026 | Peran di PKKMB 2026 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Reynaldo** | `reynaldo@aiem.app` | `reynaldo` | `aiem2026` | Ketua Pelaksana | Anggota Divisi Pubdok |
+| **Muhamad Argo Iman** | `argo@aiem.app` | `argo` | `aiem2026` | Koordinator Lapangan (Koorlap) | Ketua Pelaksana |
+| **Bekhyun** | `bekhyun@aiem.app` | `bekhyun` | `aiem2026` | Koordinator Bendahara & Sekretariat | Koordinator Bendahara |
+| **Hafiz Fayadh Ahmad** | `hafiz@aiem.app` | `hafiz` | `aiem2026` | Koordinator Logistik, Pubdok & Medis | Koordinator Pubdok |
+
+---
+
 # MASTER PROMPT — AIEM DOCUMENTATION DEEP READING & PROJECT CONTEXT
 
 ## ROLE

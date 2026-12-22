@@ -1,156 +1,165 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
-/// Token warna AIEM — Warm Modern Fluid System (Gaya TARALOGI, Palet Coklat Hangat).
+/// Token warna AIEM — Modern Royal Blue & Deep Navy System.
 ///
-/// Dasar krim gading yang bersih (`#FAF6F1`), kartu putih jernih (`#FFFFFF`),
-/// aksen coklat espresso-karamel modern (`#8C5332`), sage-teal (`#3D8B74`),
-/// madu hangat (`#D98A2B`), dan rose terakota (`#C94A4A`).
+/// Dasar biru sangat lembut (`#F6F8FF`), kartu putih jernih (`#FFFFFF`),
+/// tombol utama (`#245BCE`), Royal Blue (`#3979E8`), Classic Blue (`#2257B6`),
+/// dan Deep Navy (`#102E66`).
 class AppColors {
   AppColors._();
 
-  // ---- Fondasi Hangat & Bersih ----
-  /// Latar aplikasi (warm ivory cream).
-  static const Color paper = Color(0xFFFAF6F1);
+  // ---- Fondasi Bersih & Modern ----
+  /// Latar aplikasi (`#F6F8FF`).
+  static const Color paper = Color(0xFFF6F8FF);
 
-  /// Permukaan sekunder lembut (soft oat).
-  static const Color surface = Color(0xFFF3ECE4);
+  /// Permukaan sekunder lembut.
+  static const Color surface = Color(0xFFECF1FF);
 
-  /// Isi lembut untuk kotak kecil di atas kartu (warm latte).
-  static const Color paperDeep = Color(0xFFEDE4DA);
+  /// Isi lembut untuk kotak kecil di atas kartu.
+  static const Color paperDeep = Color(0xFFE1E9FC);
 
-  /// Teks utama (deep roasted espresso).
-  static const Color ink = Color(0xFF2A1D15);
+  /// Teks utama (Deep Navy `#102E66`).
+  static const Color ink = Color(0xFF102E66);
 
-  /// Teks sub-judul / paragraf (rich cocoa).
-  static const Color ink700 = Color(0xFF564134);
+  /// Teks sub-judul / paragraf (cool slate navy).
+  static const Color ink700 = Color(0xFF2B4470);
 
-  /// Teks sekunder (warm taupe).
-  static const Color muted = Color(0xFF8B7566);
+  /// Teks sekunder (muted steel blue).
+  static const Color muted = Color(0xFF5C7299);
 
   /// Teks redup (placeholder, meta).
-  static const Color subtle = Color(0xFFAE9A8C);
+  static const Color subtle = Color(0xFF8B9EC0);
 
-  /// Garis tepi komponen (soft sand).
-  static const Color line = Color(0xFFE8DDD2);
+  /// Garis tepi komponen.
+  static const Color line = Color(0xFFDCE5F7);
 
   /// Pemisah halus di dalam daftar.
-  static const Color divider = Color(0xFFEFE6DC);
+  static const Color divider = Color(0xFFE6EEFA);
 
   static const Color white = Color(0xFFFFFFFF);
 
-  // ---- Merek (Warm Modern Brown + Botanical Sage) ----
-  /// Coklat karamel utama: aksi penting, navigasi aktif, progres kunci.
-  static const Color primary = Color(0xFF8C5332);
+  // ---- Merek (Royal Blue, Classic Blue, Deep Navy) ----
+  /// Royal Blue (`#3979E8`): sorotan hero, aksen terang, highlight.
+  static const Color royalBlue = Color(0xFF3979E8);
 
-  /// Coklat roasted tegas: state ditekan / gradien tengah.
-  static const Color primaryStrong = Color(0xFF734124);
+  /// Classic Blue (`#2257B6`): gradien tengah, state ditekan.
+  static const Color classicBlue = Color(0xFF2257B6);
 
-  /// Coklat espresso gelap: teks aksen di atas latar terang.
-  static const Color primaryDeep = Color(0xFF593018);
+  /// Deep Navy (`#102E66`): teks aksen gelap & ujung gradasi hero.
+  static const Color deepNavy = Color(0xFF102E66);
 
-  /// Espresso dalam untuk ujung gradasi hero.
-  static const Color heroDeep = Color(0xFF432210);
+  /// Tombol utama (`#245BCE`): aksi penting, navigasi aktif, progres kunci.
+  static const Color primary = Color(0xFF245BCE);
 
-  /// Aksen sekunder botanical sage-teal yang serasi dengan coklat.
-  static const Color secondary = Color(0xFF3D8B74);
-  static const Color teal = Color(0xFF3D8B74);
+  /// Classic Blue (`#2257B6`): state ditekan / gradien tengah.
+  static const Color primaryStrong = Color(0xFF2257B6);
 
-  /// Ink espresso gelap (kompatibel dengan referensi nama lama).
-  static const Color navy = Color(0xFF2A1D15);
+  /// Deep Navy (`#102E66`): teks aksen di atas latar terang.
+  static const Color primaryDeep = Color(0xFF102E66);
+
+  /// Deep Navy (`#102E66`) untuk ujung gradasi hero.
+  static const Color heroDeep = Color(0xFF102E66);
+
+  /// Aksen sekunder teal modern yang serasi dengan palet biru.
+  static const Color secondary = Color(0xFF1F9D8B);
+  static const Color teal = Color(0xFF1F9D8B);
+
+  /// Deep Navy (`#102E66`).
+  static const Color navy = Color(0xFF102E66);
 
   /// Aksi utama (CTA).
   static const Color accent = primary;
 
   // ---- Pastel pendukung (wadah ikon & sorotan halus) ----
-  static const Color sage = Color(0xFFEAF6F1);
+  static const Color sage = Color(0xFFE6F7F4);
   static const Color peach = Color(0xFFFDEEEE);
-  static const Color butter = Color(0xFFFEF5E7);
-  static const Color sky = Color(0xFFF6ECE4);
+  static const Color butter = Color(0xFFFEF6E6);
+  static const Color sky = Color(0xFFEBF1FF);
 
   // ---- Semantik ----
-  /// Bahaya / error (terracotta rose).
-  static const Color danger = Color(0xFFC94A4A);
+  /// Bahaya / error.
+  static const Color danger = Color(0xFFD64550);
 
-  /// Peringatan / sorotan hangat (golden honey).
-  static const Color warning = Color(0xFFD98A2B);
+  /// Peringatan / sorotan.
+  static const Color warning = Color(0xFFE08E26);
 
-  /// Sukses / selesai (botanical forest green).
-  static const Color success = Color(0xFF2E8B57);
+  /// Sukses / selesai.
+  static const Color success = Color(0xFF1F9D6B);
 
   /// Informasi.
-  static const Color info = primary;
+  static const Color info = royalBlue;
 
   // Versi gelap untuk teks di atas latar terang.
   static const Color accentDeep = primaryDeep;
-  static const Color warningDeep = Color(0xFF8E5510);
-  static const Color successDeep = Color(0xFF1E603B);
-  static const Color dangerDeep = Color(0xFF992F2F);
+  static const Color warningDeep = Color(0xFF94580D);
+  static const Color successDeep = Color(0xFF146646);
+  static const Color dangerDeep = Color(0xFF9E2A33);
 
   // Latar lembut tiap semantik.
-  static const Color primarySoft = Color(0xFFF6ECE4);
-  static const Color primaryTint = Color(0xFFEBD9CA);
-  static const Color tealSoft = Color(0xFFEAF6F1);
+  static const Color primarySoft = Color(0xFFEBF1FF);
+  static const Color primaryTint = Color(0xFFD4E2FC);
+  static const Color tealSoft = Color(0xFFE6F7F4);
   static const Color accentSoft = primarySoft;
   static const Color dangerSoft = Color(0xFFFDEEEE);
-  static const Color warningSoft = Color(0xFFFEF5E7);
-  static const Color successSoft = Color(0xFFEAF6EE);
+  static const Color warningSoft = Color(0xFFFEF6E6);
+  static const Color successSoft = Color(0xFFE7F7F0);
 
-  static const Color gridLine = Color(0x0A2A1D15);
+  static const Color gridLine = Color(0x0A102E66);
 
   /// Latar kontrol netral (segmented, tombol sekunder).
-  static const Color surfaceMuted = Color(0xFFF3ECE4);
+  static const Color surfaceMuted = Color(0xFFECF1FF);
 
-  /// Gradasi hero coklat modern hangat khas AIEM.
+  /// Gradasi hero Royal Blue → Classic Blue → Deep Navy.
   static const LinearGradient heroGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF9E6340), Color(0xFF7C4728), Color(0xFF4A2613)],
+    colors: [Color(0xFF3979E8), Color(0xFF2257B6), Color(0xFF102E66)],
   );
 
-  /// Gradasi hero lembut (untuk kartu fitur / komunikasi).
+  /// Gradasi biru lembut (untuk kartu fitur / komunikasi).
   static const LinearGradient warmCaramelGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF8C5332), Color(0xFF6B3A1F)],
+    colors: [Color(0xFF3979E8), Color(0xFF245BCE)],
   );
 
   /// Urutan aksen dekoratif untuk item berulang (kartu proyek).
   static const List<Color> accents = [
     primary,
+    royalBlue,
     teal,
-    warning,
-    Color(0xFFA66A43),
+    classicBlue,
   ];
 
   static Color accentAt(int index) => accents[index % accents.length];
 
-  /// Palet identitas divisi & orang: hangat, natural, jernih & mudah dibedakan.
+  /// Palet identitas divisi & orang: modern, jernih & selaras dengan Royal Blue.
   static const List<Color> identity = [
-    Color(0xFF8C5332), // caramel espresso
-    Color(0xFF3D8B74), // botanical sage
-    Color(0xFFD98A2B), // golden honey
-    Color(0xFFB36A45), // terracotta clay
-    Color(0xFF2E8B57), // forest green
-    Color(0xFF9E5A5A), // dusty rosewood
-    Color(0xFF6F7D45), // warm olive
-    Color(0xFF5A7D8C), // slate teal
-    Color(0xFFC27C38), // amber cinnamon
-    Color(0xFF7A5642), // roasted mocha
+    Color(0xFF245BCE), // primary button blue
+    Color(0xFF3979E8), // royal blue
+    Color(0xFF1F9D8B), // teal
+    Color(0xFF2257B6), // classic blue
+    Color(0xFF1F9D6B), // emerald
+    Color(0xFF5B5CE6), // indigo
+    Color(0xFFE08E26), // amber
+    Color(0xFF2B8CBE), // ocean blue
+    Color(0xFF7B61FF), // violet
+    Color(0xFF102E66), // deep navy
   ];
 
   /// Pasangan gelap [identity] untuk teks di latar terang.
   static const List<Color> identityDeep = [
-    Color(0xFF593018),
-    Color(0xFF235C4B),
-    Color(0xFF8E5510),
-    Color(0xFF7D4326),
-    Color(0xFF1E603B),
-    Color(0xFF733939),
-    Color(0xFF4A542B),
-    Color(0xFF3A5663),
-    Color(0xFF824F1E),
-    Color(0xFF4F3425),
+    Color(0xFF102E66),
+    Color(0xFF1B4B9E),
+    Color(0xFF126358),
+    Color(0xFF102E66),
+    Color(0xFF146646),
+    Color(0xFF35369E),
+    Color(0xFF94580D),
+    Color(0xFF1A5B7D),
+    Color(0xFF4C35B5),
+    Color(0xFF102E66),
   ];
 
   static Color identityAt(int index) => identity[index % identity.length];
@@ -380,12 +389,12 @@ class AppTheme {
   static const BorderSide inkBorder =
       BorderSide(color: AppColors.line, width: borderWidth);
 
-  /// Bayangan kartu hangat ultra-bersih bergaya TARALOGI.
+  /// Bayangan kartu modern ultra-bersih (nuansa Deep Navy).
   static List<BoxShadow> softShadow([Color color = AppColors.ink]) => [
         BoxShadow(
           color: color == AppColors.primary
               ? AppColors.primary.withValues(alpha: 0.28)
-              : const Color(0xFF3E2618).withValues(alpha: 0.065),
+              : const Color(0xFF102E66).withValues(alpha: 0.075),
           blurRadius: color == AppColors.primary ? 24 : 26,
           offset: Offset(0, color == AppColors.primary ? 10 : 8),
         ),
@@ -394,7 +403,7 @@ class AppTheme {
   /// Bayangan mengambang untuk Floating Bottom Nav.
   static List<BoxShadow> floatingShadow = [
     BoxShadow(
-      color: const Color(0xFF3E2618).withValues(alpha: 0.14),
+      color: const Color(0xFF102E66).withValues(alpha: 0.14),
       blurRadius: 34,
       offset: const Offset(0, 12),
     ),
@@ -403,7 +412,7 @@ class AppTheme {
   /// Bayangan lembut untuk permukaan kartu standar.
   static const List<BoxShadow> flatShadow = [
     BoxShadow(
-      color: Color(0x103E2618),
+      color: Color(0x10102E66),
       blurRadius: 20,
       offset: Offset(0, 6),
     ),
@@ -550,7 +559,7 @@ class AppTheme {
         color: AppColors.white,
         shape: rounded(18),
         elevation: 8,
-        shadowColor: const Color(0xFF3E2618).withValues(alpha: 0.14),
+        shadowColor: const Color(0xFF102E66).withValues(alpha: 0.14),
       ),
       datePickerTheme: DatePickerThemeData(
         backgroundColor: AppColors.white,

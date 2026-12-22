@@ -28,10 +28,25 @@ TaskItem _task(String id, TaskStatus status) => TaskItem(
       updatedAt: DateTime(2026, 1, 1),
     );
 
-/// Login sebagai akun demo ke-[index] lalu buka proyek Seminar Nasional.
+/// Klien AI stub khusus untuk isolasi unit/widget test (tidak ada di kode produksi).
+class _StubAiClient implements AiGatewayClient {
+  const _StubAiClient();
+
+  @override
+  Future<AiGatewayResponse> send(AiGatewayRequest request) async {
+    return const AiGatewayResponse(
+      text: 'Ringkasan progres divisi dari stub pengujian.',
+      sources: ['Info Proyek', 'Divisi'],
+      providerUsed: 'test_stub',
+    );
+  }
+}
+
+/// Login sebagai akun pengujian ke-[index] lalu buka proyek Seminar Nasional.
 AiemControllers _session(int index) {
   final c = AiemControllers.create(
-    aiClient: const LocalRuleBasedAiClient(latency: Duration.zero),
+    aiClient: const _StubAiClient(),
+    enableLocalSeed: true,
   );
   c.auth.loginAs(AuthProjectController.demoAccounts[index].profile);
   c.auth.selectProject(AuthProjectController.mainProjectId);
@@ -206,10 +221,14 @@ void main() {
     });
 
     test('Hanya Koorlap/Ketua yang mengendalikan Live Rundown', () {
-      final member = _session(3); // Salsa — Anggota
+      final member = _session(3);
+      member.auth.setSimulatedPersona(
+        role: ProjectRole.anggotaDivisi,
+        divisionId: 'div-semnas-logpub',
+      );
       expect(member.rundown.startSession('ses-001'), isFalse);
 
-      final koorlap = _session(1); // Raka — Koorlap
+      final koorlap = _session(1); // Argo — Koorlap
       expect(koorlap.rundown.startSession('ses-001'), isTrue);
       // Hanya satu sesi live dalam satu waktu.
       expect(koorlap.rundown.startSession('ses-002'), isFalse);
@@ -290,22 +309,21 @@ void main() {
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
 
-      final auth = AuthProjectController();
+      final auth = AuthProjectController(enableLocalSeed: true);
       await tester.pumpWidget(
         AIEMApp(
           controller: auth,
-          aiClient: const LocalRuleBasedAiClient(latency: Duration.zero),
+          aiClient: const _StubAiClient(),
+          enableLocalSeed: true,
         ),
       );
       await tester.pumpAndSettle();
-      // Halaman sambutan (WelcomeView) -> klik Masuk -> pilih akun Ketua Pelaksana
+      // Halaman sambutan (WelcomeView) -> login langsung sebagai Ketua Pelaksana
       expect(
         find.text('Kelola Setiap Event dengan Rapi, Cepat & Kolaboratif'),
         findsOneWidget,
       );
-      await tester.tap(find.text('Sudah punya akun? Masuk'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Muhamad Argo Iman'));
+      auth.loginAs(AuthProjectController.demoAccounts[0].profile);
       await tester.pumpAndSettle();
       expect(find.text('Proyek Acara'), findsOneWidget);
 
@@ -378,11 +396,12 @@ void main() {
       addTearDown(tester.view.reset);
 
       for (final account in AuthProjectController.demoAccounts) {
-        final auth = AuthProjectController();
+        final auth = AuthProjectController(enableLocalSeed: true);
         await tester.pumpWidget(AIEMApp(
           key: UniqueKey(),
           controller: auth,
-          aiClient: const LocalRuleBasedAiClient(latency: Duration.zero),
+          aiClient: const _StubAiClient(),
+          enableLocalSeed: true,
         ));
         auth.loginAs(account.profile);
         await tester.pumpAndSettle();
@@ -414,10 +433,11 @@ void main() {
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
 
-      final auth = AuthProjectController();
+      final auth = AuthProjectController(enableLocalSeed: true);
       await tester.pumpWidget(AIEMApp(
         controller: auth,
-        aiClient: const LocalRuleBasedAiClient(latency: Duration.zero),
+        aiClient: const _StubAiClient(),
+        enableLocalSeed: true,
       ));
       auth.loginAs(AuthProjectController.demoAccounts[0].profile); // Ketua
       auth.selectProject(AuthProjectController.mainProjectId);
@@ -454,13 +474,18 @@ void main() {
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
 
-      final auth = AuthProjectController();
+      final auth = AuthProjectController(enableLocalSeed: true);
       await tester.pumpWidget(AIEMApp(
         controller: auth,
-        aiClient: const LocalRuleBasedAiClient(latency: Duration.zero),
+        aiClient: const _StubAiClient(),
+        enableLocalSeed: true,
       ));
       auth.loginAs(AuthProjectController.demoAccounts[3].profile);
       auth.selectProject(AuthProjectController.mainProjectId);
+      auth.setSimulatedPersona(
+        role: ProjectRole.anggotaDivisi,
+        divisionId: 'div-semnas-logpub',
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Komunikasi'));

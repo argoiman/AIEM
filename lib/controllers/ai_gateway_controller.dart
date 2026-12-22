@@ -15,7 +15,7 @@ import 'package:aiem/services/api_client.dart';
 enum AiTask { contextualQa, captionDraft }
 
 /// Permintaan ke AI Gateway. Konteks hanya berisi data yang boleh
-/// diakses pengguna yang bertanya (README 25.3 — Contextual AI).
+/// diakses pengguna yang bertanya (Contextual AI + RBAC).
 class AiGatewayRequest {
   final AiTask task;
   final String prompt;
@@ -55,7 +55,7 @@ class AiGatewayResponse {
 }
 
 /// Satu pintu ke backend AI. View/controller tidak pernah memanggil
-/// penyedia model secara langsung.
+/// penyedia model secara langsung dan tidak menggunakan respons lokal/dummy.
 abstract class AiGatewayClient {
   Future<AiGatewayResponse> send(AiGatewayRequest request);
 }
@@ -75,7 +75,7 @@ class BackendAiGatewayClient implements AiGatewayClient {
       throw const ApiException(
         statusCode: 0,
         code: 'BACKEND_OFFLINE',
-        message: 'Backend AIEM belum terhubung.',
+        message: 'Backend AIEM belum terhubung. Pastikan server FastAPI aktif.',
       );
     }
 
@@ -84,7 +84,7 @@ class BackendAiGatewayClient implements AiGatewayClient {
       throw const ApiException(
         statusCode: 401,
         code: 'UNAUTHENTICATED',
-        message: 'Token sesi tidak ditemukan.',
+        message: 'Sesi login tidak ditemukan. Silakan masuk kembali.',
       );
     }
 
@@ -149,101 +149,8 @@ class BackendAiGatewayClient implements AiGatewayClient {
   }
 }
 
-/// Fallback lokal berbasis aturan: tetap menjawab dari data proyek saat
-/// backend sedang offline atau mode simulasi lokal aktif (README 26.4).
-class LocalRuleBasedAiClient implements AiGatewayClient {
-  final Duration latency;
-
-  const LocalRuleBasedAiClient({
-    this.latency = const Duration(milliseconds: 500),
-  });
-
-  @override
-  Future<AiGatewayResponse> send(AiGatewayRequest request) async {
-    if (latency > Duration.zero) await Future<void>.delayed(latency);
-    if (request.task == AiTask.captionDraft) {
-      return AiGatewayResponse(
-        text: _caption(request),
-        sources: const ['Data proyek'],
-        isFallback: true,
-        providerUsed: 'local_fallback',
-      );
-    }
-
-    final q = request.prompt.toLowerCase();
-    final picked = <String>[];
-    void pickIf(bool cond, String key) {
-      if (cond && request.context.containsKey(key)) picked.add(key);
-    }
-
-    pickIf(q.contains('progres') || q.contains('progress') || q.contains('divisi'), 'Progres');
-    pickIf(
-        q.contains('tugas') || q.contains('deadline') || q.contains('telat'),
-        'Tugas divisi');
-    pickIf(
-        q.contains('rab') ||
-            q.contains('anggaran') ||
-            q.contains('uang') ||
-            q.contains('keuangan') ||
-            q.contains('reimburse'),
-        'Keuangan');
-    pickIf(
-        q.contains('rundown') || q.contains('sesi') || q.contains('jadwal'),
-        'Rundown');
-    pickIf(q.contains('dokumen') || q.contains('surat'), 'Dokumen');
-    pickIf(
-        q.contains('desain') || q.contains('poster') || q.contains('pubdok'),
-        'Pubdok');
-
-    if (picked.isEmpty) {
-      return AiGatewayResponse(
-        text:
-            'Saya bisa membantu merangkum progres, tugas, keuangan, rundown, dokumen, '
-            'atau antrean desain proyek ini sesuai hak akses Anda sebagai ${request.roleLabel}. '
-            'Coba tanyakan misalnya "Bagaimana progres divisi?" atau "Tugas apa yang mendekati deadline?"',
-        isFallback: true,
-        providerUsed: 'local_fallback',
-      );
-    }
-
-    final buffer = StringBuffer();
-    for (final key in picked) {
-      buffer.writeln('• ${request.context[key]}');
-    }
-    buffer.write(
-        '\nJawaban disusun dari data proyek yang boleh Anda akses. Mohon tinjau sebelum dijadikan keputusan.');
-    return AiGatewayResponse(
-      text: buffer.toString().trim(),
-      sources: picked,
-      isFallback: true,
-      providerUsed: 'local_fallback',
-    );
-  }
-
-  String _caption(AiGatewayRequest request) {
-    final name = request.context['Nama acara'] ?? 'acara kami';
-    final date = request.context['Tanggal'] ?? '';
-    final place = request.context['Lokasi'] ?? '';
-    final purpose = request.prompt;
-    final where = place.isEmpty ? '' : ' di $place';
-    switch (purpose) {
-      case 'Open Registration':
-        return 'Pendaftaran $name resmi DIBUKA! Catat tanggalnya: $date$where. '
-            'Kuota terbatas — amankan kursimu lewat tautan di bio. #AIEM';
-      case 'Pengingat H-1':
-        return 'Besok kita bertemu di $name! Siapkan diri, datang tepat waktu$where, '
-            'dan jangan lupa bawa semangat terbaikmu.';
-      case 'Rilis Pers':
-        return '[RILIS PERS] Panitia $name akan menyelenggarakan kegiatan pada $date$where. '
-            'Kegiatan ini menghadirkan narasumber dan sesi diskusi untuk mahasiswa. '
-            'Informasi lebih lanjut dapat menghubungi narahubung panitia.';
-      default:
-        return 'Ada yang seru sedang disiapkan: $name. Simpan tanggal $date dan nantikan info selanjutnya!';
-    }
-  }
-}
-
 /// Controller Asisten AI kontekstual + bantuan draf caption Pubdok.
+/// Sepenuhnya terhubung ke FastAPI AI Gateway (tanpa fallback lokal/dummy).
 class AiGatewayController extends ChangeNotifier {
   final AuthProjectController auth;
   final FinanceController finance;
@@ -251,7 +158,6 @@ class AiGatewayController extends ChangeNotifier {
   final CommsDocsController comms;
   final PubdokController pubdok;
   final AiGatewayClient primary;
-  final AiGatewayClient fallback;
 
   final Map<String, List<AiChatMessage>> _threads = {};
   bool _isLoading = false;
@@ -264,9 +170,7 @@ class AiGatewayController extends ChangeNotifier {
     required this.comms,
     required this.pubdok,
     AiGatewayClient? primary,
-    AiGatewayClient? fallback,
-  })  : primary = primary ?? BackendAiGatewayClient(auth: auth),
-        fallback = fallback ?? const LocalRuleBasedAiClient();
+  }) : primary = primary ?? BackendAiGatewayClient(auth: auth);
 
   bool get isLoading => _isLoading;
   String? get lastProviderUsed => _lastProviderUsed;
@@ -296,7 +200,7 @@ class AiGatewayController extends ChangeNotifier {
       roleLabel: auth.effectiveRole.label,
       context: buildContext(project),
     );
-    final response = await _sendWithFallback(request);
+    final response = await _sendToBackend(request);
     _lastProviderUsed = response.providerUsed;
     list.add(
       AiChatMessage(
@@ -311,14 +215,13 @@ class AiGatewayController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Draf caption untuk Pubdok. Hasil disimpan sebagai draf yang
-  /// wajib ditinjau & disetujui manusia sebelum dipublikasikan.
+  /// Draf caption untuk Pubdok dari AI Gateway backend (human-in-the-loop).
   Future<void> draftCaption(String purpose) async {
     final project = auth.activeProject;
     if (project == null || _isLoading) return;
     _isLoading = true;
     notifyListeners();
-    final response = await _sendWithFallback(
+    final response = await _sendToBackend(
       AiGatewayRequest(
         task: AiTask.captionDraft,
         prompt: purpose,
@@ -341,26 +244,27 @@ class AiGatewayController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<AiGatewayResponse> _sendWithFallback(AiGatewayRequest request) async {
+  Future<AiGatewayResponse> _sendToBackend(AiGatewayRequest request) async {
     try {
       return await primary.send(request);
     } on ApiException catch (e) {
-      // Jika backend menolak karena di luar domain atau kuota habis, sampaikan pesan backend langsung.
-      if (e.statusCode == 400 || e.statusCode == 403 || e.statusCode == 429) {
-        return AiGatewayResponse(
-          text: e.message,
-          sources: const ['Kebijakan Backend AIEM'],
-          isFallback: false,
-          providerUsed: 'backend_guard',
-        );
-      }
-      return fallback.send(request);
-    } catch (_) {
-      return fallback.send(request);
+      return AiGatewayResponse(
+        text: e.message,
+        sources: const ['AIEM Backend Gateway'],
+        isFallback: false,
+        providerUsed: e.code,
+      );
+    } catch (e) {
+      return AiGatewayResponse(
+        text: 'Gagal terhubung ke AIEM Backend Gateway: $e',
+        sources: const ['AIEM Backend Gateway'],
+        isFallback: false,
+        providerUsed: 'error',
+      );
     }
   }
 
-  /// Membangun konteks sesuai hak akses (least privilege).
+  /// Membangun ringkasan konteks lokal sebagai metadata tambahan.
   Map<String, String> buildContext(ProjectModel project) {
     final role = auth.effectiveRole;
     final division = auth.effectiveDivision;
@@ -377,8 +281,7 @@ class AiGatewayController extends ChangeNotifier {
     } else if (division != null) {
       final p = auth.progressForDivision(division);
       ctx['Progres'] =
-          'Progres divisi ${division.name} ${p.formattedPercentage} (${p.tasksCompleted}/${p.tasksTotal} tugas selesai). '
-          'Progres divisi lain tidak termasuk hak akses Anda.';
+          'Progres divisi ${division.name} ${p.formattedPercentage} (${p.tasksCompleted}/${p.tasksTotal} tugas selesai).';
     }
 
     if (division != null) {
@@ -398,14 +301,8 @@ class AiGatewayController extends ChangeNotifier {
     if (role.isLeadership || auth.viewerIsTreasury) {
       final s = finance.summary(project.id);
       ctx['Keuangan'] =
-          'Total RAB ${Fmt.rupiah(s.totalRab)} dari pagu ${Fmt.rupiah(s.budgetCeiling)} '
-          '(${s.isOverCeiling ? "melebihi" : "sisa"} ${Fmt.rupiah(s.ceilingVariance.abs())}). '
+          'Total RAB ${Fmt.rupiah(s.totalRab)} dari pagu ${Fmt.rupiah(s.budgetCeiling)}. '
           'Saldo kas ${Fmt.rupiah(s.balance)}, realisasi ${s.realizationPercent.toStringAsFixed(1)}%.';
-    } else {
-      final mine = finance.visibleReimbursements(project.id);
-      ctx['Keuangan'] =
-          'Detail RAB proyek hanya untuk Ketua, Koorlap, dan Bendahara. '
-          'Anda memiliki ${mine.length} pengajuan reimbursement yang dapat dilihat.';
     }
 
     final now = DateTime.now();
@@ -427,7 +324,7 @@ class AiGatewayController extends ChangeNotifier {
     final design = pubdok.designRequests(project.id);
     final open = design.where((d) => d.status != DesignRequestStatus.done);
     ctx['Pubdok'] =
-        '${open.length} request desain belum selesai: ${open.map((d) => "${d.title} (${d.status.label})").join("; ")}.';
+        '${open.length} request desain belum selesai.';
 
     return ctx;
   }

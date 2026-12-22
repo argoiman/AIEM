@@ -6,6 +6,7 @@ import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/controllers/finance_excel_controller.dart';
 import 'package:aiem/models/finance_model.dart';
 import 'package:aiem/models/universal_action_model.dart';
+import 'package:aiem/views/widgets/mascot.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -65,6 +66,16 @@ class _FinancePageState extends State<FinancePage> {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             children: [
+              const AiemMascotSpotlightCard(
+                pose: MascotPose.membawaKalkulator,
+                badge: 'Bintang · Bendahara',
+                title: 'Kontrol RAB & Arus Kas',
+                subtitle:
+                    'Pantau pagu anggaran, verifikasi nota reimburse, dan buku kas real-time.',
+                accent: AppColors.success,
+                mascotHeight: 74,
+              ),
+              const SizedBox(height: 14),
               PixelSegmented<_FinanceTab>(
                 selected: _tab,
                 activeColor: AppColors.success,

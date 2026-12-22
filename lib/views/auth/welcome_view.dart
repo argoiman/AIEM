@@ -62,7 +62,7 @@ class WelcomeView extends StatelessWidget {
                         gradient: LinearGradient(
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
-                          colors: [Color(0xFF7C4728), AppColors.heroDeep],
+                          colors: [AppColors.classicBlue, AppColors.heroDeep],
                         ),
                       ),
                       child: const HeroWaveDivider(

@@ -64,6 +64,19 @@ class ApiClient {
     );
   }
 
+  Future<dynamic> put(
+    String path, {
+    Map<String, dynamic>? body,
+    String? accessToken,
+  }) {
+    return request(
+      'PUT',
+      path,
+      body: body,
+      accessToken: accessToken,
+    );
+  }
+
   Future<dynamic> patch(
     String path, {
     Map<String, dynamic>? body,

@@ -6,6 +6,7 @@ import 'package:aiem/config/formatters.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/rundown_model.dart';
 import 'package:aiem/models/user_project_model.dart';
+import 'package:aiem/views/widgets/mascot.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/taralogi_waves.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -147,8 +148,9 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                       child: CardWaveAccent(height: 92),
                     ),
                     Padding(
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.fromLTRB(18, 18, 14, 18),
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Expanded(
                             child: Column(
@@ -187,10 +189,16 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
+                              const AiemMascotFloating(
+                                pose: MascotPose.membawaJam,
+                                height: 64,
+                                floatDistance: 2.0,
+                              ),
+                              const SizedBox(height: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 12,
-                                  vertical: 6,
+                                  vertical: 5,
                                 ),
                                 decoration: BoxDecoration(
                                   color: Colors.white.withValues(alpha: 0.18),
@@ -199,12 +207,12 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                                 child: Text(
                                   Fmt.time(_now),
                                   style: AppText.pixel(
-                                    size: 16,
+                                    size: 15,
                                     color: AppColors.white,
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 6),
                               MonoKicker(
                                 'Siap ${c.rundown.readyCount(project.id)}/${sessions.length} sesi',
                                 color: Colors.white.withValues(alpha: 0.8),
