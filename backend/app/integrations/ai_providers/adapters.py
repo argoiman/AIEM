@@ -1,3 +1,4 @@
+import asyncio
 import time
 from typing import Any
 
@@ -54,15 +55,16 @@ class OpenAICompatibleAdapter(AIProviderAdapter):
 
         start = time.perf_counter()
         try:
-            async with httpx.AsyncClient(timeout=float(timeout_seconds)) as client:
-                resp = await client.post(
-                    f"{self.base_url}/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {self.api_key}",
-                        "Content-Type": "application/json",
-                    },
-                    json=payload,
-                )
+            resp = await asyncio.to_thread(
+                httpx.post,
+                f"{self.base_url}/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {self.api_key}",
+                    "Content-Type": "application/json",
+                },
+                json=payload,
+                timeout=float(timeout_seconds),
+            )
         except httpx.HTTPError as exc:
             raise AIProviderError(
                 self.provider_name, f"Network error: {type(exc).__name__}"
@@ -116,8 +118,13 @@ class GeminiAdapter(AIProviderAdapter):
 
         start = time.perf_counter()
         try:
-            async with httpx.AsyncClient(timeout=float(timeout_seconds)) as client:
-                resp = await client.post(url, params={"key": self.api_key}, json=body)
+            resp = await asyncio.to_thread(
+                httpx.post,
+                url,
+                params={"key": self.api_key},
+                json=body,
+                timeout=float(timeout_seconds),
+            )
         except httpx.HTTPError as exc:
             raise AIProviderError("gemini", f"Network error: {type(exc).__name__}") from exc
 
@@ -141,9 +148,12 @@ def build_default_providers(settings: Settings | None = None) -> dict[str, AIPro
             provider_name="groq",
             base_url="https://api.groq.com/openai/v1",
             api_key=cfg.GROQ_API_KEY,
-            model_name="llama-3.3-70b-versatile",
+            model_name=cfg.GROQ_MODEL,
         ),
-        "gemini": GeminiAdapter(api_key=cfg.GEMINI_API_KEY),
+        "gemini": GeminiAdapter(
+            api_key=cfg.GEMINI_API_KEY,
+            model_name=cfg.GEMINI_MODEL,
+        ),
         "jev_ai": OpenAICompatibleAdapter(
             provider_name="jev_ai",
             base_url=cfg.JEV_AI_BASE_URL,
@@ -154,6 +164,6 @@ def build_default_providers(settings: Settings | None = None) -> dict[str, AIPro
             provider_name="openrouter",
             base_url="https://openrouter.ai/api/v1",
             api_key=cfg.OPENROUTER_API_KEY,
-            model_name="openai/gpt-4o-mini",
+            model_name=cfg.OPENROUTER_MODEL,
         ),
     }

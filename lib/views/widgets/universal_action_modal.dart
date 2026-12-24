@@ -217,7 +217,7 @@ class _UniversalActionModalState extends State<UniversalActionModal> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(_type.flowNote, style: AppText.caption.copyWith(color: AppColors.ink)),
+                Text(_type.flowNote, style: AppText.caption.copyWith(color: AppColors.adaptiveInk)),
               ],
             ),
           ),

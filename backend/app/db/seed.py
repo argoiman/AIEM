@@ -566,9 +566,9 @@ async def seed_database(db: AsyncSession, *, force: bool = False) -> bool:
         )
 
     # ------------------------------------------------------------------
-    # 6. Rundown Sessions (Semnas 2026)
+    # 6. Rundown Sessions (Semnas 2026 — 08:00 WIB = 01:00 UTC)
     # ------------------------------------------------------------------
-    event_day = (now + timedelta(days=14)).replace(hour=8, minute=0, second=0, microsecond=0)
+    event_day = (now + timedelta(days=14)).replace(hour=1, minute=0, second=0, microsecond=0)
     rundown_specs = [
         ("r1", "Registrasi Peserta & Coffee Break", "registration", 0, 60, "scheduled", False),
         ("r2", "Pembukaan & Sambutan Dekan FMIPA", "ceremony", 60, 30, "scheduled", True),
@@ -835,8 +835,36 @@ async def seed_database(db: AsyncSession, *, force: bool = False) -> bool:
     )
 
     # ------------------------------------------------------------------
-    # 9. Documents, Letters, Pubdok Assets & Invitations
+    # 9. Documents (dengan berkas fisik asli di local_storage agar bisa diunduh),
+    #    Letters, Pubdok Assets & Invitations
     # ------------------------------------------------------------------
+    from pathlib import Path as _Path
+
+    _storage_root = _Path(get_settings().STORAGE_LOCAL_ROOT).resolve()
+    _seed_dir = _storage_root / "seed"
+    _seed_dir.mkdir(parents=True, exist_ok=True)
+    (_seed_dir / "proposal_semnas_2026.pdf").write_bytes(
+        b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
+    )
+    (_seed_dir / "rab_semnas_v2.csv").write_text(
+        "Pos Anggaran,Divisi,Qty,Harga Satuan,Total\n"
+        "Honorarium 3 Narasumber,Acara & Stage,3,1500000,4500000\n"
+        "Sewa Sound System & Lighting,Logistik & Pubdok,1,3200000,3200000\n"
+        "Konsumsi 400 pax,Bendahara & Sekretariat,400,18000,7200000\n",
+        encoding="utf-8",
+    )
+    (_seed_dir / "denah_aula_semnas.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480">'
+        '<rect width="800" height="480" fill="#F6F8FF" stroke="#102E66" stroke-width="4"/>'
+        '<rect x="520" y="60" width="220" height="120" rx="12" fill="#245BCE"/>'
+        '<text x="630" y="128" fill="#FFFFFF" font-size="20" text-anchor="middle">Panggung Utama</text>'
+        '<rect x="160" y="60" width="280" height="280" rx="12" fill="#EBF1FF" stroke="#3979E8" stroke-width="2"/>'
+        '<text x="300" y="205" fill="#102E66" font-size="20" text-anchor="middle">Area Kursi Peserta</text>'
+        '<text x="40" y="245" fill="#2257B6" font-size="16">Pintu Masuk</text>'
+        "</svg>",
+        encoding="utf-8",
+    )
+
     db.add_all(
         [
             ProjectDocument(
@@ -856,9 +884,30 @@ async def seed_database(db: AsyncSession, *, force: bool = False) -> bool:
                 division_id=div_keuangan.id,
                 category="finance",
                 title="Rekap RAB Konsolidasi & Arus Kas v2",
-                visibility="coordinators",
-                file_key="seed/rab_semnas_v2.xlsx",
+                visibility="coordinator_up",
+                file_key="seed/rab_semnas_v2.csv",
                 uploaded_by=users["bekhyun"].id,
+            ),
+            ProjectDocument(
+                id=_uid("doc:blueprint-aula"),
+                project_id=proj_semnas.id,
+                division_id=div_acara.id,
+                category="blueprint",
+                title="Denah Layout Aula Gedung G Semnas 2026.svg",
+                visibility="all_committee",
+                file_key="seed/denah_aula_semnas.svg",
+                uploaded_by=users["argo"].id,
+            ),
+            ProjectDocument(
+                id=_uid("doc:pkkmb-proposal"),
+                project_id=proj_pkkmb.id,
+                division_id=div_pk_inti.id,
+                category="proposal",
+                title="Proposal Induk PKKMB Fakultas MIPA 2026",
+                visibility="all_committee",
+                file_key="seed/proposal_semnas_2026.pdf",
+                uploaded_by=users["argo"].id,
+                internal_stamp_code="AIEM-PKKMB-001",
             ),
             DocumentRequest(
                 id=_uid("letter:narasumber"),

@@ -6,7 +6,7 @@ import 'package:aiem/config/formatters.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/rundown_model.dart';
 import 'package:aiem/models/user_project_model.dart';
-import 'package:aiem/views/widgets/mascot.dart';
+import 'package:aiem/views/modules/ai_rundown_generator_page.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/taralogi_waves.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -100,6 +100,161 @@ class _RundownLiveViewState extends State<RundownLiveView> {
     showPixelSnack(context, '$count sesi digeser ${value > 0 ? "+" : ""}$value menit.');
   }
 
+  void _showAddSessionSheet(AiemControllers c) {
+    final project = c.auth.activeProject;
+    if (project == null) return;
+    final titleCtrl = TextEditingController();
+    final timeCtrl = TextEditingController(text: '08:00');
+    final durCtrl = TextEditingController(text: '45');
+    final publicCtrl = TextEditingController();
+    final crewCtrl = TextEditingController();
+    String category = 'speaker';
+    bool saving = false;
+
+    const categories = [
+      ('registration', 'Registrasi'),
+      ('ceremony', 'Seremonial'),
+      ('speaker', 'Materi / Narasumber'),
+      ('break', 'Istirahat / Ishoma'),
+      ('other', 'Lainnya'),
+    ];
+
+    showPixelSheet<void>(
+      context,
+      kicker: 'Jadwal WIB (UTC+7)',
+      title: 'Tambah Sesi Rundown',
+      color: AppColors.primary,
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (context, setSheetState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: titleCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Judul Sesi *',
+                hintText: 'Contoh: Keynote Session — AI Engineering',
+              ),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: category,
+              decoration: const InputDecoration(labelText: 'Kategori Sesi'),
+              items: categories
+                  .map((e) => DropdownMenuItem(value: e.$1, child: Text(e.$2)))
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setSheetState(() => category = v);
+              },
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: timeCtrl,
+                    keyboardType: TextInputType.datetime,
+                    decoration: const InputDecoration(
+                      labelText: 'Jam Mulai (WIB) *',
+                      hintText: '08:00',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: durCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Durasi (menit) *',
+                      hintText: '45',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: publicCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Catatan Umum (opsional)',
+                hintText: 'Info untuk seluruh panitia & peserta',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: crewCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Catatan Panitia Inti (opsional)',
+                hintText: 'Cue teknis backstage / operator / MC',
+              ),
+            ),
+            const SizedBox(height: 18),
+            PixelButton(
+              label: saving ? 'Menyimpan…' : 'Simpan Sesi (WIB)',
+              icon: Iconsax.clock_copy,
+              expand: true,
+              onPressed: saving
+                  ? null
+                  : () async {
+                      final title = titleCtrl.text.trim();
+                      final parts = timeCtrl.text.trim().split(':');
+                      final hh = parts.isNotEmpty ? int.tryParse(parts[0]) : null;
+                      final mm = parts.length > 1 ? int.tryParse(parts[1]) : 0;
+                      final dur = int.tryParse(durCtrl.text.trim()) ?? 45;
+                      if (title.isEmpty || hh == null || hh < 0 || hh > 23) {
+                        showPixelSnack(
+                          context,
+                          'Isi judul sesi dan jam WIB yang valid (contoh: 08:30).',
+                        );
+                        return;
+                      }
+                      setSheetState(() => saving = true);
+                      try {
+                        final ev = Fmt.toWib(project.eventDate);
+                        await c.rundown.createSession(
+                          title: title,
+                          category: category,
+                          plannedStartWib: DateTime(
+                            ev.year,
+                            ev.month,
+                            ev.day,
+                            hh,
+                            (mm ?? 0).clamp(0, 59),
+                          ),
+                          durationMinutes: dur,
+                          publicNote: publicCtrl.text.trim(),
+                          crewNote: crewCtrl.text.trim(),
+                        );
+                        if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
+                        if (mounted) {
+                          showPixelSnack(
+                            this.context,
+                            'Sesi "$title" (${timeCtrl.text.trim()} WIB) ditambahkan!',
+                            mascot: MascotPose.merayakan,
+                          );
+                        }
+                      } catch (e) {
+                        if (mounted) {
+                          showPixelSnack(
+                            this.context,
+                            e.toString().replaceFirst('Exception: ', ''),
+                            mascot: MascotPose.sedih,
+                          );
+                        }
+                      } finally {
+                        if (sheetCtx.mounted) {
+                          setSheetState(() => saving = false);
+                        }
+                      }
+                    },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AiemBuilder(
@@ -112,16 +267,45 @@ class _RundownLiveViewState extends State<RundownLiveView> {
         final total = c.rundown.totalDelta(project.id, _now);
         final logs = c.rundown.logs(project.id);
 
+        final doneCount =
+            sessions.where((s) => s.state == SessionState.finished).length;
+
         if (sessions.isEmpty) {
           return ListView(
             padding: const EdgeInsets.all(16),
-            children: const [
+            children: [
               EmptyStateBox(
                 mascot: MascotPose.membawaJam,
                 icon: Iconsax.clock_copy,
                 title: 'Rundown belum dibuat',
                 message:
-                    'Divisi Acara menyusun rundown; Ketua mengesahkan sebelum hari-H.',
+                    'Susun sesi acara dalam Waktu Indonesia Barat (WIB) agar seluruh divisi dan timer live tersinkronisasi.',
+                action: canControl
+                    ? Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          PixelButton(
+                            label: 'Buat dengan AI',
+                            icon: Iconsax.magicpen_copy,
+                            compact: true,
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const AiRundownGeneratorPage(),
+                              ),
+                            ),
+                          ),
+                          PixelButton(
+                            label: 'Tambah Manual',
+                            icon: Iconsax.add_copy,
+                            variant: PixelButtonVariant.secondary,
+                            compact: true,
+                            onPressed: () => _showAddSessionSheet(c),
+                          ),
+                        ],
+                      )
+                    : null,
               ),
             ],
           );
@@ -197,25 +381,27 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                               const SizedBox(height: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
+                                  horizontal: 10,
                                   vertical: 5,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.18),
+                                  color: live != null
+                                      ? AppColors.danger
+                                      : Colors.white.withValues(alpha: 0.18),
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
-                                  Fmt.time(_now),
+                                  Fmt.timeWibSeconds(_now),
                                   style: AppText.pixel(
-                                    size: 15,
+                                    size: 12.5,
                                     color: AppColors.white,
                                   ),
                                 ),
                               ),
                               const SizedBox(height: 6),
                               MonoKicker(
-                                'Siap ${c.rundown.readyCount(project.id)}/${sessions.length} sesi',
-                                color: Colors.white.withValues(alpha: 0.8),
+                                '${live != null ? "ON-AIR • " : ""}$doneCount/${sessions.length} selesai',
+                                color: Colors.white.withValues(alpha: 0.85),
                               ),
                             ],
                           ),
@@ -232,11 +418,32 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                 Expanded(
                   child: PixelSegmented<bool>(
                     selected: _crewView,
-                    activeColor: AppColors.danger,
+                    activeColor: AppColors.primary,
                     onChanged: (v) => setState(() => _crewView = v),
                     options: const [(true, 'Rundown Inti'), (false, 'Rundown Umum')],
                   ),
                 ),
+                if (canControl) ...[
+                  const SizedBox(width: 8),
+                  PixelButton(
+                    label: 'AI',
+                    icon: Iconsax.magicpen_copy,
+                    compact: true,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const AiRundownGeneratorPage(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  PixelButton(
+                    label: 'Sesi',
+                    icon: Iconsax.add_copy,
+                    variant: PixelButtonVariant.secondary,
+                    compact: true,
+                    onPressed: () => _showAddSessionSheet(c),
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 6),
@@ -270,7 +477,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                     const SizedBox(height: 4),
                     Text(next.title, style: AppText.title.copyWith(fontSize: 16)),
                     Text(
-                      'Rencana ${Fmt.time(next.plannedStart)} • ${next.plannedDuration.inMinutes} menit',
+                      'Rencana ${Fmt.timeWib(next.plannedStart)} • ${next.plannedDuration.inMinutes} menit',
                       style: AppText.caption,
                     ),
                     if (canControl) ...[
@@ -364,7 +571,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                           Expanded(
                             child: Text(
                               '${log.sessionTitle}: ${Fmt.time(log.oldStart)} → ${Fmt.time(log.newStart)} • ${log.reason} (${log.changedBy})',
-                              style: AppText.caption.copyWith(color: AppColors.ink),
+                              style: AppText.caption.copyWith(color: AppColors.adaptiveInk),
                             ),
                           ),
                         ],
@@ -445,7 +652,7 @@ class _LiveSessionPanel extends StatelessWidget {
           PixelProgressBar(
             value: progress,
             color: overtime ? AppColors.danger : AppColors.primary,
-            trackColor: AppColors.surfaceMuted,
+            trackColor: AppColors.adaptiveSurface,
             segments: 30,
           ),
           if (canControl) ...[
@@ -518,8 +725,8 @@ class _SessionRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 56,
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            width: 64,
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
             decoration: BoxDecoration(
               color: isLive ? AppColors.danger : AppColors.surface,
               borderRadius: BorderRadius.circular(12),
@@ -532,9 +739,17 @@ class _SessionRow extends StatelessWidget {
                       size: 14, color: isLive ? AppColors.white : AppColors.navy),
                 ),
                 Text(
+                  'WIB',
+                  style: AppText.caption.copyWith(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    color: isLive ? const Color(0xCCFFFFFF) : AppColors.primary,
+                  ),
+                ),
+                Text(
                   '${session.plannedDuration.inMinutes} mnt',
                   style: AppText.caption.copyWith(
-                      fontSize: 11.5,
+                      fontSize: 11,
                       color: isLive ? const Color(0xE6FFFFFF) : AppColors.muted),
                 ),
               ],
@@ -586,7 +801,7 @@ class _SessionRow extends StatelessWidget {
                               style: AppText.caption.copyWith(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.ink)),
+                                  color: AppColors.adaptiveInk)),
                         ),
                       ],
                     ),

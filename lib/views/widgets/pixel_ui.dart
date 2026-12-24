@@ -43,7 +43,13 @@ class GridPaperBackground extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => ColoredBox(color: color, child: child);
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = (isDark && color == AppColors.paper)
+        ? AppColors.darkPaper
+        : color;
+    return ColoredBox(color: bg, child: child);
+  }
 }
 
 /// Kartu dasar AIEM.
@@ -94,12 +100,23 @@ class _PixelCardState extends State<PixelCard> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final radius =
         widget.borderRadius ?? BorderRadius.circular(AppTheme.radiusCard);
     final surface = widget.surface ??
         (widget.onTap != null ? ClaySurface.raised : ClaySurface.flat);
     final customBorder = widget.borderColor != AppColors.ink;
     final isWhite = widget.color == AppColors.white;
+    final resolvedBg = isDark
+        ? (isWhite
+            ? AppColors.darkCard
+            : (widget.color == AppColors.paper ||
+                    widget.color == AppColors.surface ||
+                    widget.color == AppColors.surfaceMuted)
+                ? AppColors.darkSurface
+                : widget.color)
+        : widget.color;
+    final resolvedLine = isDark ? AppColors.darkLine : AppColors.line;
 
     BoxDecoration decoration;
     switch (surface) {
@@ -108,29 +125,33 @@ class _PixelCardState extends State<PixelCard> {
             .copyWith(borderRadius: radius);
       case ClaySurface.raised:
         decoration = BoxDecoration(
-          color: widget.color,
+          color: resolvedBg,
           borderRadius: radius,
           border: customBorder
               ? Border.all(
                   color: widget.borderColor.withValues(alpha: 0.45),
                   width: widget.borderWidth,
                 )
-              : (isWhite ? Border.all(color: AppColors.line) : null),
-          boxShadow: widget.shadow <= 0 || _pressed
-              ? AppTheme.flatShadow
-              : AppTheme.softShadow(widget.shadowColor),
+              : (isWhite ? Border.all(color: resolvedLine) : null),
+          boxShadow: isDark
+              ? null
+              : (widget.shadow <= 0 || _pressed
+                  ? AppTheme.flatShadow
+                  : AppTheme.softShadow(widget.shadowColor)),
         );
       case ClaySurface.flat:
         decoration = BoxDecoration(
-          color: widget.color,
+          color: resolvedBg,
           borderRadius: radius,
           border: customBorder
               ? Border.all(
                   color: widget.borderColor.withValues(alpha: 0.55),
                   width: widget.borderWidth,
                 )
-              : (isWhite ? Border.all(color: AppColors.line) : null),
-          boxShadow: widget.shadow <= 0 ? null : AppTheme.flatShadow,
+              : (isWhite ? Border.all(color: resolvedLine) : null),
+          boxShadow: (isDark || widget.shadow <= 0)
+              ? null
+              : AppTheme.flatShadow,
         );
     }
 
@@ -184,30 +205,40 @@ class PixelButton extends StatelessWidget {
     this.compact = false,
   });
 
-  (Color, Color) get _colors {
+  (Color, Color) _colorsFor(bool isDark) {
     switch (variant) {
       case PixelButtonVariant.primary:
-        // Aksi utama: violet TARALOGI (#635BFF).
-        return (AppColors.primary, AppColors.white);
+        return (isDark ? AppColors.royalBlue : AppColors.primary, AppColors.white);
       case PixelButtonVariant.secondary:
-        return (AppColors.white, AppColors.primaryDeep);
+        return isDark
+            ? (AppColors.darkSurface, AppColors.darkInk)
+            : (AppColors.white, AppColors.primaryDeep);
       case PixelButtonVariant.danger:
         return (AppColors.danger, AppColors.white);
       case PixelButtonVariant.success:
         return (AppColors.success, AppColors.white);
       case PixelButtonVariant.dark:
-        return (AppColors.ink, AppColors.white);
+        return isDark
+            ? (AppColors.royalBlue, AppColors.white)
+            : (AppColors.ink, AppColors.white);
       case PixelButtonVariant.warning:
-        return (AppColors.warningSoft, AppColors.warningDeep);
+        return isDark
+            ? (AppColors.warning.withValues(alpha: 0.24), const Color(0xFFFFCA74))
+            : (AppColors.warningSoft, AppColors.warningDeep);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final disabled = onPressed == null;
-    final (bg, fg) = _colors;
-    final color = disabled ? AppColors.surfaceMuted : bg;
-    final textColor = disabled ? AppColors.subtle : fg;
+    final (bg, fg) = _colorsFor(isDark);
+    final color = disabled
+        ? (isDark ? AppColors.darkSurface : AppColors.surfaceMuted)
+        : bg;
+    final textColor = disabled
+        ? (isDark ? AppColors.darkSubtle : AppColors.subtle)
+        : fg;
     final size = compact ? 13.5 : 14.5;
     final outlined = variant == PixelButtonVariant.secondary ||
         variant == PixelButtonVariant.warning;
@@ -249,7 +280,7 @@ class PixelButton extends StatelessWidget {
       borderColor: outlined && !disabled
           ? (variant == PixelButtonVariant.warning
               ? AppColors.warning
-              : AppColors.line)
+              : (isDark ? AppColors.darkLine : AppColors.line))
           : AppColors.ink,
       borderRadius: BorderRadius.circular(compact ? 14 : 16),
       padding: EdgeInsets.symmetric(
@@ -307,6 +338,7 @@ class MonoKicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return Text(
       _sentenceCase(text),
       style: AppText.mono(size: size + 0.5, color: color),
@@ -342,18 +374,25 @@ class PixelIconBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: outlined ? AppColors.surface : AppColors.pastelOf(color),
+        color: outlined
+            ? (isDark ? AppColors.darkSurface : AppColors.surface)
+            : AppColors.pastelOf(color),
         borderRadius: BorderRadius.circular(size * 0.34),
-        border: outlined ? Border.all(color: AppColors.line) : null,
+        border: outlined
+            ? Border.all(color: isDark ? AppColors.darkLine : AppColors.line)
+            : null,
       ),
       child: Icon(
         icon,
         size: size * 0.5,
-        color: outlined ? AppColors.muted : (iconColor ?? AppColors.textOf(color)),
+        color: outlined
+            ? (isDark ? AppColors.darkMuted : AppColors.muted)
+            : (iconColor ?? AppColors.textOf(color)),
       ),
     );
   }
@@ -380,6 +419,7 @@ class PixelSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 12),
       child: Row(
@@ -419,11 +459,12 @@ class PixelTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final fg = filled ? AppColors.onAccent(color) : AppColors.textOf(color);
     final bg = filled
         ? color
         : (color == AppColors.ink || color == AppColors.muted
-            ? AppColors.surfaceMuted
+            ? (isDark ? AppColors.darkSurface : AppColors.surfaceMuted)
             : AppColors.softOf(color));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -569,9 +610,9 @@ class PixelSegmented<T> extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           alignment: fill ? Alignment.center : null,
           decoration: BoxDecoration(
-            color: isActive ? AppColors.white : Colors.transparent,
+            color: isActive ? AppColors.adaptiveCard : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
-            boxShadow: isActive
+            boxShadow: isActive && !AppColors.darkMode
                 ? [
                     BoxShadow(
                       color: const Color(0xFF23264B).withValues(alpha: 0.08),
@@ -587,9 +628,13 @@ class PixelSegmented<T> extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: AppFonts.body,
-              fontSize: 13.5,
+              fontSize: 14,
               fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
-              color: isActive ? AppColors.primary : AppColors.muted,
+              color: isActive
+                  ? (AppColors.darkMode
+                      ? const Color(0xFF8AB4FF)
+                      : AppColors.primary)
+                  : AppColors.adaptiveMuted,
             ),
           ),
         ),
@@ -600,6 +645,7 @@ class PixelSegmented<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final fill = options.length <= 3;
     final row = Row(
       mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
@@ -632,6 +678,7 @@ class PixelStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return PixelCard(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       child: Row(
@@ -780,6 +827,7 @@ class AiemLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final mark = Image.asset(
       asset,
       width: size,
@@ -801,7 +849,9 @@ class AiemLogo extends StatelessWidget {
           'AIEM',
           style: AppText.heading(
             size: size * 0.72,
-            color: wordColor,
+            color: (isDark && wordColor == AppColors.navy)
+                ? AppColors.darkInk
+                : wordColor,
             weight: FontWeight.w700,
             height: 1,
           ),
@@ -858,6 +908,7 @@ class PixelIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(size * 0.32),
     );
@@ -869,18 +920,26 @@ class PixelIconButton extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(size * 0.32),
-            boxShadow: AppTheme.flatShadow,
+            boxShadow: isDark ? null : AppTheme.flatShadow,
           ),
           child: Material(
-            color: AppColors.white,
-            shape: shape.copyWith(side: const BorderSide(color: AppColors.line)),
+            color: isDark ? AppColors.darkCard : AppColors.white,
+            shape: shape.copyWith(
+              side: BorderSide(
+                color: isDark ? AppColors.darkLine : AppColors.line,
+              ),
+            ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: onPressed,
               child: SizedBox(
                 width: size,
                 height: size,
-                child: Icon(icon, size: size * 0.46, color: color ?? AppColors.navy),
+                child: Icon(
+                  icon,
+                  size: size * 0.46,
+                  color: color ?? (isDark ? AppColors.darkInk : AppColors.navy),
+                ),
               ),
             ),
           ),
@@ -920,7 +979,13 @@ class DashedDivider extends StatelessWidget {
   const DashedDivider({super.key, this.color = AppColors.line});
 
   @override
-  Widget build(BuildContext context) => Container(height: 1, color: color);
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      height: 1,
+      color: (isDark && color == AppColors.line) ? AppColors.darkLine : color,
+    );
+  }
 }
 
 /// Bottom sheet standar AIEM: pegangan, judul, dan tombol tutup.
@@ -1165,6 +1230,7 @@ class PixelPageScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 72,

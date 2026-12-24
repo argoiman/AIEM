@@ -51,10 +51,24 @@ class Fmt {
   static String dayDate(DateTime d) =>
       '${_days[d.weekday - 1]}, ${date(d)}';
 
-  static String time(DateTime d) =>
-      '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+  /// Konversi DateTime ke Waktu Indonesia Barat (WIB / UTC+7) secara konsisten.
+  static DateTime toWib(DateTime d) => d.toUtc().add(const Duration(hours: 7));
 
-  static String dateTime(DateTime d) => '${dateShort(d)} • ${time(d)}';
+  static String time(DateTime d) {
+    final w = toWib(d);
+    return '${w.hour.toString().padLeft(2, '0')}:${w.minute.toString().padLeft(2, '0')}';
+  }
+
+  static String timeWib(DateTime d) => '${time(d)} WIB';
+
+  static String timeWibSeconds(DateTime d) {
+    final w = toWib(d);
+    return '${w.hour.toString().padLeft(2, '0')}:'
+        '${w.minute.toString().padLeft(2, '0')}:'
+        '${w.second.toString().padLeft(2, '0')} WIB';
+  }
+
+  static String dateTime(DateTime d) => '${dateShort(toWib(d))} • ${timeWib(d)}';
 
   /// Durasi bertanda untuk F1 Delta: "+03:12" / "-01:05" / "00:00".
   static String delta(Duration d) {

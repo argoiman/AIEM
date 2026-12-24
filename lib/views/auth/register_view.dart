@@ -3,12 +3,11 @@ import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/controllers/auth_project_controller.dart';
 import 'package:aiem/views/auth/login_view.dart';
-import 'package:aiem/views/widgets/mascot.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/taralogi_waves.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
-/// Halaman pendaftaran akun baru bergaya TARALOGI (terhubung ke `POST /auth/register`).
+/// Halaman Pendaftaran modern bergaya Play Store terhubung ke `POST /auth/register`.
 class RegisterView extends StatefulWidget {
   const RegisterView({super.key});
 
@@ -39,8 +38,8 @@ class _RegisterViewState extends State<RegisterView> {
     setState(() => _error = null);
     try {
       await auth.registerWithEmail(
-        fullName: _nameController.text,
-        email: _emailController.text,
+        fullName: _nameController.text.trim(),
+        email: _emailController.text.trim(),
         password: _passwordController.text,
       );
       if (!mounted) return;
@@ -59,76 +58,160 @@ class _RegisterViewState extends State<RegisterView> {
 
     return Scaffold(
       backgroundColor: AppColors.paper,
-      body: Stack(
-        children: [
-          const Positioned(
-            top: -70,
-            left: -70,
-            child: SoftBlob(size: 240, tone: SoftBlobTone.teal),
-          ),
-          const Positioned(
-            bottom: -60,
-            right: -70,
-            child: SoftBlob(size: 230, tone: SoftBlobTone.primary),
-          ),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(22, 16, 22, 28),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: ListenableBuilder(
-                    listenable: auth,
-                    builder: (context, _) {
-                      final busy = auth.isAuthenticating;
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
+      body: ListenableBuilder(
+        listenable: auth,
+        builder: (context, _) {
+          final busy = auth.isAuthenticating;
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Header Gradient Royal Blue dengan Wave & SatarVen
+                Container(
+                  decoration: const BoxDecoration(
+                    gradient: AppColors.heroGradient,
+                  ),
+                  child: Stack(
+                    children: [
+                      const Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: CardWaveAccent(height: 110),
+                      ),
+                      SafeArea(
+                        bottom: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const PixelBackButton(
-                                tooltip: 'Kembali',
-                              ),
-                              const Spacer(),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 13,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.tealSoft,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  'Buat Akun Baru',
-                                  style: AppText.caption.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.successDeep,
+                              Row(
+                                children: [
+                                  Material(
+                                    color: Colors.white.withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: InkWell(
+                                      onTap: () =>
+                                          Navigator.of(context).maybePop(),
+                                      borderRadius: BorderRadius.circular(14),
+                                      child: Container(
+                                        width: 40,
+                                        height: 40,
+                                        decoration: BoxDecoration(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          border: Border.all(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.22),
+                                          ),
+                                        ),
+                                        child: const Icon(
+                                          Iconsax.arrow_left_2_copy,
+                                          color: AppColors.white,
+                                          size: 20,
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  const Spacer(),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.16),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.22),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'AIEM · Akun Baru',
+                                      style: AppText.caption.copyWith(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 11.5,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 18),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Mulai ruang\nkerjamu!',
+                                          style: AppText.heading(
+                                            size: 26,
+                                            color: AppColors.white,
+                                            weight: FontWeight.w800,
+                                            height: 1.18,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          'Daftar sekali untuk membuat proyek acara atau bergabung lewat kode undangan.',
+                                          style: AppText.body.copyWith(
+                                            fontSize: 13.5,
+                                            color: Colors.white
+                                                .withValues(alpha: 0.86),
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const AiemMascotFloating(
+                                    pose: MascotPose.merayakan,
+                                    height: 92,
+                                    glowColor: Colors.white,
+                                    floatDistance: 2.5,
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                          const SizedBox(height: 18),
-                          const AiemMascotSpotlightCard(
-                            pose: MascotPose.menyapa,
-                            badge: 'Bintang · Maskot AIEM',
-                            title: 'Mulai ruang kerjamu',
-                            subtitle:
-                                'Daftar sekali untuk membuat proyek event atau bergabung lewat kode undangan divisi.',
-                            accent: AppColors.teal,
-                            mascotHeight: 80,
-                          ),
-                          const SizedBox(height: 18),
+                        ),
+                      ),
+                      const Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: -1,
+                        child: HeroWaveDivider(
+                          fillColor: AppColors.paper,
+                          height: 30,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Form Card Modern
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
                           Container(
                             padding: const EdgeInsets.all(22),
                             decoration: BoxDecoration(
                               color: AppColors.white,
-                              borderRadius: BorderRadius.circular(
-                                AppTheme.radiusFeature,
-                              ),
+                              borderRadius: BorderRadius.circular(26),
                               border: Border.all(color: AppColors.line),
-                              boxShadow: AppTheme.flatShadow,
+                              boxShadow: AppTheme.softShadow(),
                             ),
                             child: Form(
                               key: _formKey,
@@ -146,15 +229,15 @@ class _RegisterViewState extends State<RegisterView> {
                                     enabled: !busy,
                                     textInputAction: TextInputAction.next,
                                     decoration: const InputDecoration(
-                                      hintText: 'Nadia Putri',
+                                      hintText: 'Masukkan nama lengkap',
                                       prefixIcon: Icon(
                                         Iconsax.user_copy,
                                         size: 18,
                                       ),
                                     ),
                                     validator: (v) {
-                                      if ((v ?? '').trim().length < 2) {
-                                        return 'Nama lengkap minimal 2 karakter.';
+                                      if ((v?.trim().length ?? 0) < 2) {
+                                        return 'Nama minimal 2 karakter.';
                                       }
                                       return null;
                                     },
@@ -168,17 +251,16 @@ class _RegisterViewState extends State<RegisterView> {
                                     keyboardType: TextInputType.emailAddress,
                                     textInputAction: TextInputAction.next,
                                     decoration: const InputDecoration(
-                                      hintText: 'nadia.putri@unj.ac.id',
+                                      hintText: 'nama@aiem.app',
                                       prefixIcon: Icon(
                                         Iconsax.sms_tracking_copy,
                                         size: 18,
                                       ),
                                     ),
                                     validator: (v) {
-                                      final t = (v ?? '').trim();
-                                      if (t.isEmpty) return 'Email wajib diisi.';
-                                      if (!t.contains('@')) {
-                                        return 'Format email tidak valid.';
+                                      final t = v?.trim() ?? '';
+                                      if (t.isEmpty || !t.contains('@')) {
+                                        return 'Masukkan email yang valid.';
                                       }
                                       return null;
                                     },
@@ -240,13 +322,73 @@ class _RegisterViewState extends State<RegisterView> {
                                       return null;
                                     },
                                   ),
-                                  const SizedBox(height: 20),
-                                  PixelButton(
-                                    label: busy
-                                        ? 'Mendaftarkan akun...'
-                                        : 'Buat Akun',
-                                    expand: true,
-                                    onPressed: busy ? null : () => _submit(auth),
+                                  const SizedBox(height: 22),
+                                  Container(
+                                    height: 52,
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: busy
+                                            ? [
+                                                AppColors.muted,
+                                                AppColors.muted,
+                                              ]
+                                            : [
+                                                AppColors.royalBlue,
+                                                AppColors.primary,
+                                                AppColors.classicBlue,
+                                              ],
+                                      ),
+                                      borderRadius: BorderRadius.circular(16),
+                                      boxShadow: busy
+                                          ? null
+                                          : AppTheme.softShadow(
+                                              AppColors.primary,
+                                            ),
+                                    ),
+                                    child: Material(
+                                      color: Colors.transparent,
+                                      borderRadius: BorderRadius.circular(16),
+                                      child: InkWell(
+                                        onTap:
+                                            busy ? null : () => _submit(auth),
+                                        borderRadius: BorderRadius.circular(16),
+                                        child: Center(
+                                          child: busy
+                                              ? const SizedBox(
+                                                  width: 22,
+                                                  height: 22,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    strokeWidth: 2.4,
+                                                    color: AppColors.white,
+                                                  ),
+                                                )
+                                              : const Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Text(
+                                                      'Buat Akun AIEM',
+                                                      style: TextStyle(
+                                                        fontFamily:
+                                                            AppFonts.body,
+                                                        fontSize: 15,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        color: AppColors.white,
+                                                      ),
+                                                    ),
+                                                    SizedBox(width: 8),
+                                                    Icon(
+                                                      Iconsax.user_add_copy,
+                                                      size: 18,
+                                                      color: AppColors.white,
+                                                    ),
+                                                  ],
+                                                ),
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -285,14 +427,14 @@ class _RegisterViewState extends State<RegisterView> {
                             ],
                           ),
                         ],
-                      );
-                    },
+                      ),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }

@@ -38,6 +38,10 @@ dependencies:
   http: ^1.6.0
   flutter_secure_storage: ^11.2.0
   lottie: ^3.8.2
+  file_picker: ^13.6.3
+  open_filex: ^4.7.0
+  image: ^4.5.4
+  flutter_local_notifications: ^19.0.0
 
 dev_dependencies:
   flutter_test:

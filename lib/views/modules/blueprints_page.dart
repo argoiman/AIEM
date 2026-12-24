@@ -1,6 +1,13 @@
+import 'dart:convert';
+import 'dart:io' show Directory, File, Platform;
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:image/image.dart' as img;
+import 'package:open_filex/open_filex.dart';
 import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/comms_docs_model.dart';
@@ -58,14 +65,24 @@ class _BlueprintElement {
 
 class _PlacedElement {
   final _BlueprintElement element;
+  final int instanceIndex;
   final double x;
   final double y;
 
   const _PlacedElement({
     required this.element,
+    this.instanceIndex = 1,
     required this.x,
     required this.y,
   });
+
+  String get displayLabel => element.quantity > 1
+      ? '${element.type.label} #$instanceIndex'
+      : element.type.label;
+
+  String get instanceId => element.quantity > 1
+      ? '${element.id}-$instanceIndex'
+      : element.id;
 }
 
 class BlueprintPage extends StatefulWidget {
@@ -80,6 +97,7 @@ class _BlueprintPageState extends State<BlueprintPage> {
   final _widthController = TextEditingController(text: '12');
   final _revisionController = TextEditingController();
   final _blueprintTitleController = TextEditingController();
+  final GlobalKey _previewBoundaryKey = GlobalKey();
   final List<_BlueprintElement> _elements = [
     const _BlueprintElement(
       id: 'stage-main-001',
@@ -146,26 +164,66 @@ class _BlueprintPageState extends State<BlueprintPage> {
     });
   }
 
-  List<_PlacedElement> _makeMockLayout() {
+  List<_PlacedElement> _makeMockLayout({bool flipHorizontal = false}) {
     final roomLength = _roomLength ?? 0;
-    const margin = 0.5;
-    const gap = 0.5;
-    var x = margin;
-    var y = margin;
-    var rowHeight = 0.0;
-    final placements = <_PlacedElement>[];
+    final roomWidth = _roomWidth ?? 0;
+    const margin = 0.6;
+    // Sisakan koridor bebas 2.2 m pada sisi pintu masuk agar tidak ada barang menghalangi akses.
+    final doorClearance = math.min(2.2, math.min(roomLength, roomWidth) * 0.22);
+    final minX = _entrance == _EntranceSide.west ? margin + doorClearance : margin;
+    final maxX = _entrance == _EntranceSide.east
+        ? math.max(minX + 1, roomLength - margin - doorClearance)
+        : math.max(minX + 1, roomLength - margin);
+    final minY = _entrance == _EntranceSide.north ? margin + doorClearance : margin;
+    final maxY = _entrance == _EntranceSide.south
+        ? math.max(minY + 1, roomWidth - margin - doorClearance)
+        : math.max(minY + 1, roomWidth - margin);
 
-    for (final element in _elements) {
-      if (x + element.width > roomLength && x > margin) {
-        x = margin;
-        y += rowHeight + gap;
-        rowHeight = 0;
+    final ordered = flipHorizontal ? _elements.reversed.toList() : _elements;
+    // Pecah setiap elemen yang quantity > 1 menjadi unit terpisah (mis. Booth #1, Booth #2, dst.)
+    final expanded = <(_BlueprintElement, int)>[];
+    for (final element in ordered) {
+      final qty = element.quantity.clamp(1, 50);
+      for (var i = 1; i <= qty; i++) {
+        expanded.add((element, i));
       }
-      placements.add(_PlacedElement(element: element, x: x, y: y));
-      x += element.width + gap;
-      rowHeight = math.max(rowHeight, element.height);
     }
 
+    List<_PlacedElement> packWithGap(double gap) {
+      var x = minX;
+      var y = minY;
+      var rowHeight = 0.0;
+      final list = <_PlacedElement>[];
+
+      for (final (element, idx) in expanded) {
+        if (x + element.width > maxX && x > minX) {
+          x = minX;
+          y += rowHeight + gap;
+          rowHeight = 0;
+        }
+        list.add(
+          _PlacedElement(
+            element: element,
+            instanceIndex: idx,
+            x: x,
+            y: y,
+          ),
+        );
+        x += element.width + gap;
+        rowHeight = math.max(rowHeight, element.height);
+      }
+      return list;
+    }
+
+    // Coba jarak nyaman 0.6 m dulu; jika melewati batas bawah, rapatkan ke 0.35 m agar tetap tidak tumpang tindih.
+    var placements = packWithGap(0.6);
+    final overflowsY = placements.any((p) => p.y + p.element.height > maxY);
+    if (overflowsY) {
+      final tighter = packWithGap(0.35);
+      if (!tighter.any((p) => p.y + p.element.height > maxY)) {
+        placements = tighter;
+      }
+    }
     return placements;
   }
 
@@ -213,7 +271,7 @@ class _BlueprintPageState extends State<BlueprintPage> {
             placed.x + element.width > roomLength ||
             placed.y + element.height > roomWidth) {
           errors.add(
-            '${element.type.label} (${element.id}) melewati batas ruangan.',
+            '${placed.displayLabel} (${placed.instanceId}) melewati batas ruangan.',
           );
         }
       }
@@ -235,7 +293,7 @@ class _BlueprintPageState extends State<BlueprintPage> {
             a.y + a.element.height > b.y;
         if (overlaps) {
           warnings.add(
-            '${a.element.type.label} dan ${b.element.type.label} bertumpang tindih.',
+            '${a.displayLabel} dan ${b.displayLabel} bertumpang tindih.',
           );
         }
       }
@@ -260,6 +318,18 @@ class _BlueprintPageState extends State<BlueprintPage> {
     });
   }
 
+  String _generateUniqueElementId(_ElementType type) {
+    var seq = _nextElementId;
+    while (true) {
+      final candidate = '${type.name}-${seq.toString().padLeft(3, '0')}';
+      if (!_elements.any((e) => e.id == candidate)) {
+        _nextElementId = seq + 1;
+        return candidate;
+      }
+      seq++;
+    }
+  }
+
   Future<void> _addElement() async {
     final element = await showDialog<_BlueprintElement>(
       context: context,
@@ -269,12 +339,34 @@ class _BlueprintPageState extends State<BlueprintPage> {
     setState(() {
       _elements.add(
         _BlueprintElement(
-          id: '${element.type.name}-${(_nextElementId++).toString().padLeft(3, '0')}',
+          id: _generateUniqueElementId(element.type),
           type: element.type,
           width: element.width,
           height: element.height,
           quantity: element.quantity,
         ),
+      );
+      _hasPreview = false;
+      _confirmed = false;
+      _layout.clear();
+    });
+  }
+
+  Future<void> _editElement(_BlueprintElement existing) async {
+    final updated = await showDialog<_BlueprintElement>(
+      context: context,
+      builder: (context) => _AddBlueprintElementDialog(initial: existing),
+    );
+    if (updated == null || !mounted) return;
+    final idx = _elements.indexWhere((e) => e.id == existing.id);
+    if (idx == -1) return;
+    setState(() {
+      _elements[idx] = _BlueprintElement(
+        id: existing.id,
+        type: updated.type,
+        width: updated.width,
+        height: updated.height,
+        quantity: updated.quantity,
       );
       _hasPreview = false;
       _confirmed = false;
@@ -288,34 +380,255 @@ class _BlueprintPageState extends State<BlueprintPage> {
       showPixelSnack(context, 'Tulis instruksi revisi terlebih dahulu.');
       return;
     }
+    final q = note.toLowerCase();
+    final roomLength = _roomLength ?? 20;
+    final roomWidth = _roomWidth ?? 12;
+    const margin = 0.6;
+
+    // Pastikan pratinjau sudah terbentuk sebelum menggeser elemen
+    final current = _hasPreview && _layout.isNotEmpty
+        ? List<_PlacedElement>.from(_layout)
+        : _makeMockLayout();
+
+    String feedback = 'Tata letak diperbarui sesuai instruksi revisi.';
+    if (q.contains('balik') || q.contains('tukar') || q.contains('flip')) {
+      final flipped = _makeMockLayout(flipHorizontal: true);
+      current
+        ..clear()
+        ..addAll(flipped);
+      feedback = 'Urutan posisi elemen dibalik agar lebih proporsional.';
+    } else if (q.contains('panggung')) {
+      final idx = current.indexWhere(
+        (p) => p.element.type.label.toLowerCase().contains('panggung'),
+      );
+      if (idx != -1) {
+        final p = current[idx];
+        double nx = p.x;
+        double ny = p.y;
+        if (q.contains('kanan')) {
+          nx = math.max(margin, roomLength - p.element.width - margin);
+          feedback = 'Panggung digeser ke sisi kanan ruangan.';
+        } else if (q.contains('kiri')) {
+          nx = margin;
+          feedback = 'Panggung digeser ke sisi kiri ruangan.';
+        } else if (q.contains('tengah')) {
+          nx = math.max(margin, (roomLength - p.element.width) / 2);
+          feedback = 'Panggung diposisikan di tengah ruangan.';
+        } else if (q.contains('bawah') || q.contains('selatan')) {
+          ny = math.max(margin, roomWidth - p.element.height - margin);
+          feedback = 'Panggung digeser ke sisi bawah ruangan.';
+        } else {
+          ny = margin;
+          feedback = 'Panggung digeser ke sisi atas ruangan.';
+        }
+        current[idx] = _PlacedElement(
+          element: p.element,
+          instanceIndex: p.instanceIndex,
+          x: nx,
+          y: ny,
+        );
+      }
+    } else if (q.contains('kosong') || q.contains('pintu')) {
+      final cleared = _makeMockLayout();
+      current
+        ..clear()
+        ..addAll(cleared);
+      feedback = 'Koridor depan pintu masuk sudah dikosongkan.';
+    } else {
+      // Penataan ulang otomatis bebas koridor pintu masuk
+      final refreshed = _makeMockLayout();
+      current
+        ..clear()
+        ..addAll(refreshed);
+      feedback = 'Denah ditata ulang bebas koridor akses masuk.';
+    }
+
     setState(() {
       _revisionNotes.add(note);
       _revisionController.clear();
+      _hasPreview = true;
+      _confirmed = false;
+      _layout
+        ..clear()
+        ..addAll(current);
+      _errors
+        ..clear()
+        ..addAll(_validateLayout(current));
+      _warnings
+        ..clear()
+        ..addAll(_findOverlaps(current));
     });
-    showPixelSnack(
-      context,
-      'Instruksi dicatat untuk demo. AI belum aktif dan denah belum diubah.',
-    );
+    showPixelSnack(context, feedback, mascot: MascotPose.merayakan);
   }
 
-  void _confirmBlueprint(AiemControllers controllers) {
+  String _buildSvgString() {
+    final rw = _roomLength ?? 20;
+    final rh = _roomWidth ?? 12;
+    const scale = 40.0;
+    const pad = 48.0;
+    final svgW = rw * scale + pad * 2;
+    final svgH = rh * scale + pad * 2;
+    final buf = StringBuffer()
+      ..writeln(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgW.toStringAsFixed(0)} ${svgH.toStringAsFixed(0)}">',
+      )
+      ..writeln(
+        '  <rect width="${svgW.toStringAsFixed(0)}" height="${svgH.toStringAsFixed(0)}" fill="#F6F8FF"/>',
+      )
+      ..writeln(
+        '  <rect x="$pad" y="$pad" width="${(rw * scale).toStringAsFixed(1)}" height="${(rh * scale).toStringAsFixed(1)}" fill="#FFFFFF" stroke="#102E66" stroke-width="3" rx="8"/>',
+      )
+      ..writeln(
+        '  <text x="$pad" y="30" fill="#102E66" font-family="sans-serif" font-size="16" font-weight="bold">AIEM Blueprint 2D (${rw.toStringAsFixed(1)}m x ${rh.toStringAsFixed(1)}m) — Pintu Masuk: ${_entrance.label}</text>',
+      );
+
+    for (final p in _layout) {
+      final ex = pad + p.x * scale;
+      final ey = pad + p.y * scale;
+      final ew = p.element.width * scale;
+      final eh = p.element.height * scale;
+      final label = p.displayLabel
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;');
+      buf
+        ..writeln(
+          '  <rect x="${ex.toStringAsFixed(1)}" y="${ey.toStringAsFixed(1)}" width="${ew.toStringAsFixed(1)}" height="${eh.toStringAsFixed(1)}" fill="#EBF1FF" stroke="#245BCE" stroke-width="2" rx="6"/>',
+        )
+        ..writeln(
+          '  <text x="${(ex + ew / 2).toStringAsFixed(1)}" y="${(ey + eh / 2).toStringAsFixed(1)}" fill="#102E66" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">$label</text>',
+        )
+        ..writeln(
+          '  <text x="${(ex + ew / 2).toStringAsFixed(1)}" y="${(ey + eh / 2 + 16).toStringAsFixed(1)}" fill="#2257B6" font-family="sans-serif" font-size="10" text-anchor="middle">(${p.x.toStringAsFixed(1)}, ${p.y.toStringAsFixed(1)}) m</text>',
+        );
+    }
+
+    buf.writeln('</svg>');
+    return buf.toString();
+  }
+
+  Future<void> _downloadJpg() async {
+    if (!_hasPreview || _errors.isNotEmpty) return;
+    try {
+      final boundary = _previewBoundaryKey.currentContext?.findRenderObject()
+          as RenderRepaintBoundary?;
+      if (boundary == null) {
+        throw Exception('Pratinjau denah belum siap diekspor.');
+      }
+      final image = await boundary.toImage(pixelRatio: 3.0);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) {
+        throw Exception('Gagal membaca piksel gambar denah.');
+      }
+      final decoded = img.decodePng(byteData.buffer.asUint8List());
+      if (decoded == null) {
+        throw Exception('Gagal mengonversi gambar ke JPG.');
+      }
+      // Komposit di atas latar putih agar JPG tidak memiliki latar hitam
+      final canvas = img.Image(
+        width: decoded.width,
+        height: decoded.height,
+        numChannels: 3,
+      );
+      img.fill(canvas, color: img.ColorRgb8(255, 255, 255));
+      img.compositeImage(canvas, decoded);
+      final jpgBytes = img.encodeJpg(canvas, quality: 92);
+
+      Directory outDir = Directory.systemTemp;
+      if (!kIsWeb && Platform.isAndroid) {
+        final dl = Directory('/storage/emulated/0/Download');
+        if (await dl.exists()) outDir = dl;
+      }
+      final rawTitle = _blueprintTitleController.text.trim().isEmpty
+          ? 'AIEM_Blueprint'
+          : _blueprintTitleController.text.trim();
+      final clean = rawTitle.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+      final fileName =
+          clean.toLowerCase().endsWith('.jpg') ? clean : '$clean.jpg';
+      final file = File('${outDir.path}${Platform.pathSeparator}$fileName');
+      await file.writeAsBytes(jpgBytes, flush: true);
+      if (!mounted) return;
+      showPixelSnack(
+        context,
+        'Denah .JPG tersimpan di ${file.path}',
+        mascot: MascotPose.merayakan,
+      );
+      await OpenFilex.open(file.path);
+    } catch (e) {
+      if (!mounted) return;
+      showPixelSnack(
+        context,
+        'Gagal mengekspor .JPG: $e',
+        mascot: MascotPose.sedih,
+      );
+    }
+  }
+
+  Future<void> _downloadSvg() async {
+    if (!_hasPreview || _errors.isNotEmpty) return;
+    try {
+      final svg = _buildSvgString();
+      Directory outDir = Directory.systemTemp;
+      if (!kIsWeb && Platform.isAndroid) {
+        final dl = Directory('/storage/emulated/0/Download');
+        if (await dl.exists()) outDir = dl;
+      }
+      final rawTitle = _blueprintTitleController.text.trim().isEmpty
+          ? 'AIEM_Blueprint'
+          : _blueprintTitleController.text.trim();
+      final clean = rawTitle.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+      final fileName =
+          clean.toLowerCase().endsWith('.svg') ? clean : '$clean.svg';
+      final file = File('${outDir.path}${Platform.pathSeparator}$fileName');
+      await file.writeAsBytes(utf8.encode(svg), flush: true);
+      if (!mounted) return;
+      showPixelSnack(
+        context,
+        'Denah .SVG tersimpan di ${file.path}',
+        mascot: MascotPose.merayakan,
+      );
+      await OpenFilex.open(file.path);
+    } catch (e) {
+      if (!mounted) return;
+      showPixelSnack(
+        context,
+        'Gagal mengekspor .SVG: $e',
+        mascot: MascotPose.sedih,
+      );
+    }
+  }
+
+  Future<void> _confirmBlueprint(AiemControllers controllers) async {
     if (!_hasPreview || _errors.isNotEmpty || _confirmed) return;
-    if (_blueprintTitleController.text.trim().isEmpty) {
+    final title = _blueprintTitleController.text.trim();
+    if (title.isEmpty) {
       showPixelSnack(context, 'Judul Blueprint wajib diisi.');
       return;
     }
-    controllers.comms.uploadDocument(
-      title: _blueprintTitleController.text.trim(),
-      category: DocumentCategory.blueprint,
-      access: _blueprintAccess,
-      fileType: 'SVG',
-    );
-    setState(() => _confirmed = true);
-    showPixelSnack(
-      context,
-      'Blueprint tersimpan di Brankas Dokumen.',
-      mascot: MascotPose.merayakan,
-    );
+    try {
+      final svgBytes = Uint8List.fromList(utf8.encode(_buildSvgString()));
+      final fname = title.toLowerCase().endsWith('.svg') ? title : '$title.svg';
+      await controllers.comms.uploadPhysicalDocument(
+        title: title,
+        category: DocumentCategory.blueprint,
+        access: _blueprintAccess,
+        filename: fname,
+        bytes: svgBytes,
+      );
+      if (!mounted) return;
+      setState(() => _confirmed = true);
+      showPixelSnack(
+        context,
+        'Blueprint .SVG tersimpan di Brankas Dokumen.',
+        mascot: MascotPose.merayakan,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      showPixelSnack(
+        context,
+        e.toString().replaceFirst('Exception: ', ''),
+        mascot: MascotPose.sedih,
+      );
+    }
   }
 
   @override
@@ -413,6 +726,7 @@ class _BlueprintPageState extends State<BlueprintPage> {
             ),
           const SizedBox(height: 10),
           DropdownButtonFormField<_RoomShape>(
+            isExpanded: true,
             initialValue: _shape,
             decoration: const InputDecoration(
               labelText: 'Bentuk dasar ruangan',
@@ -435,6 +749,7 @@ class _BlueprintPageState extends State<BlueprintPage> {
           ),
           const SizedBox(height: 10),
           DropdownButtonFormField<_EntranceSide>(
+            isExpanded: true,
             initialValue: _entrance,
             decoration: const InputDecoration(labelText: 'Posisi akses masuk'),
             items: _EntranceSide.values
@@ -512,6 +827,15 @@ class _BlueprintPageState extends State<BlueprintPage> {
                           ),
                         ],
                       ),
+                    ),
+                    IconButton(
+                      tooltip: 'Edit ${element.type.label}',
+                      icon: const Icon(
+                        Iconsax.edit_2_copy,
+                        size: 18,
+                        color: AppColors.primary,
+                      ),
+                      onPressed: () => _editElement(element),
                     ),
                     IconButton(
                       tooltip: 'Hapus ${element.type.label}',
@@ -643,6 +967,7 @@ class _BlueprintPageState extends State<BlueprintPage> {
                 roomLength > 0 &&
                 roomWidth > 0)
               _BlueprintPreview(
+                boundaryKey: _previewBoundaryKey,
                 roomLength: roomLength,
                 roomWidth: roomWidth,
                 shape: _shape,
@@ -658,6 +983,31 @@ class _BlueprintPageState extends State<BlueprintPage> {
               ),
             const SizedBox(height: 12),
             _buildValidationSummary(),
+            if (_errors.isEmpty && _layout.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: PixelButton(
+                      label: 'Unduh .JPG',
+                      icon: Iconsax.gallery_export_copy,
+                      expand: true,
+                      onPressed: _downloadJpg,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: PixelButton(
+                      label: 'Unduh .SVG',
+                      icon: Iconsax.document_download_copy,
+                      variant: PixelButtonVariant.secondary,
+                      expand: true,
+                      onPressed: _downloadSvg,
+                    ),
+                  ),
+                ],
+              ),
+            ],
             if (_layout.isNotEmpty) ...[
               const SizedBox(height: 12),
               ..._layout.map(_buildCoordinateRow),
@@ -701,9 +1051,9 @@ class _BlueprintPageState extends State<BlueprintPage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(
-        '${element.id} • ${element.type.label} • '
+        '${placed.instanceId} • ${placed.displayLabel} • '
         'x=${placed.x.toStringAsFixed(1)}, y=${placed.y.toStringAsFixed(1)} • '
-        '${element.width}×${element.height} m • qty ${element.quantity}',
+        '${element.width}×${element.height} m',
         style: AppText.mono(size: 10, letterSpacing: 0.2),
       ),
     );
@@ -734,6 +1084,7 @@ class _BlueprintPageState extends State<BlueprintPage> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<DocumentAccess>(
+            isExpanded: true,
             icon: const Icon(Iconsax.arrow_down_1_copy, size: 20),
             initialValue: _blueprintAccess,
             decoration: const InputDecoration(labelText: 'Hak akses'),
@@ -784,7 +1135,9 @@ class _BlueprintPageState extends State<BlueprintPage> {
 }
 
 class _AddBlueprintElementDialog extends StatefulWidget {
-  const _AddBlueprintElementDialog();
+  final _BlueprintElement? initial;
+
+  const _AddBlueprintElementDialog({this.initial});
 
   @override
   State<_AddBlueprintElementDialog> createState() =>
@@ -793,11 +1146,27 @@ class _AddBlueprintElementDialog extends StatefulWidget {
 
 class _AddBlueprintElementDialogState
     extends State<_AddBlueprintElementDialog> {
-  final _widthController = TextEditingController(text: '2');
-  final _heightController = TextEditingController(text: '2');
-  final _quantityController = TextEditingController(text: '1');
-  _ElementType _type = _ElementType.booth;
+  late final TextEditingController _widthController;
+  late final TextEditingController _heightController;
+  late final TextEditingController _quantityController;
+  late _ElementType _type;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final init = widget.initial;
+    _widthController = TextEditingController(
+      text: init != null ? init.width.toString() : '2',
+    );
+    _heightController = TextEditingController(
+      text: init != null ? init.height.toString() : '2',
+    );
+    _quantityController = TextEditingController(
+      text: init != null ? init.quantity.toString() : '1',
+    );
+    _type = init?.type ?? _ElementType.booth;
+  }
 
   @override
   void dispose() {
@@ -837,8 +1206,9 @@ class _AddBlueprintElementDialogState
 
   @override
   Widget build(BuildContext context) {
+    final isEdit = widget.initial != null;
     return AlertDialog(
-      title: const Text('Tambah elemen denah'),
+      title: Text(isEdit ? 'Edit elemen denah' : 'Tambah elemen denah'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -895,7 +1265,11 @@ class _AddBlueprintElementDialogState
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Batal'),
         ),
-        PixelButton(label: 'Tambah', compact: true, onPressed: _submit),
+        PixelButton(
+          label: isEdit ? 'Simpan' : 'Tambah',
+          compact: true,
+          onPressed: _submit,
+        ),
       ],
     );
   }
@@ -951,6 +1325,7 @@ class _ValidationMessage extends StatelessWidget {
 }
 
 class _BlueprintPreview extends StatelessWidget {
+  final GlobalKey boundaryKey;
   final double roomLength;
   final double roomWidth;
   final _RoomShape shape;
@@ -958,6 +1333,7 @@ class _BlueprintPreview extends StatelessWidget {
   final List<_PlacedElement> layout;
 
   const _BlueprintPreview({
+    required this.boundaryKey,
     required this.roomLength,
     required this.roomWidth,
     required this.shape,
@@ -976,22 +1352,25 @@ class _BlueprintPreview extends StatelessWidget {
           style: AppText.caption,
         ),
         const SizedBox(height: 8),
-        Container(
-          height: 240,
-          clipBehavior: Clip.hardEdge,
-          decoration: BoxDecoration(
-            color: AppColors.paper,
-            borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-            border: Border.all(color: AppColors.line),
-          ),
-          child: CustomPaint(
-            painter: _BlueprintPainter(
-              roomLength: roomLength,
-              roomWidth: roomWidth,
-              entrance: entrance,
-              layout: layout,
+        RepaintBoundary(
+          key: boundaryKey,
+          child: Container(
+            height: 240,
+            clipBehavior: Clip.hardEdge,
+            decoration: BoxDecoration(
+              color: AppColors.paper,
+              borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+              border: Border.all(color: AppColors.line),
             ),
-            child: const SizedBox.expand(),
+            child: CustomPaint(
+              painter: _BlueprintPainter(
+                roomLength: roomLength,
+                roomWidth: roomWidth,
+                entrance: entrance,
+                layout: layout,
+              ),
+              child: const SizedBox.expand(),
+            ),
           ),
         ),
       ],
@@ -1077,7 +1456,7 @@ class _BlueprintPainter extends CustomPainter {
       );
       _drawLabel(
         canvas,
-        '${element.type.label} ×${element.quantity}',
+        placed.displayLabel,
         rect,
         color,
       );

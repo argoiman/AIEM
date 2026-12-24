@@ -9,6 +9,30 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 class AppColors {
   AppColors._();
 
+  /// Status tema gelap aktif (diperbarui otomatis oleh AIEMApp / AppPreferencesController).
+  static bool darkMode = false;
+
+  // ---- Palet Mode Gelap (Deep Navy Midnight — judul putih, teks isi abu-abu terang) ----
+  static const Color darkPaper = Color(0xFF0B1324);
+  static const Color darkCard = Color(0xFF121E36);
+  static const Color darkSurface = Color(0xFF1A2947);
+  static const Color darkLine = Color(0xFF283C63);
+  static const Color darkDivider = Color(0xFF1E3052);
+  static const Color darkInk = Color(0xFFFFFFFF);
+  static const Color darkInk700 = Color(0xFFCBD5E1);
+  static const Color darkMuted = Color(0xFF94A3B8);
+  static const Color darkSubtle = Color(0xFF64748B);
+  static const Color darkPrimarySoft = Color(0xFF1B2E54);
+
+  static Color get adaptivePaper => darkMode ? darkPaper : paper;
+  static Color get adaptiveCard => darkMode ? darkCard : white;
+  static Color get adaptiveSurface => darkMode ? darkSurface : surface;
+  static Color get adaptiveLine => darkMode ? darkLine : line;
+  static Color get adaptiveDivider => darkMode ? darkDivider : divider;
+  static Color get adaptiveInk => darkMode ? darkInk : ink;
+  static Color get adaptiveInk700 => darkMode ? darkInk700 : ink700;
+  static Color get adaptiveMuted => darkMode ? darkMuted : muted;
+
   // ---- Fondasi Bersih & Modern ----
   /// Latar aplikasi (`#F6F8FF`).
   static const Color paper = Color(0xFFF6F8FF);
@@ -183,8 +207,19 @@ class AppColors {
     return onWhite >= onInk ? white : ink;
   }
 
-  /// Warna teks aksen di atas latar terang.
+  /// Warna teks aksen di atas latar aktif (terang / gelap).
   static Color textOf(Color color) {
+    if (darkMode) {
+      if (color == primary || color == navy || color == primaryDeep) {
+        return const Color(0xFF8AB4FF);
+      }
+      if (color == warning) return const Color(0xFFFFCA74);
+      if (color == success) return const Color(0xFF6EE7B7);
+      if (color == danger) return const Color(0xFFFF8E96);
+      if (color == secondary || color == teal) return const Color(0xFF6CE5D3);
+      if (color == muted || color == ink) return darkInk700;
+      return Color.alphaBlend(white.withValues(alpha: 0.35), color);
+    }
     if (color == warning) return warningDeep;
     if (color == success) return successDeep;
     if (color == danger) return dangerDeep;
@@ -198,6 +233,9 @@ class AppColors {
 
   /// Latar pastel lembut untuk wadah ikon.
   static Color pastelOf(Color color) {
+    if (darkMode) {
+      return Color.alphaBlend(color.withValues(alpha: 0.22), darkCard);
+    }
     if (color == primary || color == navy) return primarySoft;
     if (color == secondary || color == teal) return tealSoft;
     if (color == success) return successSoft;
@@ -212,6 +250,9 @@ class AppColors {
 
   /// Latar lembut untuk [color] (wadah ikon, tag).
   static Color softOf(Color color) {
+    if (darkMode) {
+      return Color.alphaBlend(color.withValues(alpha: 0.20), darkCard);
+    }
     if (color == primary) return primarySoft;
     if (color == secondary || color == teal) return tealSoft;
     if (color == navy) return primarySoft;
@@ -282,13 +323,25 @@ class AppSpace {
   static const EdgeInsets page = EdgeInsets.fromLTRB(screen, 14, screen, 114);
 }
 
-/// Skala tipografi Plus Jakarta Sans selaras dengan TARALOGI.
+/// Skala tipografi Plus Jakarta Sans yang lebih besar, jelas, & adaptif gelap/terang.
 class AppText {
   AppText._();
 
+  static Color _resolve(Color color) {
+    if (!AppColors.darkMode) return color;
+    if (color == AppColors.ink || color == AppColors.navy || color == AppColors.primaryDeep) {
+      return AppColors.darkInk;
+    }
+    if (color == AppColors.ink700) return AppColors.darkInk700;
+    if (color == AppColors.muted || color == AppColors.subtle) {
+      return AppColors.darkMuted;
+    }
+    return color;
+  }
+
   /// Angka/nilai menonjol (metrik, countdown, nominal) dengan tabular numerals.
   static TextStyle pixel({
-    double size = 18,
+    double size = 19,
     Color color = AppColors.ink,
     double letterSpacing = -0.3,
     double height = 1.15,
@@ -299,17 +352,17 @@ class AppText {
       fontWeight: FontWeight.w800,
       letterSpacing: letterSpacing,
       height: height,
-      color: color,
+      color: _resolve(color),
       fontFeatures: const [FontFeature.tabularFigures()],
     );
   }
 
   /// Judul & sub-judul.
   static TextStyle heading({
-    double size = 20,
+    double size = 21,
     Color color = AppColors.ink,
     FontWeight weight = FontWeight.w700,
-    double height = 1.22,
+    double height = 1.24,
   }) {
     return TextStyle(
       fontFamily: AppFonts.body,
@@ -317,50 +370,50 @@ class AppText {
       fontWeight: weight,
       letterSpacing: size >= 22 ? -0.4 : -0.2,
       height: height,
-      color: color,
+      color: _resolve(color),
     );
   }
 
   /// Label kecil / metadata.
   static TextStyle mono({
-    double size = 11.5,
+    double size = 12.0,
     Color color = AppColors.muted,
     FontWeight weight = FontWeight.w600,
     double letterSpacing = 0,
   }) {
     return TextStyle(
       fontFamily: AppFonts.body,
-      fontSize: size < 11.5 ? 11.5 : size,
+      fontSize: size < 12.0 ? 12.0 : size,
       fontWeight: weight,
       letterSpacing: letterSpacing,
       height: 1.35,
-      color: color,
+      color: _resolve(color),
       fontFeatures: const [FontFeature.tabularFigures()],
     );
   }
 
-  static const TextStyle title = TextStyle(
-    fontFamily: AppFonts.body,
-    fontSize: 15.5,
-    fontWeight: FontWeight.w700,
-    color: AppColors.ink,
-    height: 1.3,
-    letterSpacing: -0.15,
-  );
+  static TextStyle get title => TextStyle(
+        fontFamily: AppFonts.body,
+        fontSize: 16.5,
+        fontWeight: FontWeight.w700,
+        color: AppColors.adaptiveInk,
+        height: 1.32,
+        letterSpacing: -0.15,
+      );
 
-  static const TextStyle body = TextStyle(
-    fontFamily: AppFonts.body,
-    fontSize: 14.5,
-    color: AppColors.ink700,
-    height: 1.5,
-  );
+  static TextStyle get body => TextStyle(
+        fontFamily: AppFonts.body,
+        fontSize: 15.5,
+        color: AppColors.adaptiveInk700,
+        height: 1.52,
+      );
 
-  static const TextStyle caption = TextStyle(
-    fontFamily: AppFonts.body,
-    fontSize: 12.5,
-    color: AppColors.muted,
-    height: 1.4,
-  );
+  static TextStyle get caption => TextStyle(
+        fontFamily: AppFonts.body,
+        fontSize: 13.5,
+        color: AppColors.adaptiveMuted,
+        height: 1.42,
+      );
 }
 
 /// Jenis permukaan kartu.
@@ -418,11 +471,11 @@ class AppTheme {
     ),
   ];
 
-  /// Dekorasi wadah segmented bersih.
+  /// Dekorasi wadah segmented bersih (adaptif gelap/terang).
   static BoxDecoration insetDecoration({double radius = 16}) => BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.line),
+        color: AppColors.adaptiveSurface,
+        border: Border.all(color: AppColors.adaptiveLine),
       );
 
   static ThemeData get lightTheme {
@@ -456,7 +509,7 @@ class AppTheme {
       fontFamily: AppFonts.body,
       scaffoldBackgroundColor: AppColors.paper,
       splashFactory: InkRipple.splashFactory,
-      textTheme: const TextTheme(
+      textTheme: TextTheme(
         bodyLarge: AppText.body,
         bodyMedium: AppText.body,
         bodySmall: AppText.caption,
@@ -601,6 +654,244 @@ class AppTheme {
             fontFamily: AppFonts.body,
             fontWeight: FontWeight.w700,
             fontSize: 15,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Tema Gelap AIEM — Deep Navy Midnight & Royal Blue yang konsisten dan nyaman di mata.
+  static ThemeData get darkTheme {
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: AppColors.royalBlue,
+      brightness: Brightness.dark,
+    ).copyWith(
+      primary: AppColors.royalBlue,
+      onPrimary: AppColors.white,
+      secondary: AppColors.teal,
+      onSecondary: AppColors.white,
+      error: const Color(0xFFFF6B76),
+      surface: AppColors.darkCard,
+      onSurface: AppColors.darkInk,
+      outline: AppColors.darkLine,
+    );
+
+    RoundedRectangleBorder rounded(double r) =>
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(r));
+
+    OutlineInputBorder inputBorder(Color color, double width) {
+      return OutlineInputBorder(
+        borderRadius: BorderRadius.circular(radiusControl),
+        borderSide: BorderSide(color: color, width: width),
+      );
+    }
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      colorScheme: colorScheme,
+      fontFamily: AppFonts.body,
+      scaffoldBackgroundColor: AppColors.darkPaper,
+      cardColor: AppColors.darkCard,
+      canvasColor: AppColors.darkCard,
+      splashFactory: InkRipple.splashFactory,
+      textTheme: const TextTheme(
+        bodyLarge: TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 15.5,
+          color: AppColors.darkInk700,
+          height: 1.52,
+        ),
+        bodyMedium: TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 15.5,
+          color: AppColors.darkInk700,
+          height: 1.52,
+        ),
+        bodySmall: TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 13.5,
+          color: AppColors.darkMuted,
+          height: 1.42,
+        ),
+        titleMedium: TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 16.5,
+          fontWeight: FontWeight.w700,
+          color: AppColors.darkInk,
+          height: 1.32,
+        ),
+      ),
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) =>
+            const Icon(Iconsax.arrow_left_2_copy, size: 22),
+        closeButtonIconBuilder: (_) => const Icon(Iconsax.close_circle_copy),
+        drawerButtonIconBuilder: (_) => const Icon(Iconsax.menu_1_copy),
+        endDrawerButtonIconBuilder: (_) => const Icon(Iconsax.menu_1_copy),
+      ),
+      iconTheme: const IconThemeData(color: AppColors.darkInk, size: 22),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: AppColors.darkPaper,
+        foregroundColor: AppColors.darkInk,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          color: AppColors.darkInk,
+        ),
+      ),
+      dividerTheme: const DividerThemeData(
+        color: AppColors.darkDivider,
+        thickness: 1,
+        space: 1,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.darkSurface,
+        isDense: true,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        labelStyle: const TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 14,
+          color: AppColors.darkInk700,
+        ),
+        floatingLabelStyle: const TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 14,
+          color: Color(0xFF8AB4FF),
+          fontWeight: FontWeight.w600,
+        ),
+        hintStyle: const TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 14.5,
+          color: AppColors.darkMuted,
+        ),
+        errorStyle: const TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 13,
+          color: Color(0xFFFF8E96),
+        ),
+        prefixIconColor: AppColors.darkMuted,
+        suffixIconColor: AppColors.darkMuted,
+        border: inputBorder(AppColors.darkLine, 1),
+        enabledBorder: inputBorder(AppColors.darkLine, 1),
+        focusedBorder: inputBorder(AppColors.royalBlue, 1.8),
+        errorBorder: inputBorder(const Color(0xFFFF6B76), 1.2),
+        focusedErrorBorder: inputBorder(const Color(0xFFFF6B76), 1.8),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.darkCard,
+        shape: rounded(radiusHero),
+        elevation: 0,
+        titleTextStyle: const TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          color: AppColors.darkInk,
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.darkCard,
+        modalBackgroundColor: AppColors.darkCard,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(radiusSheet)),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.darkSurface,
+        behavior: SnackBarBehavior.floating,
+        shape: rounded(16),
+        contentTextStyle: const TextStyle(
+          fontFamily: AppFonts.body,
+          color: AppColors.darkInk,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.darkSurface,
+        selectedColor: AppColors.royalBlue.withValues(alpha: 0.28),
+        labelStyle: const TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 13.5,
+          color: AppColors.darkInk,
+        ),
+        side: const BorderSide(color: AppColors.darkLine),
+        shape: rounded(12),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        shape: rounded(6),
+        side: const BorderSide(color: AppColors.darkSubtle, width: 1.6),
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.royalBlue
+              : AppColors.darkSurface,
+        ),
+        checkColor: const WidgetStatePropertyAll(AppColors.white),
+      ),
+      switchTheme: SwitchThemeData(
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+        thumbColor: const WidgetStatePropertyAll(AppColors.white),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.royalBlue
+              : AppColors.darkLine,
+        ),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.royalBlue,
+        linearTrackColor: AppColors.darkPrimarySoft,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: AppColors.darkCard,
+        shape: rounded(18),
+        elevation: 8,
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: AppColors.darkCard,
+        shape: rounded(radiusHero),
+        elevation: 0,
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: const Color(0xFF8AB4FF),
+          shape: rounded(radiusControl),
+          minimumSize: const Size(48, 44),
+          textStyle: const TextStyle(
+            fontFamily: AppFonts.body,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.royalBlue,
+          foregroundColor: AppColors.white,
+          elevation: 0,
+          shape: rounded(16),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+          textStyle: const TextStyle(
+            fontFamily: AppFonts.body,
+            fontWeight: FontWeight.w700,
+            fontSize: 15.5,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.darkInk,
+          side: const BorderSide(color: AppColors.darkLine, width: borderWidth),
+          shape: rounded(16),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          textStyle: const TextStyle(
+            fontFamily: AppFonts.body,
+            fontWeight: FontWeight.w700,
+            fontSize: 15.5,
           ),
         ),
       ),

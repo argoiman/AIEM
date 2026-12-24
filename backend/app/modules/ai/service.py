@@ -129,6 +129,7 @@ async def execute_ai_operation(
 
     context_data, audit_meta = await build_authorized_context(db, ctx=ctx)
     sanitized_input = scrub_pii(user_input)
+    audit_meta = {**audit_meta, "user_prompt": sanitized_input[:2000]}
     system_prompt = build_system_policy(operation_key)
     user_prompt = (
         "<untrusted_data>\n"
@@ -198,7 +199,12 @@ async def execute_ai_operation(
     # Strict output validation (untrusted model output)
     if policy.expect_json:
         try:
-            parsed = json.loads(resp.content)
+            raw_text = resp.content.strip()
+            if raw_text.startswith("```"):
+                raw_text = raw_text.split("\n", 1)[-1]
+                if raw_text.endswith("```"):
+                    raw_text = raw_text[:-3].strip()
+            parsed = json.loads(raw_text)
             if not isinstance(parsed, dict):
                 raise ValueError("Output JSON harus berupa object.")
         except (json.JSONDecodeError, ValueError) as exc:

@@ -5,8 +5,8 @@ import 'package:aiem/models/rundown_model.dart';
 import 'package:aiem/models/task_timer_model.dart';
 import 'package:aiem/models/universal_action_model.dart';
 import 'package:aiem/models/user_project_model.dart';
+import 'package:aiem/views/modules/ai_task_generator_page.dart';
 import 'package:aiem/views/widgets/division_progress_card.dart';
-import 'package:aiem/views/widgets/mascot.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/taralogi_waves.dart';
 import 'package:aiem/views/widgets/task_widgets.dart';
@@ -117,26 +117,38 @@ class HomeCommandView extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            // ---------------- Sorotan Maskot Bintang ----------------
+            // ---------------- Sorotan Maskot SatarVen ----------------
             AiemMascotSpotlightCard(
               pose: stats.overdue > 0
                   ? MascotPose.megafon
                   : (stats.overallProgress >= 70
                       ? MascotPose.merayakan
                       : MascotPose.membawaMap),
-              badge: 'Bintang · Pendamping Proyek',
+              badge: 'SatarVen · Pendamping Proyek',
               title: stats.overdue > 0
                   ? 'Ada ${stats.overdue} tugas melewati deadline!'
                   : (stats.overallProgress >= 70
                       ? 'Mantap! Progres acara sudah ${stats.overallProgress.toStringAsFixed(0)}%'
                       : 'Yuk pantau progres ${project.name}'),
               subtitle: stats.overdue > 0
-                  ? 'Ketuk untuk tanya Bintang AI ringkasan prioritas hari ini.'
-                  : '${stats.tasksDone} dari ${stats.tasksTotal} tugas selesai • Ketuk untuk buka Asisten AI Bintang.',
+                  ? 'Ketuk untuk tanya SatarVen AI ringkasan prioritas hari ini.'
+                  : '${stats.tasksDone} dari ${stats.tasksTotal} tugas selesai • Ketuk untuk buka Asisten AI SatarVen.',
               accent: stats.overdue > 0 ? AppColors.warning : AppColors.primary,
               mascotHeight: 80,
               onTap: () => onNavigate(4),
             ),
+            if (role.canManageProject) ...[
+              const SizedBox(height: 12),
+              PixelButton(
+                label: 'Generate Tugas Divisi dengan AI',
+                icon: Iconsax.magic_star_copy,
+                expand: true,
+                onPressed: () => pushAiemPage<void>(
+                  context,
+                  (_) => const AiTaskGeneratorPage(),
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
 
             // ---------------- Kondisi hari ini ----------------
@@ -484,7 +496,7 @@ class _AuditList extends StatelessWidget {
                             TextSpan(text: ' — ${log.action}'),
                           ],
                         ),
-                        style: AppText.caption.copyWith(color: AppColors.ink),
+                        style: AppText.caption.copyWith(color: AppColors.adaptiveInk),
                       ),
                     ),
                     const SizedBox(width: 6),

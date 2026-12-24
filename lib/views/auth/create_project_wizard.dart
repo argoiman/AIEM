@@ -21,6 +21,7 @@ class CreateProjectWizard extends StatefulWidget {
 
 class _CreateProjectWizardState extends State<CreateProjectWizard> {
   int _currentStep = 0;
+  bool _isSubmitting = false;
   final _infoFormKey = GlobalKey<FormState>();
 
   final _nameController = TextEditingController();
@@ -99,7 +100,7 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
     });
   }
 
-  void _handleNextOrSubmit(AuthProjectController auth) {
+  Future<void> _handleNextOrSubmit(AuthProjectController auth) async {
     if (_currentStep == 0) {
       if (!(_infoFormKey.currentState?.validate() ?? false)) return;
       setState(() => _currentStep = 1);
@@ -118,15 +119,29 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
       return;
     }
 
-    auth.createProject(
-      name: _nameController.text,
-      description: _descriptionController.text,
-      eventDate: _selectedDate,
-      location: _locationController.text,
-      templateName: _selectedTemplate.name,
-      divisionDrafts: _divisionDrafts,
-    );
-    if (mounted) Navigator.of(context).pop();
+    if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
+    try {
+      await auth.createProjectOnBackend(
+        name: _nameController.text,
+        description: _descriptionController.text,
+        eventDate: _selectedDate,
+        location: _locationController.text,
+        templateName: _selectedTemplate.name,
+        divisionDrafts: _divisionDrafts,
+      );
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        showPixelSnack(
+          context,
+          e.toString().replaceFirst('Exception: ', ''),
+          mascot: MascotPose.sedih,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   @override
@@ -254,7 +269,7 @@ class _CreateProjectWizardState extends State<CreateProjectWizard> {
                 Expanded(
                   child: Text(
                     'Anda otomatis menjadi Ketua Pelaksana pada proyek ini.',
-                    style: AppText.caption.copyWith(color: AppColors.ink),
+                    style: AppText.caption.copyWith(color: AppColors.adaptiveInk),
                   ),
                 ),
               ],

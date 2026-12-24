@@ -178,9 +178,86 @@ class AiGatewayController extends ChangeNotifier {
   List<AiChatMessage> thread(String projectId) =>
       List.unmodifiable(_threads[projectId] ?? const []);
 
+  /// Muat riwayat percakapan SatarVen AI dari MySQL untuk proyek aktif.
+  Future<void> loadHistory(String projectId) async {
+    final apiClient = auth.apiClient;
+    if (apiClient == null || !auth.isBackendConnected) return;
+    final token = await auth.getAccessToken();
+    if (token == null || token.isEmpty) return;
+    try {
+      final resp = await apiClient.get(
+        '/projects/$projectId/ai/assistant/history',
+        accessToken: token,
+      );
+      if (resp is! List) return;
+      final restored = <AiChatMessage>[];
+      for (final row in resp) {
+        if (row is! Map<String, dynamic>) continue;
+        final prompt = row['prompt']?.toString().trim() ?? '';
+        final answer = row['answer']?.toString().trim() ?? '';
+        if (answer.isEmpty) continue;
+        final ts = DateTime.tryParse(row['created_at']?.toString() ?? '')
+                ?.toLocal() ??
+            DateTime.now();
+        final scopes = (row['context_scopes'] as List?)
+                ?.map((e) => _scopeLabel(e.toString()))
+                .toList() ??
+            const <String>[];
+        if (prompt.isNotEmpty) {
+          restored.add(
+            AiChatMessage(text: prompt, fromUser: true, sentAt: ts),
+          );
+        }
+        restored.add(
+          AiChatMessage(
+            text: answer,
+            fromUser: false,
+            sentAt: ts,
+            sources: scopes,
+            isFallback: row['fallback_used'] == true,
+          ),
+        );
+      }
+      _threads[projectId] = restored;
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  String _scopeLabel(String scope) {
+    switch (scope) {
+      case 'project':
+        return 'Info Proyek';
+      case 'divisions':
+        return 'Divisi';
+      case 'tasks_summary':
+        return 'Tugas & Progres';
+      case 'rundown_summary':
+        return 'Rundown';
+      case 'finance_rab_items':
+        return 'Keuangan & RAB';
+      case 'pubdok_requests':
+        return 'Pubdok';
+      case 'restricted_incidents':
+        return 'Keamanan';
+      default:
+        return scope;
+    }
+  }
+
   void clearThread(String projectId) {
     _threads.remove(projectId);
     notifyListeners();
+    final apiClient = auth.apiClient;
+    if (apiClient != null && auth.isBackendConnected) {
+      auth.getAccessToken().then((token) {
+        if (token != null && token.isNotEmpty) {
+          apiClient
+              .delete('/projects/$projectId/ai/assistant/history',
+                  accessToken: token)
+              .catchError((_) => null);
+        }
+      });
+    }
   }
 
   Future<void> ask(String question) async {
@@ -242,6 +319,89 @@ class AiGatewayController extends ChangeNotifier {
     );
     _isLoading = false;
     notifyListeners();
+  }
+
+  /// Generate rekomendasi tugas per divisi sesuai brief acara dari AI Gateway backend.
+  Future<Map<String, dynamic>> generateDivisionTaskPlan({
+    required String eventOverview,
+    required String eventScope,
+    required int targetParticipants,
+    required String preparationDuration,
+    required String keyRequirements,
+    List<String> focusDivisionIds = const [],
+  }) async {
+    final project = auth.activeProject;
+    final apiClient = auth.apiClient;
+    if (project == null || apiClient == null || !auth.isBackendConnected) {
+      throw const ApiException(
+        statusCode: 0,
+        code: 'BACKEND_OFFLINE',
+        message: 'Backend AIEM belum terhubung.',
+      );
+    }
+    final token = await auth.getAccessToken();
+    if (token == null || token.isEmpty) {
+      throw const ApiException(
+        statusCode: 401,
+        code: 'UNAUTHENTICATED',
+        message: 'Sesi login tidak ditemukan. Silakan masuk kembali.',
+      );
+    }
+    final response = await apiClient.post(
+      '/projects/${project.id}/ai/tasks/generate',
+      accessToken: token,
+      body: {
+        'event_overview': eventOverview,
+        'event_scope': eventScope,
+        'target_participants': targetParticipants,
+        'preparation_duration': preparationDuration,
+        'key_requirements': keyRequirements,
+        'focus_division_ids': focusDivisionIds,
+      },
+    );
+    if (response is! Map<String, dynamic>) {
+      throw const FormatException('Respons AI Task Generator tidak valid.');
+    }
+    _lastProviderUsed = response['provider_used']?.toString();
+    notifyListeners();
+    return response;
+  }
+
+  /// Simpan daftar tugas rekomendasi (yang diceklis / ditambahkan manual) ke MySQL.
+  Future<int> applyGeneratedTasks({
+    String? jobId,
+    required List<Map<String, dynamic>> tasks,
+  }) async {
+    final project = auth.activeProject;
+    final apiClient = auth.apiClient;
+    if (project == null || apiClient == null || !auth.isBackendConnected) {
+      throw const ApiException(
+        statusCode: 0,
+        code: 'BACKEND_OFFLINE',
+        message: 'Backend AIEM belum terhubung.',
+      );
+    }
+    final token = await auth.getAccessToken();
+    if (token == null || token.isEmpty) {
+      throw const ApiException(
+        statusCode: 401,
+        code: 'UNAUTHENTICATED',
+        message: 'Sesi login tidak ditemukan.',
+      );
+    }
+    final response = await apiClient.post(
+      '/projects/${project.id}/ai/tasks/apply',
+      accessToken: token,
+      body: {
+        if (jobId != null && jobId.isNotEmpty) 'job_id': jobId,
+        'tasks': tasks,
+      },
+    );
+    await auth.refreshProjectTasks(project.id);
+    if (response is Map<String, dynamic>) {
+      return (response['created_count'] as num?)?.toInt() ?? tasks.length;
+    }
+    return tasks.length;
   }
 
   Future<AiGatewayResponse> _sendToBackend(AiGatewayRequest request) async {

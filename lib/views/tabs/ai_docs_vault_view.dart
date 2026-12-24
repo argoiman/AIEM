@@ -1,11 +1,14 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:open_filex/open_filex.dart';
 import 'package:aiem/config/api_config.dart';
 import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/config/formatters.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/comms_docs_model.dart';
 import 'package:aiem/views/modules/letters_page.dart';
-import 'package:aiem/views/widgets/mascot.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/taralogi_waves.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -24,14 +27,15 @@ class _AiDocsVaultViewState extends State<AiDocsVaultView> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return Column(
       children: [
         Container(
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-          decoration: const BoxDecoration(
-            color: AppColors.paper,
-            border: Border(bottom: BorderSide(color: AppColors.line)),
+          decoration: BoxDecoration(
+            color: AppColors.adaptivePaper,
+            border: Border(bottom: BorderSide(color: AppColors.adaptiveLine)),
           ),
           child: PixelSegmented<bool>(
             selected: _showVault,
@@ -137,7 +141,7 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
-                                        'Bintang AI terhubung langsung ke Backend AI Gateway '
+                                        'SatarVen AI terhubung langsung ke Backend AI Gateway '
                                         'khusus untuk operasional proyek AIEM aktif Anda.',
                                         style: TextStyle(
                                           fontFamily: AppFonts.body,
@@ -158,16 +162,42 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  PixelTag(
-                    label: c.auth.isBackendConnected
-                        ? 'Backend AI Gateway terhubung${c.ai.lastProviderUsed != null ? " (${c.ai.lastProviderUsed})" : ""}'
-                        : (ApiConfig.isAiGatewayConfigured
-                            ? 'AI Gateway siap (menunggu sesi backend)'
-                            : 'Mode lokal • AI Gateway offline'),
-                    color: c.auth.isBackendConnected
-                        ? AppColors.teal
-                        : AppColors.muted,
-                    icon: Iconsax.cpu_copy,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      PixelTag(
+                        label: c.auth.isBackendConnected
+                            ? 'Backend AI Gateway terhubung${c.ai.lastProviderUsed != null ? " (${c.ai.lastProviderUsed})" : ""}'
+                            : (ApiConfig.isAiGatewayConfigured
+                                ? 'AI Gateway siap (menunggu sesi backend)'
+                                : 'Mode lokal • AI Gateway offline'),
+                        color: c.auth.isBackendConnected
+                            ? AppColors.teal
+                            : AppColors.muted,
+                        icon: Iconsax.cpu_copy,
+                      ),
+                      if (c.auth.isBackendConnected)
+                        InkWell(
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: () async {
+                            await c.ai.loadHistory(project.id);
+                            if (context.mounted) {
+                              showPixelSnack(
+                                context,
+                                'Riwayat percakapan SatarVen disinkronkan.',
+                                mascot: MascotPose.merayakan,
+                              );
+                            }
+                          },
+                          child: PixelTag(
+                            label: 'Riwayat (${(thread.length / 2).ceil()})',
+                            color: AppColors.primary,
+                            icon: Iconsax.clock_copy,
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 14),
                   if (thread.isEmpty) ...[
@@ -232,10 +262,10 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(14, 5, 6, 5),
                   decoration: BoxDecoration(
-                    color: AppColors.white,
+                    color: AppColors.adaptiveCard,
                     borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: AppColors.line),
-                    boxShadow: AppTheme.flatShadow,
+                    border: Border.all(color: AppColors.adaptiveLine),
+                    boxShadow: AppColors.darkMode ? null : AppTheme.flatShadow,
                   ),
                   child: Row(
                     children: [
@@ -321,7 +351,7 @@ class _AiBubble extends StatelessWidget {
                           size: 24,
                         ),
                         const SizedBox(width: 6),
-                        MonoKicker('Bintang · AIEM AI', size: 9.5, color: AppColors.ink),
+                        MonoKicker('SatarVen · AIEM AI', size: 9.5, color: AppColors.ink),
                         if (message.isFallback) ...[
                           const SizedBox(width: 6),
                           const PixelTag(label: 'Failover AI', color: AppColors.teal),
@@ -329,7 +359,13 @@ class _AiBubble extends StatelessWidget {
                       ],
                     ),
                   ),
-                Text(message.text, style: AppText.body.copyWith(fontSize: 13.5, height: 1.4)),
+                if (mine)
+                  Text(
+                    message.text,
+                    style: AppText.body.copyWith(fontSize: 13.5, height: 1.45),
+                  )
+                else
+                  _FormattedAiText(raw: message.text),
                 if (message.sources.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Wrap(
@@ -344,6 +380,184 @@ class _AiBubble extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Merender jawaban teks SatarVen AI agar selalu bersih dan rapi di layar mobile:
+/// mendukung judul, poin bullet, daftar bernomor, teks tebal (**bold**),
+/// serta membersihkan tag <br> atau tabel Markdown mentah jika muncul.
+class _FormattedAiText extends StatelessWidget {
+  final String raw;
+
+  const _FormattedAiText({required this.raw});
+
+  List<InlineSpan> _parseInline(String text, TextStyle base) {
+    final spans = <InlineSpan>[];
+    final reg = RegExp(r'\*\*(.+?)\*\*');
+    int last = 0;
+    for (final m in reg.allMatches(text)) {
+      if (m.start > last) {
+        spans.add(TextSpan(text: text.substring(last, m.start), style: base));
+      }
+      spans.add(
+        TextSpan(
+          text: m.group(1),
+          style: base.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.adaptiveInk,
+          ),
+        ),
+      );
+      last = m.end;
+    }
+    if (last < text.length) {
+      spans.add(TextSpan(text: text.substring(last), style: base));
+    }
+    return spans;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final normalized = raw
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll('\r\n', '\n')
+        .trim();
+
+    final baseStyle = AppText.body.copyWith(fontSize: 13.5, height: 1.48);
+    final lines = normalized.split('\n');
+    final widgets = <Widget>[];
+
+    for (final rawLine in lines) {
+      final line = rawLine.trim();
+      if (line.isEmpty) {
+        if (widgets.isNotEmpty) widgets.add(const SizedBox(height: 6));
+        continue;
+      }
+      // Lewati garis pemisah tabel markdown |---|---|
+      if (RegExp(r'^\|?[\s\-:]+\|[\s\-:|]+$').hasMatch(line)) {
+        continue;
+      }
+
+      // Konversi baris tabel "| Kunci | Nilai |" menjadi bullet rapi
+      if (line.startsWith('|') && line.endsWith('|')) {
+        final cells = line
+            .substring(1, line.length - 1)
+            .split('|')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
+        if (cells.isEmpty) continue;
+        final lowerFirst = cells.first.toLowerCase();
+        if (lowerFirst == 'item' || lowerFirst == 'kolom' || lowerFirst == 'aspek') {
+          continue;
+        }
+        final formatted = cells.length >= 2
+            ? '**${cells.first.replaceAll('**', '')}:** ${cells.sublist(1).join(' — ')}'
+            : cells.first;
+        widgets.add(_buildBullet(formatted, baseStyle));
+        continue;
+      }
+
+      // Heading (# / ## / ###)
+      final headingMatch = RegExp(r'^#{1,4}\s+(.+)$').firstMatch(line);
+      if (headingMatch != null) {
+        widgets.add(
+          Padding(
+            padding: EdgeInsets.only(top: widgets.isEmpty ? 0 : 8, bottom: 4),
+            child: Text(
+              headingMatch.group(1)!.replaceAll('**', ''),
+              style: AppText.title.copyWith(
+                fontSize: 14.5,
+                color: AppColors.adaptiveInk,
+              ),
+            ),
+          ),
+        );
+        continue;
+      }
+
+      // Bullet point (•, -, *)
+      final bulletMatch = RegExp(r'^[•\-\*]\s+(.+)$').firstMatch(line);
+      if (bulletMatch != null) {
+        widgets.add(_buildBullet(bulletMatch.group(1)!, baseStyle));
+        continue;
+      }
+
+      // Daftar bernomor (1. ...)
+      final numMatch = RegExp(r'^(\d+\.)\s+(.+)$').firstMatch(line);
+      if (numMatch != null) {
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 22,
+                  child: Text(
+                    numMatch.group(1)!,
+                    style: baseStyle.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: RichText(
+                    text: TextSpan(
+                      children: _parseInline(numMatch.group(2)!, baseStyle),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        continue;
+      }
+
+      // Paragraf biasa dengan dukungan **bold**
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: RichText(
+            text: TextSpan(children: _parseInline(line, baseStyle)),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: widgets,
+    );
+  }
+
+  Widget _buildBullet(String content, TextStyle baseStyle) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 7, right: 8, left: 2),
+            child: Container(
+              width: 5,
+              height: 5,
+              decoration: const BoxDecoration(
+                color: AppColors.primary,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Expanded(
+            child: RichText(
+              text: TextSpan(children: _parseInline(content, baseStyle)),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -433,7 +647,7 @@ class _VaultPanelState extends State<_VaultPanel> {
                   if (pendingLetters > 0)
                     PixelTag(label: '$pendingLetters proses', color: AppColors.warning),
                   const SizedBox(width: 4),
-                  const Icon(Iconsax.arrow_right_3_copy, color: AppColors.ink),
+                  Icon(Iconsax.arrow_right_3_copy, color: AppColors.adaptiveInk),
                 ],
               ),
             ),
@@ -481,6 +695,33 @@ class _VaultPanelState extends State<_VaultPanel> {
                 (d) => Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: PixelCard(
+                    onTap: c.auth.isBackendConnected
+                        ? () async {
+                            try {
+                              showPixelSnack(
+                                context,
+                                'Mengunduh "${d.title}"…',
+                              );
+                              final file =
+                                  await c.comms.downloadDocumentFile(d);
+                              if (!context.mounted) return;
+                              showPixelSnack(
+                                context,
+                                'Tersimpan di ${file.path}',
+                                mascot: MascotPose.merayakan,
+                              );
+                              await OpenFilex.open(file.path);
+                            } catch (e) {
+                              if (!context.mounted) return;
+                              showPixelSnack(
+                                context,
+                                e.toString().replaceFirst('Exception: ', ''),
+                                mascot: MascotPose.sedih,
+                              );
+                            }
+                          }
+                        : null,
+                    semanticLabel: 'Unduh ${d.title}',
                     shadow: 2,
                     padding: const EdgeInsets.all(12),
                     child: Row(
@@ -490,7 +731,7 @@ class _VaultPanelState extends State<_VaultPanel> {
                           height: 46,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: AppColors.paperDeep,
+                            color: AppColors.adaptiveSurface,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(d.fileType, style: AppText.pixel(size: 10)),
@@ -607,12 +848,59 @@ class _UploadFormState extends State<_UploadForm> {
   final _title = TextEditingController();
   DocumentCategory _category = DocumentCategory.lainnya;
   DocumentAccess _access = DocumentAccess.divisionOnly;
-  String _type = 'ZIP';
+  String? _pickedName;
+  Uint8List? _pickedBytes;
+  bool _uploading = false;
 
   @override
   void dispose() {
     _title.dispose();
     super.dispose();
+  }
+
+  String _formatSize(int bytes) {
+    if (bytes >= 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
+    }
+    return '${(bytes / 1024).ceil()} KB';
+  }
+
+  Future<void> _pickFile() async {
+    try {
+      final picked = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: const [
+          'pdf',
+          'docx',
+          'xlsx',
+          'csv',
+          'pptx',
+          'png',
+          'jpg',
+          'jpeg',
+          'webp',
+          'svg',
+          'zip',
+        ],
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _pickedName = picked.name;
+        _pickedBytes = bytes;
+        if (_title.text.trim().isEmpty) {
+          _title.text = picked.name;
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      showPixelSnack(
+        context,
+        'Gagal memilih berkas: $e',
+        mascot: MascotPose.sedih,
+      );
+    }
   }
 
   @override
@@ -623,6 +911,7 @@ class _UploadFormState extends State<_UploadForm> {
       children: [
         TextField(
           controller: _title,
+          enabled: !_uploading,
           decoration: const InputDecoration(labelText: 'Judul dokumen *'),
         ),
         const SizedBox(height: 12),
@@ -633,7 +922,9 @@ class _UploadFormState extends State<_UploadForm> {
           items: DocumentCategory.values
               .map((cat) => DropdownMenuItem(value: cat, child: Text(cat.label)))
               .toList(),
-          onChanged: (v) => setState(() => _category = v ?? _category),
+          onChanged: _uploading
+              ? null
+              : (v) => setState(() => _category = v ?? _category),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<DocumentAccess>(
@@ -643,45 +934,117 @@ class _UploadFormState extends State<_UploadForm> {
           items: DocumentAccess.values
               .map((a) => DropdownMenuItem(value: a, child: Text(a.label)))
               .toList(),
-          onChanged: (v) => setState(() => _access = v ?? _access),
+          onChanged: _uploading
+              ? null
+              : (v) => setState(() => _access = v ?? _access),
         ),
         const SizedBox(height: 12),
-        MonoKicker('Jenis berkas'),
-        const SizedBox(height: 8),
-        PixelSegmented<String>(
-          selected: _type,
-          onChanged: (v) => setState(() => _type = v),
-          options: const [('ZIP', 'ZIP'), ('PDF', 'PDF'), ('DOCX', 'DOCX'), ('XLSX', 'XLSX'), ('PPTX', 'PPTX'), ('PNG', 'PNG'), ('JPG', 'JPG'), ('SVG', 'SVG')], // added more filetypes to remove demo discrepancy -H
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Berkas dipilih lewat System File Picker dan disimpan ke Supabase Storage '
-          'setelah backend terhubung.',
-          style: AppText.caption,
-        ),
-        const SizedBox(height: 14),
         PixelButton(
-          label: 'Unggah ke Brankas',
+          label: _pickedName == null
+              ? 'Pilih Berkas dari Perangkat *'
+              : 'Ganti Berkas',
+          icon: Iconsax.folder_open_copy,
+          variant: PixelButtonVariant.secondary,
+          expand: true,
+          onPressed: _uploading ? null : _pickFile,
+        ),
+        if (_pickedName != null && _pickedBytes != null) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.28),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Iconsax.document_text_copy,
+                  size: 18,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '$_pickedName (${_formatSize(_pickedBytes!.length)})',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.caption.copyWith(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ] else ...[
+          const SizedBox(height: 6),
+          Text(
+            'Format didukung: PDF, DOCX, XLSX, CSV, PPTX, PNG, JPG, SVG, ZIP (maks. 10 MB).',
+            style: AppText.caption,
+          ),
+        ],
+        const SizedBox(height: 16),
+        PixelButton(
+          label: _uploading ? 'Mengunggah…' : 'Unggah ke Brankas',
           icon: Iconsax.document_upload_copy,
           expand: true,
-          onPressed: () {
-            if (_title.text.trim().isEmpty) {
-              showPixelSnack(context, 'Judul dokumen wajib diisi.');
-              return;
-            }
-            c.comms.uploadDocument(
-              title: _title.text,
-              category: _category,
-              access: _access,
-              fileType: _type,
-            );
-            showPixelSnack(
-              context,
-              'Dokumen tersimpan di Brankas.',
-              mascot: MascotPose.merayakan,
-            );
-            Navigator.of(context).pop();
-          },
+          onPressed: _uploading
+              ? null
+              : () async {
+                  if (_title.text.trim().isEmpty) {
+                    showPixelSnack(context, 'Judul dokumen wajib diisi.');
+                    return;
+                  }
+                  if (c.auth.isBackendConnected &&
+                      (_pickedBytes == null || _pickedName == null)) {
+                    showPixelSnack(
+                      context,
+                      'Pilih berkas fisik dari perangkat terlebih dahulu.',
+                      mascot: MascotPose.bingung,
+                    );
+                    return;
+                  }
+                  setState(() => _uploading = true);
+                  try {
+                    if (_pickedBytes != null && _pickedName != null) {
+                      await c.comms.uploadPhysicalDocument(
+                        title: _title.text.trim(),
+                        category: _category,
+                        access: _access,
+                        filename: _pickedName!,
+                        bytes: _pickedBytes!,
+                      );
+                    } else {
+                      c.comms.uploadDocument(
+                        title: _title.text.trim(),
+                        category: _category,
+                        access: _access,
+                        fileType: 'PDF',
+                      );
+                    }
+                    if (!context.mounted) return;
+                    showPixelSnack(
+                      context,
+                      'Dokumen berhasil diunggah ke Brankas!',
+                      mascot: MascotPose.merayakan,
+                    );
+                    Navigator.of(context).pop();
+                  } catch (e) {
+                    if (!context.mounted) return;
+                    showPixelSnack(
+                      context,
+                      e.toString().replaceFirst('Exception: ', ''),
+                      mascot: MascotPose.sedih,
+                    );
+                  } finally {
+                    if (mounted) setState(() => _uploading = false);
+                  }
+                },
         ),
       ],
     );

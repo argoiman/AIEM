@@ -2,20 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import 'package:aiem/config/app_theme.dart';
 
-/// Pose maskot Bintang. Setiap pose punya gambar WebP 1x/2.0x/3.0x di
+/// Pose maskot SatarVen. Setiap pose punya gambar WebP 1x/2.0x/3.0x di
 /// `assets/mascot/` (kanvas sama, jadi ukuran karakter konsisten antar pose).
 enum MascotPose {
-  menyapa('menyapa', 'Bintang melambaikan tangan'),
-  megafon('megafon', 'Bintang memegang megafon'),
-  bingung('bingung', 'Bintang mencari dengan kaca pembesar'),
-  merayakan('merayakan', 'Bintang merayakan'),
-  sedih('sedih', 'Bintang terlihat sedih'),
-  berpikir('berpikir', 'Bintang sedang berpikir'),
-  membawaJam('membawa_jam', 'Bintang membawa stopwatch'),
-  membawaKalkulator('membawa_kalkulator', 'Bintang membawa kalkulator'),
-  membawaMap('membawa_map', 'Bintang membawa map dokumen'),
-  membawaKamera('membawa_kamera', 'Bintang membawa kamera'),
-  membawaPenggaris('membawa_penggaris', 'Bintang membawa penggaris dan denah');
+  menyapa('menyapa', 'SatarVen melambaikan tangan'),
+  megafon('megafon', 'SatarVen memegang megafon'),
+  bingung('bingung', 'SatarVen mencari dengan kaca pembesar'),
+  merayakan('merayakan', 'SatarVen merayakan'),
+  sedih('sedih', 'SatarVen terlihat sedih'),
+  berpikir('berpikir', 'SatarVen sedang berpikir'),
+  membawaJam('membawa_jam', 'SatarVen membawa stopwatch'),
+  membawaKalkulator('membawa_kalkulator', 'SatarVen membawa kalkulator'),
+  membawaMap('membawa_map', 'SatarVen membawa map dokumen'),
+  membawaKamera('membawa_kamera', 'SatarVen membawa kamera'),
+  membawaPenggaris('membawa_penggaris', 'SatarVen membawa penggaris dan denah');
 
   final String file;
   final String description;
@@ -177,23 +177,34 @@ class AiemMascotSpotlightCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final content = Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            AppColors.white,
-            AppColors.softOf(accent).withValues(alpha: 0.65),
-          ],
+          colors: isDark
+              ? [
+                  AppColors.darkCard,
+                  Color.alphaBlend(
+                    accent.withValues(alpha: 0.18),
+                    AppColors.darkCard,
+                  ),
+                ]
+              : [
+                  AppColors.white,
+                  AppColors.softOf(accent).withValues(alpha: 0.65),
+                ],
         ),
         borderRadius: BorderRadius.circular(AppTheme.radiusFeature),
         border: Border.all(
-          color: accent.withValues(alpha: 0.24),
+          color: isDark
+              ? AppColors.darkLine
+              : accent.withValues(alpha: 0.24),
           width: 1.2,
         ),
-        boxShadow: AppTheme.flatShadow,
+        boxShadow: isDark ? null : AppTheme.flatShadow,
       ),
       child: Row(
         children: [
@@ -235,7 +246,7 @@ class AiemMascotSpotlightCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppText.caption.copyWith(
-                    color: AppColors.ink700,
+                    color: AppColors.adaptiveInk700,
                     height: 1.35,
                   ),
                 ),

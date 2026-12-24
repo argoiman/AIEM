@@ -4,12 +4,12 @@ import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/task_timer_model.dart';
 import 'package:aiem/models/universal_action_model.dart';
 import 'package:aiem/models/user_project_model.dart';
+import 'package:aiem/views/modules/ai_task_generator_page.dart';
 import 'package:aiem/views/modules/finance_page.dart';
 import 'package:aiem/views/modules/letters_page.dart';
 import 'package:aiem/views/modules/module_placeholder_page.dart';
 import 'package:aiem/views/modules/pubdok_page.dart';
 import 'package:aiem/views/modules/blueprints_page.dart';
-import 'package:aiem/views/widgets/mascot.dart';
 import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/taralogi_waves.dart';
@@ -451,6 +451,38 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
                               ),
                             ),
                           ),
+                          if (canManage && c.auth.isBackendConnected)
+                            IconButton(
+                              tooltip: 'Hapus deliverable',
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 32,
+                                minHeight: 32,
+                              ),
+                              onPressed: () async {
+                                try {
+                                  await c.auth.deleteDeliverable(
+                                    division.projectId,
+                                    division.id,
+                                    d,
+                                  );
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    showPixelSnack(
+                                      context,
+                                      e.toString(),
+                                      mascot: MascotPose.sedih,
+                                    );
+                                  }
+                                }
+                              },
+                              icon: const Icon(
+                                Iconsax.trash_copy,
+                                size: 16,
+                                color: AppColors.danger,
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -485,6 +517,19 @@ class _DivisionWorkspaceViewState extends State<DivisionWorkspaceView> {
               ),
             ),
           ),
+          if (c.auth.effectiveRole.canManageProject) ...[
+            PixelButton(
+              label: 'AI Tugas',
+              icon: Iconsax.magic_star_copy,
+              compact: true,
+              variant: PixelButtonVariant.secondary,
+              onPressed: () => pushAiemPage<void>(
+                context,
+                (_) => const AiTaskGeneratorPage(),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
           if (canManage)
             PixelButton(
               label: 'Tugas',

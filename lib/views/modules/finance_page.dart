@@ -6,7 +6,6 @@ import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/controllers/finance_excel_controller.dart';
 import 'package:aiem/models/finance_model.dart';
 import 'package:aiem/models/universal_action_model.dart';
-import 'package:aiem/views/widgets/mascot.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -68,7 +67,7 @@ class _FinancePageState extends State<FinancePage> {
             children: [
               const AiemMascotSpotlightCard(
                 pose: MascotPose.membawaKalkulator,
-                badge: 'Bintang · Bendahara',
+                badge: 'SatarVen · Bendahara',
                 title: 'Kontrol RAB & Arus Kas',
                 subtitle:
                     'Pantau pagu anggaran, verifikasi nota reimburse, dan buku kas real-time.',
@@ -273,7 +272,7 @@ class _FinancePageState extends State<FinancePage> {
               Expanded(
                 child: Text(
                   '$consolidated pos sudah dikonsolidasi Bendahara dan menunggu pengesahan Ketua.',
-                  style: AppText.caption.copyWith(color: AppColors.ink),
+                  style: AppText.caption.copyWith(color: AppColors.adaptiveInk),
                 ),
               ),
               const SizedBox(width: 8),
@@ -747,7 +746,7 @@ class _ImportFormState extends State<_ImportForm> {
                 const SizedBox(height: 6),
                 ...preview.rows.map(
                   (r) => Text('• ${r.title} — ${r.quantity} × ${Fmt.rupiah(r.unitPrice)}',
-                      style: AppText.caption.copyWith(color: AppColors.ink)),
+                      style: AppText.caption.copyWith(color: AppColors.adaptiveInk)),
                 ),
                 ...preview.errors.map(
                   (e) => Text('⚠ $e', style: AppText.caption.copyWith(color: AppColors.danger)),

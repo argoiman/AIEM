@@ -3,7 +3,7 @@ import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/config/formatters.dart';
 import 'package:aiem/models/comms_docs_model.dart';
 import 'package:aiem/models/universal_action_model.dart';
-import 'package:aiem/views/widgets/mascot.dart';
+import 'package:aiem/views/modules/ai_letter_generator_page.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -47,7 +47,7 @@ class LettersPage extends StatelessWidget {
             children: [
               const AiemMascotSpotlightCard(
                 pose: MascotPose.membawaMap,
-                badge: 'Bintang · Sekretariat',
+                badge: 'SatarVen · Sekretariat',
                 title: 'Alur Persuratan Resmi',
                 subtitle:
                     'Ajukan surat, susun draf sekretaris, dan sahkan langsung ke Brankas Dokumen.',
@@ -55,15 +55,35 @@ class LettersPage extends StatelessWidget {
                 mascotHeight: 74,
               ),
               const SizedBox(height: 14),
-              PixelButton(
-                label: 'Minta Surat',
-                icon: Iconsax.sms_copy,
-                expand: true,
-                onPressed: () => UniversalActionModal.show(
-                  context,
-                  initialType: UniversalRequestType.letterRequest,
-                  allowTypeSwitch: false,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: PixelButton(
+                      label: 'Buat Surat AI',
+                      icon: Iconsax.magicpen_copy,
+                      expand: true,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const AiLetterGeneratorPage(),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: PixelButton(
+                      label: 'Minta Surat',
+                      icon: Iconsax.sms_copy,
+                      variant: PixelButtonVariant.secondary,
+                      expand: true,
+                      onPressed: () => UniversalActionModal.show(
+                        context,
+                        initialType: UniversalRequestType.letterRequest,
+                        allowTypeSwitch: false,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 10),
               Wrap(

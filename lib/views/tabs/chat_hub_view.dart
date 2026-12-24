@@ -4,7 +4,6 @@ import 'package:aiem/config/formatters.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/comms_docs_model.dart';
 import 'package:aiem/models/user_project_model.dart';
-import 'package:aiem/views/widgets/mascot.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/taralogi_waves.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -132,7 +131,7 @@ class ChatHubView extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: AppColors.adaptiveSurface,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
@@ -551,10 +550,10 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
                     decoration: BoxDecoration(
-                      color: AppColors.white,
+                      color: AppColors.adaptiveCard,
                       borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: AppColors.line),
-                      boxShadow: AppTheme.flatShadow,
+                      border: Border.all(color: AppColors.adaptiveLine),
+                      boxShadow: AppColors.darkMode ? null : AppTheme.flatShadow,
                     ),
                     child: Row(
                       children: [
@@ -627,13 +626,23 @@ class _Bubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final emergency = message.isEmergency;
     final bg = emergency
-        ? (message.isResolved ? AppColors.paperDeep : AppColors.dangerSoft)
-        : (mine ? AppColors.primary : AppColors.white);
-    final onBubble = (mine && !emergency) ? AppColors.white : AppColors.ink;
-    final metaColor =
-        (mine && !emergency) ? const Color(0xCCFFFFFF) : AppColors.muted;
+        ? (message.isResolved
+            ? (isDark ? AppColors.darkSurface : AppColors.paperDeep)
+            : (isDark
+                ? AppColors.danger.withValues(alpha: 0.22)
+                : AppColors.dangerSoft))
+        : (mine
+            ? AppColors.primary
+            : (isDark ? AppColors.darkCard : AppColors.white));
+    final onBubble = (mine && !emergency)
+        ? AppColors.white
+        : (isDark ? AppColors.darkInk : AppColors.ink);
+    final metaColor = (mine && !emergency)
+        ? const Color(0xCCFFFFFF)
+        : (isDark ? AppColors.darkMuted : AppColors.muted);
     const r = Radius.circular(20);
     const tail = Radius.circular(6);
     final personColor = PixelAvatar.colorFor(message.senderName);
@@ -665,9 +674,11 @@ class _Bubble extends StatelessWidget {
             border: (mine && !emergency)
                 ? null
                 : Border.all(
-                    color: emergency ? AppColors.danger.withValues(alpha: 0.4) : AppColors.line,
+                    color: emergency
+                        ? AppColors.danger.withValues(alpha: 0.4)
+                        : (isDark ? AppColors.darkLine : AppColors.line),
                   ),
-            boxShadow: AppTheme.flatShadow,
+            boxShadow: isDark ? null : AppTheme.flatShadow,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -696,7 +707,7 @@ class _Bubble extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: AppColors.adaptiveSurface,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(

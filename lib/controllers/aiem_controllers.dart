@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:aiem/controllers/ai_gateway_controller.dart';
+import 'package:aiem/controllers/app_preferences_controller.dart';
 import 'package:aiem/controllers/auth_project_controller.dart';
 import 'package:aiem/controllers/comms_docs_controller.dart';
 import 'package:aiem/controllers/finance_excel_controller.dart';
@@ -17,6 +18,7 @@ class AiemControllers {
   final RundownTimerController rundown;
   final CommsDocsController comms;
   final AiGatewayController ai;
+  final AppPreferencesController prefs;
 
   String? _lastSyncedProjectId;
 
@@ -27,6 +29,7 @@ class AiemControllers {
     required this.rundown,
     required this.comms,
     required this.ai,
+    required this.prefs,
   }) {
     auth.addListener(_onAuthChanged);
   }
@@ -54,6 +57,7 @@ class AiemControllers {
       pubdok: pubdok,
       primary: aiClient,
     );
+    final prefs = AppPreferencesController()..load();
     return AiemControllers._(
       auth: a,
       finance: finance,
@@ -61,6 +65,7 @@ class AiemControllers {
       rundown: rundown,
       comms: comms,
       ai: ai,
+      prefs: prefs,
     );
   }
 
@@ -84,12 +89,13 @@ class AiemControllers {
       rundown.loadProject(pid),
       comms.loadProject(pid),
       pubdok.loadProject(pid),
+      ai.loadHistory(pid),
     ]);
   }
 
   /// Semua controller digabung agar View membangun ulang saat ada perubahan.
   Listenable get any =>
-      Listenable.merge([auth, finance, pubdok, rundown, comms, ai]);
+      Listenable.merge([auth, finance, pubdok, rundown, comms, ai, prefs]);
 
   void dispose({bool includeAuth = true}) {
     auth.removeListener(_onAuthChanged);
@@ -98,6 +104,7 @@ class AiemControllers {
     rundown.dispose();
     comms.dispose();
     ai.dispose();
+    prefs.dispose();
     if (includeAuth) auth.dispose();
   }
 }

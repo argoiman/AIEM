@@ -4,7 +4,6 @@ import 'package:aiem/config/formatters.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/pubdok_model.dart';
 import 'package:aiem/models/universal_action_model.dart';
-import 'package:aiem/views/widgets/mascot.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/universal_action_modal.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -49,7 +48,7 @@ class _PubdokPageState extends State<PubdokPage> {
             children: [
               const AiemMascotSpotlightCard(
                 pose: MascotPose.membawaKamera,
-                badge: 'Bintang · Pubdok',
+                badge: 'SatarVen · Pubdok',
                 title: 'Studio Kreatif & Dokumentasi',
                 subtitle:
                     'Kelola antrean desain, shot-list hari-H, kalender konten, dan caption AI.',
@@ -344,7 +343,7 @@ class _PubdokPageState extends State<PubdokPage> {
                 if (canManage && !p.isPublished)
                   IconButton(
                     tooltip: 'Catat tautan publikasi',
-                    icon: const Icon(Iconsax.link_21_copy, color: AppColors.ink),
+                    icon: Icon(Iconsax.link_21_copy, color: AppColors.adaptiveInk),
                     onPressed: () async {
                       final link = await showPixelInputDialog(
                         context,

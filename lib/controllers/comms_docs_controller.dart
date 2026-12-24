@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show WebSocket;
+import 'dart:io' show Directory, File, Platform, WebSocket;
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:aiem/config/api_config.dart';
 import 'package:aiem/controllers/auth_project_controller.dart';
 import 'package:aiem/models/comms_docs_model.dart';
 import 'package:aiem/models/user_project_model.dart';
+import 'package:aiem/services/local_notification_service.dart';
 
 /// Controller Komunikasi Terpadu, Brankas Dokumen, dan Persuratan.
 ///
@@ -204,6 +206,16 @@ class CommsDocsController extends ChangeNotifier {
       _messages[optimisticIdx] = incoming;
     } else {
       _messages.add(incoming);
+      // Tampilkan notifikasi asli di HP saat pesan baru masuk dari anggota lain / siaran darurat
+      if (!isMe || incoming.isEmergency) {
+        LocalNotificationService.instance.show(
+          title: incoming.isEmergency
+              ? '🚨 Siaran Darurat • ${incoming.senderName}'
+              : '💬 ${incoming.room.label} • ${incoming.senderName}',
+          body: incoming.text,
+          isEmergency: incoming.isEmergency,
+        );
+      }
     }
     notifyListeners();
   }
@@ -304,8 +316,8 @@ class CommsDocsController extends ChangeNotifier {
             _ => DocumentCategory.lainnya,
           };
           final acc = switch (d['visibility']?.toString()) {
-            'coordinators' => DocumentAccess.coordinators,
-            'division_internal' => DocumentAccess.divisionOnly,
+            'coordinator_up' || 'coordinators' => DocumentAccess.coordinators,
+            'division_only' || 'division_internal' => DocumentAccess.divisionOnly,
             'restricted' => DocumentAccess.restricted,
             _ => DocumentAccess.allCommittee,
           };
@@ -584,6 +596,128 @@ class CommsDocsController extends ChangeNotifier {
     _syncUploadDoc(project.id, title.trim(), category, access, fileType);
   }
 
+  /// Unggah berkas fisik asli (PDF, DOCX, XLSX, PNG, JPG, SVG, dll.) via MultipartRequest
+  /// ke `POST /projects/{project_id}/documents/upload`.
+  Future<bool> uploadPhysicalDocument({
+    required String title,
+    required DocumentCategory category,
+    required DocumentAccess access,
+    required String filename,
+    required Uint8List bytes,
+  }) async {
+    final project = auth.activeProject;
+    final user = auth.currentUser;
+    if (project == null || user == null) return false;
+
+    final ext = filename.contains('.')
+        ? filename.split('.').last.toUpperCase()
+        : 'FILE';
+
+    if (!auth.isBackendConnected || auth.apiClient == null) {
+      uploadDocument(
+        title: title,
+        category: category,
+        access: access,
+        fileType: ext,
+      );
+      return true;
+    }
+
+    final token = await auth.getAccessToken();
+    if (token == null || token.isEmpty) {
+      throw StateError('Sesi login tidak ditemukan. Silakan masuk kembali.');
+    }
+
+    final backendCat = switch (category) {
+      DocumentCategory.laporan => 'proposal',
+      DocumentCategory.keuangan => 'finance',
+      DocumentCategory.blueprint => 'blueprint',
+      DocumentCategory.notulensi => 'minutes',
+      DocumentCategory.surat => 'letter',
+      DocumentCategory.sertifikat => 'certificate',
+      DocumentCategory.publikasi => 'publication',
+      DocumentCategory.tataTertib => 'other',
+      DocumentCategory.lainnya => 'other',
+    };
+    final backendVis = switch (access) {
+      DocumentAccess.allCommittee => 'all_committee',
+      DocumentAccess.coordinators => 'coordinator_up',
+      DocumentAccess.divisionOnly => 'division_only',
+      DocumentAccess.restricted => 'restricted',
+    };
+
+    final base = ApiConfig.apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+    final uri = Uri.parse('$base/projects/${project.id}/documents/upload');
+    final req = http.MultipartRequest('POST', uri)
+      ..headers['Authorization'] = 'Bearer $token'
+      ..fields['title'] = title.trim()
+      ..fields['category'] = backendCat
+      ..fields['visibility'] = backendVis
+      ..files.add(
+        http.MultipartFile.fromBytes('file', bytes, filename: filename),
+      );
+
+    final streamed = await req.send().timeout(const Duration(seconds: 30));
+    final resp = await http.Response.fromStream(streamed);
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+      String msg = 'Gagal mengunggah berkas (HTTP ${resp.statusCode}).';
+      try {
+        final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+        if (decoded is Map && decoded['error'] is Map) {
+          msg = decoded['error']['message']?.toString() ?? msg;
+        }
+      } catch (_) {}
+      throw Exception(msg);
+    }
+
+    await loadProject(project.id);
+    return true;
+  }
+
+  /// Mengunduh berkas fisik asli dari `GET /projects/{id}/documents/{doc_id}/download`
+  /// ke folder publik Download Android (atau temp directory di desktop).
+  Future<File> downloadDocumentFile(VaultDocument doc) async {
+    final token = await auth.getAccessToken();
+    if (token == null || token.isEmpty) {
+      throw StateError('Sesi login tidak ditemukan.');
+    }
+    final base = ApiConfig.apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+    final uri = Uri.parse(
+      '$base/projects/${doc.projectId}/documents/${doc.id}/download',
+    );
+    final resp = await http.get(
+      uri,
+      headers: {'Authorization': 'Bearer $token'},
+    ).timeout(const Duration(seconds: 30));
+
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+      String msg = 'Gagal mengunduh berkas (HTTP ${resp.statusCode}).';
+      try {
+        final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+        if (decoded is Map && decoded['error'] is Map) {
+          msg = decoded['error']['message']?.toString() ?? msg;
+        }
+      } catch (_) {}
+      throw Exception(msg);
+    }
+
+    Directory outDir = Directory.systemTemp;
+    if (!kIsWeb && Platform.isAndroid) {
+      final dl = Directory('/storage/emulated/0/Download');
+      if (await dl.exists()) outDir = dl;
+    }
+    final cleanName = doc.title
+        .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')
+        .trim();
+    final ext = doc.fileType.toLowerCase();
+    final fileName = cleanName.toLowerCase().endsWith('.$ext')
+        ? cleanName
+        : '$cleanName.$ext';
+    final file = File('${outDir.path}${Platform.pathSeparator}$fileName');
+    await file.writeAsBytes(resp.bodyBytes, flush: true);
+    return file;
+  }
+
   Future<void> _syncUploadDoc(
     String projectId,
     String title,
@@ -608,8 +742,8 @@ class CommsDocsController extends ChangeNotifier {
       };
       final backendVis = switch (access) {
         DocumentAccess.allCommittee => 'all_committee',
-        DocumentAccess.coordinators => 'coordinators',
-        DocumentAccess.divisionOnly => 'division_internal',
+        DocumentAccess.coordinators => 'coordinator_up',
+        DocumentAccess.divisionOnly => 'division_only',
         DocumentAccess.restricted => 'restricted',
       };
       await auth.apiClient!.post(

@@ -4,7 +4,7 @@ import 'package:aiem/config/formatters.dart';
 import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/auth/create_project_wizard.dart';
 import 'package:aiem/views/auth/invite_confirm_dialog.dart';
-import 'package:aiem/views/widgets/mascot.dart';
+import 'package:aiem/views/modules/profile_page.dart';
 import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/taralogi_waves.dart';
@@ -36,6 +36,12 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
             toolbarHeight: 60,
             title: const AiemLogo(size: 24),
             actions: [
+              PixelIconButton(
+                tooltip: 'Profil & Tampilan',
+                onPressed: () => pushAiemPage(context, (_) => const ProfilePage()),
+                icon: Iconsax.user_edit_copy,
+              ),
+              const SizedBox(width: 8),
               PixelIconButton(
                 tooltip: 'Terima Undangan Proyek',
                 onPressed: () => InviteConfirmDialog.show(context),
@@ -250,16 +256,21 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(18, 12, 14, 10),
               decoration: BoxDecoration(
-                color: AppColors.white,
+                color: AppColors.adaptiveCard,
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(28)),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.ink.withValues(alpha: 0.08),
-                    blurRadius: 24,
-                    offset: const Offset(0, -6),
-                  ),
-                ],
+                border: AppColors.darkMode
+                    ? Border(top: BorderSide(color: AppColors.darkLine))
+                    : null,
+                boxShadow: AppColors.darkMode
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: AppColors.ink.withValues(alpha: 0.08),
+                          blurRadius: 24,
+                          offset: const Offset(0, -6),
+                        ),
+                      ],
               ),
               child: Row(
                 children: [

@@ -1,7 +1,11 @@
+import 'dart:io' show File;
+
 import 'package:flutter/material.dart';
 import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/auth/invite_confirm_dialog.dart';
+import 'package:aiem/views/modules/notifications_sheet.dart';
+import 'package:aiem/views/modules/profile_page.dart';
 import 'package:aiem/views/tabs/ai_docs_vault_view.dart';
 import 'package:aiem/views/tabs/chat_hub_view.dart';
 import 'package:aiem/views/tabs/division_workspace_view.dart';
@@ -28,6 +32,7 @@ class _NavItem {
 
 class _MainTabShellState extends State<MainTabShell> {
   int _currentIndex = 0;
+  final Set<String> _readNotifIds = {};
 
   static const _items = [
     _NavItem('Beranda', Iconsax.home_2_copy, AppColors.primary),
@@ -41,6 +46,7 @@ class _MainTabShellState extends State<MainTabShell> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return AiemBuilder(
       builder: (context, c) {
         final auth = c.auth;
@@ -57,11 +63,16 @@ class _MainTabShellState extends State<MainTabShell> {
           const AiDocsVaultView(),
         ];
 
+        final notifs = buildProjectNotifications(c);
+        final unreadNotifs =
+            notifs.where((n) => !_readNotifIds.contains(n.id)).length;
+        final user = auth.currentUser;
+
         return Scaffold(
           extendBody: true,
-          backgroundColor: AppColors.paper,
+          backgroundColor: AppColors.adaptivePaper,
           appBar: AppBar(
-            backgroundColor: AppColors.paper,
+            backgroundColor: AppColors.adaptivePaper,
             toolbarHeight: 74,
             titleSpacing: 6,
             leadingWidth: 68,
@@ -78,7 +89,7 @@ class _MainTabShellState extends State<MainTabShell> {
                   project.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.heading(size: 16, color: AppColors.ink),
+                  style: AppText.heading(size: 16.5, color: AppColors.ink),
                 ),
                 const SizedBox(height: 3),
                 Row(
@@ -95,7 +106,7 @@ class _MainTabShellState extends State<MainTabShell> {
                         '${role.shortLabel} • ${division?.name ?? "Semua Divisi"}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppText.caption.copyWith(fontSize: 11.5),
+                        style: AppText.caption.copyWith(fontSize: 12),
                       ),
                     ),
                   ],
@@ -103,13 +114,103 @@ class _MainTabShellState extends State<MainTabShell> {
               ],
             ),
             actions: [
-              if (role.canInviteMember)
+              // Tombol Notifikasi Interaktif dengan badge jumlah belum dibaca
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  PixelIconButton(
+                    tooltip: 'Notifikasi',
+                    size: 40,
+                    onPressed: () => showNotificationsSheet(
+                      context,
+                      readIds: _readNotifIds,
+                      onMarkRead: (id) =>
+                          setState(() => _readNotifIds.add(id)),
+                      onMarkAllRead: () => setState(() {
+                        for (final n in notifs) {
+                          _readNotifIds.add(n.id);
+                        }
+                      }),
+                      onNavigateTab: _goTo,
+                    ),
+                    icon: Iconsax.notification_copy,
+                  ),
+                  if (unreadNotifs > 0)
+                    Positioned(
+                      right: -2,
+                      top: -2,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.danger,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: AppColors.adaptivePaper,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Text(
+                          unreadNotifs > 9 ? '9+' : '$unreadNotifs',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(width: 6),
+              if (role.canInviteMember) ...[
                 PixelIconButton(
                   tooltip: 'Buat Undangan',
+                  size: 40,
                   onPressed: () => CreateInviteSheet.show(context),
                   icon: Iconsax.user_add_copy,
                 ),
-              const SizedBox(width: 14),
+                const SizedBox(width: 6),
+              ],
+              // Tombol Profil (foto profil / inisial)
+              Tooltip(
+                message: 'Profil & Tampilan',
+                child: GestureDetector(
+                  onTap: () => pushAiemPage(context, (_) => const ProfilePage()),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: PixelAvatar.colorFor(user?.id ?? user?.name ?? 'U'),
+                      border: Border.all(
+                        color: AppColors.primary,
+                        width: 2,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: c.prefs.hasAvatarFile
+                        ? Image.file(
+                            File(c.prefs.avatarPath!),
+                            fit: BoxFit.cover,
+                          )
+                        : Center(
+                            child: Text(
+                              PixelAvatar.initialsOf(user?.name ?? 'U'),
+                              style: const TextStyle(
+                                fontFamily: AppFonts.body,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
             ],
           ),
           body: GridPaperBackground(child: pages[_currentIndex]),
@@ -144,6 +245,7 @@ class _FloatingNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return SafeArea(
       top: false,
       child: Padding(
@@ -156,16 +258,17 @@ class _FloatingNavBar extends StatelessWidget {
               height: 70,
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
               decoration: BoxDecoration(
-                color: AppColors.white.withValues(alpha: 0.96),
+                color: AppColors.adaptiveCard.withValues(alpha: 0.96),
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: AppColors.line),
-                boxShadow: AppTheme.floatingShadow,
+                border: Border.all(color: AppColors.adaptiveLine),
+                boxShadow: AppColors.darkMode ? null : AppTheme.floatingShadow,
               ),
               child: Row(
                 children: List.generate(items.length, (index) {
                   final item = items[index];
                   final active = index == currentIndex;
-                  final fg = active ? AppColors.white : AppColors.muted;
+                  final fg =
+                      active ? AppColors.white : AppColors.adaptiveMuted;
                   return Expanded(
                     child: Semantics(
                       button: true,

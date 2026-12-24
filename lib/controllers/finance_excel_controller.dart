@@ -435,7 +435,7 @@ class FinanceController extends ChangeNotifier {
           'title': title,
           'amount': '$amount.00',
           'expense_date': expenseDate.toUtc().toIso8601String(),
-          if (budgetItemId != null) 'budget_item_id': budgetItemId,
+          'budget_item_id': ?budgetItemId,
         },
       );
       await loadProject(projectId);

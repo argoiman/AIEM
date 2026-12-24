@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:aiem/controllers/auth_project_controller.dart';
 import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/models/rundown_model.dart';
+import 'package:aiem/services/local_notification_service.dart';
 
 /// Controller Rundown & F1 Delta Timing (README Bagian 23).
 ///
@@ -155,6 +156,10 @@ class RundownTimerController extends ChangeNotifier {
     );
     notifyListeners();
     _postAction(session.projectId, '/rundown/sessions/$id/start');
+    LocalNotificationService.instance.show(
+      title: '⏱️ Sesi Dimulai (ON-AIR)',
+      body: '${session.title} • durasi ${session.plannedDuration.inMinutes} menit',
+    );
     return true;
   }
 
@@ -278,6 +283,64 @@ class RundownTimerController extends ChangeNotifier {
     _sessions[index] = sess.copyWith(readiness: readiness);
     notifyListeners();
     _putReadiness(sess.projectId, id, readiness);
+  }
+
+  /// Menambahkan sesi rundown baru dalam Waktu Indonesia Barat (WIB / UTC+7)
+  /// langsung ke backend MySQL.
+  Future<bool> createSession({
+    required String title,
+    required String category,
+    required DateTime plannedStartWib,
+    required int durationMinutes,
+    String publicNote = '',
+    String crewNote = '',
+  }) async {
+    final project = auth.activeProject;
+    if (project == null || title.trim().isEmpty) return false;
+    final startUtc = DateTime.utc(
+      plannedStartWib.year,
+      plannedStartWib.month,
+      plannedStartWib.day,
+      plannedStartWib.hour,
+      plannedStartWib.minute,
+    ).subtract(const Duration(hours: 7));
+    final durSec = (durationMinutes < 5 ? 5 : durationMinutes) * 60;
+    final endUtc = startUtc.add(Duration(seconds: durSec));
+
+    if (auth.isBackendConnected && auth.apiClient != null) {
+      final token = await auth.getAccessToken();
+      if (token == null || token.isEmpty) return false;
+      await auth.apiClient!.post(
+        '/projects/${project.id}/rundown/sessions',
+        accessToken: token,
+        body: {
+          'title': title.trim(),
+          'category': category.toLowerCase(),
+          'planned_start_at': startUtc.toIso8601String(),
+          'planned_end_at': endUtc.toIso8601String(),
+          if (publicNote.trim().isNotEmpty) 'public_notes': publicNote.trim(),
+          if (crewNote.trim().isNotEmpty) 'core_committee_notes': crewNote.trim(),
+        },
+      );
+      await loadProject(project.id);
+      return true;
+    }
+
+    _sessions.add(
+      RundownSession(
+        id: 'ses-${DateTime.now().microsecondsSinceEpoch}',
+        projectId: project.id,
+        title: title.trim(),
+        category: category,
+        plannedStart: startUtc.toLocal(),
+        plannedDuration: Duration(seconds: durSec),
+        publicNote: publicNote.trim(),
+        crewNote: crewNote.trim(),
+        picDivision: auth.effectiveDivision?.name ?? 'Acara & Stage',
+      ),
+    );
+    notifyListeners();
+    return true;
   }
 
   /// Mengulang simulasi gladi: menghapus waktu aktual semua sesi.
