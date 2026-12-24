@@ -4,6 +4,7 @@ import 'package:aiem/config/formatters.dart';
 import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/auth/create_project_wizard.dart';
 import 'package:aiem/views/auth/invite_confirm_dialog.dart';
+import 'package:aiem/views/modules/admin_panel_page.dart';
 import 'package:aiem/views/modules/profile_page.dart';
 import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
@@ -36,6 +37,16 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
             toolbarHeight: 60,
             title: const AiemLogo(size: 24),
             actions: [
+              if (auth.isSuperAdmin) ...[
+                PixelIconButton(
+                  tooltip: 'Panel Admin',
+                  onPressed: () =>
+                      pushAiemPage(context, (_) => const AdminPanelPage()),
+                  icon: Iconsax.shield_tick_copy,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 8),
+              ],
               PixelIconButton(
                 tooltip: 'Profil & Tampilan',
                 onPressed: () => pushAiemPage(context, (_) => const ProfilePage()),

@@ -6,6 +6,7 @@ import 'package:aiem/controllers/ai_gateway_controller.dart';
 import 'package:aiem/controllers/auth_project_controller.dart';
 import 'package:aiem/views/auth/project_switcher_view.dart';
 import 'package:aiem/views/auth/welcome_view.dart';
+import 'package:aiem/views/modules/admin_panel_page.dart';
 import 'package:aiem/views/tabs/main_tab_shell.dart';
 import 'package:aiem/views/widgets/mascot.dart';
 
@@ -70,9 +71,8 @@ class _AIEMAppState extends State<AIEMApp> {
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
             themeMode: prefs.themeMode,
+            themeAnimationDuration: Duration.zero,
             builder: (context, child) {
-              AppColors.darkMode =
-                  Theme.of(context).brightness == Brightness.dark;
               final media = MediaQuery.of(context);
               return MediaQuery(
                 data: media.copyWith(
@@ -97,6 +97,9 @@ class _AIEMAppState extends State<AIEMApp> {
                 }
                 final activeProject = auth.activeProject;
                 if (activeProject == null) {
+                  if (auth.isSuperAdmin) {
+                    return const AdminPanelPage(isRootHome: true);
+                  }
                   return const ProjectSwitcherView();
                 }
                 return MainTabShell(key: ValueKey(activeProject.id));

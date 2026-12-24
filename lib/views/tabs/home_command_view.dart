@@ -561,7 +561,7 @@ class _EventStatusCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Command Center • ${project.templateName}',
+                          'Beranda Proyek • ${project.templateName}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppText.caption.copyWith(color: _onNavySoft),

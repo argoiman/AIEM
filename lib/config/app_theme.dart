@@ -505,16 +505,40 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      brightness: Brightness.light,
       colorScheme: colorScheme,
       fontFamily: AppFonts.body,
       scaffoldBackgroundColor: AppColors.paper,
+      cardColor: AppColors.white,
+      canvasColor: AppColors.white,
       splashFactory: InkRipple.splashFactory,
-      textTheme: TextTheme(
-        bodyLarge: AppText.body,
-        bodyMedium: AppText.body,
-        bodySmall: AppText.caption,
-        titleMedium: AppText.title,
-      ).apply(bodyColor: AppColors.ink, displayColor: AppColors.ink),
+      textTheme: const TextTheme(
+        bodyLarge: TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 15.5,
+          color: AppColors.ink700,
+          height: 1.52,
+        ),
+        bodyMedium: TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 15.5,
+          color: AppColors.ink700,
+          height: 1.52,
+        ),
+        bodySmall: TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 13.5,
+          color: AppColors.muted,
+          height: 1.42,
+        ),
+        titleMedium: TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 16.5,
+          fontWeight: FontWeight.w700,
+          color: AppColors.ink,
+          height: 1.32,
+        ),
+      ),
       actionIconTheme: ActionIconThemeData(
         backButtonIconBuilder: (_) =>
             const Icon(Iconsax.arrow_left_2_copy, size: 22),
@@ -523,13 +547,18 @@ class AppTheme {
         endDrawerButtonIconBuilder: (_) => const Icon(Iconsax.menu_1_copy),
       ),
       iconTheme: const IconThemeData(color: AppColors.ink, size: 22),
-      appBarTheme: AppBarTheme(
+      appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.paper,
         foregroundColor: AppColors.ink,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: AppText.heading(size: 18),
+        titleTextStyle: TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          color: AppColors.ink,
+        ),
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.divider,
@@ -542,16 +571,27 @@ class AppTheme {
         isDense: true,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-        labelStyle:
-            AppText.caption.copyWith(fontSize: 13.5, color: AppColors.ink700),
-        floatingLabelStyle: AppText.caption.copyWith(
-          fontSize: 13.5,
+        labelStyle: const TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 14,
+          color: AppColors.ink700,
+        ),
+        floatingLabelStyle: const TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 14,
           color: AppColors.primary,
           fontWeight: FontWeight.w600,
         ),
-        hintStyle:
-            AppText.caption.copyWith(fontSize: 14, color: AppColors.muted),
-        errorStyle: AppText.caption.copyWith(color: AppColors.danger),
+        hintStyle: const TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 14.5,
+          color: AppColors.muted,
+        ),
+        errorStyle: const TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 13,
+          color: AppColors.danger,
+        ),
         prefixIconColor: AppColors.muted,
         suffixIconColor: AppColors.muted,
         border: inputBorder(AppColors.line, 1),
@@ -564,7 +604,12 @@ class AppTheme {
         backgroundColor: AppColors.white,
         shape: rounded(radiusHero),
         elevation: 0,
-        titleTextStyle: AppText.heading(size: 18),
+        titleTextStyle: const TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          color: AppColors.ink,
+        ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.white,

@@ -198,6 +198,13 @@ class AuthProjectController extends ChangeNotifier {
   UserProfile? get currentUser => _currentUser;
   bool get isAuthenticated => _currentUser != null;
 
+  bool get isSuperAdmin {
+    final u = _currentUser;
+    if (u == null) return false;
+    return u.email.trim().toLowerCase() == 'admin@aiem.app' ||
+        u.username.trim().toLowerCase() == 'admin';
+  }
+
   List<ProjectModel> get allProjects => List.unmodifiable(_projects);
 
   List<ProjectModel> get activeProjects => _projects

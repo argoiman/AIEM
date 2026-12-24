@@ -77,7 +77,9 @@ class _MainTabShellState extends State<MainTabShell> {
             titleSpacing: 6,
             leadingWidth: 68,
             leading: PixelBackButton(
-              tooltip: 'Kembali ke daftar proyek',
+              tooltip: auth.isSuperAdmin
+                  ? 'Kembali ke Panel Admin'
+                  : 'Kembali ke daftar proyek',
               onPressed: auth.clearActiveProject,
             ),
             title: Column(

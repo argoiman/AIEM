@@ -335,7 +335,7 @@ void main() {
       await openMainProject(tester);
 
       // Tab 1: Beranda
-      expect(find.textContaining('Command Center'), findsOneWidget);
+      expect(find.textContaining('Beranda Proyek'), findsOneWidget);
 
       // Tab 2: Divisi Saya
       await tester.tap(find.text('Divisi Saya'));
@@ -346,7 +346,7 @@ void main() {
       // Tab 3: Rundown
       await tester.tap(find.text('Rundown'));
       await tester.pump();
-      expect(find.text('Total event delta'), findsOneWidget);
+      expect(find.text('Selisih waktu acara'), findsOneWidget);
 
       // Tab 4: Komunikasi
       await tester.tap(find.text('Komunikasi'));

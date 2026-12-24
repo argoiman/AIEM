@@ -168,7 +168,7 @@ class _AiRundownGeneratorPageState extends State<AiRundownGeneratorPage> {
       if (!mounted) return;
       showPixelSnack(
         context,
-        'Sesi login backend diperlukan untuk AI Rundown.',
+        'Silakan masuk terlebih dahulu untuk membuat rundown otomatis.',
         mascot: MascotPose.sedih,
       );
       return;
@@ -309,7 +309,7 @@ class _AiRundownGeneratorPageState extends State<AiRundownGeneratorPage> {
       if (!mounted) return;
       showPixelSnack(
         context,
-        '${selected.length} sesi rundown WIB berhasil disimpan ke database!',
+        '${selected.length} sesi rundown WIB berhasil disimpan!',
         mascot: MascotPose.merayakan,
       );
       Navigator.of(context).pop(true);
@@ -704,8 +704,8 @@ class _AiRundownGeneratorPageState extends State<AiRundownGeneratorPage> {
                             ),
                           ),
                           if (_providerUsed != null)
-                            PixelTag(
-                              label: 'AI · $_providerUsed',
+                            const PixelTag(
+                              label: 'SatarVen AI',
                               color: AppColors.primary,
                             ),
                         ],
@@ -897,7 +897,7 @@ class _AiRundownGeneratorPageState extends State<AiRundownGeneratorPage> {
                 const SizedBox(height: 10),
                 PixelButton(
                   label: _isApplying
-                      ? 'Menyimpan ke MySQL...'
+                      ? 'Menyimpan jadwal...'
                       : 'Terapkan $selectedCount Sesi ke Rundown',
                   icon: Iconsax.tick_circle_copy,
                   variant: PixelButtonVariant.success,

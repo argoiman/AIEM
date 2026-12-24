@@ -656,8 +656,7 @@ class _BlueprintPageState extends State<BlueprintPage> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Fitur ini belum terhubung ke Logistik. '
-                      'Koordinat dan pratinjau hanya data demo.',
+                      'Susun tata letak ruangan secara visual lalu ekspor ke .JPG atau .SVG.',
                       style: AppText.caption.copyWith(color: AppColors.muted),
                     ),
                   ],
@@ -948,12 +947,12 @@ class _BlueprintPageState extends State<BlueprintPage> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Tata letak demo disusun otomatis. Pratinjau bukan SVG final.',
+            'Tata letak disusun otomatis bebas tumpang tindih dan menjaga jalur pintu masuk.',
             style: AppText.caption,
           ),
           const SizedBox(height: 12),
           PixelButton(
-            label: 'Buat Pratinjau Demo',
+            label: 'Buat Pratinjau Denah',
             icon: Iconsax.magic_star_copy,
             expand: true,
             onPressed: _createMockPreview,
@@ -1036,7 +1035,7 @@ class _BlueprintPageState extends State<BlueprintPage> {
       );
     }
     return const _ValidationMessage(
-      title: 'Blueprint valid untuk demo',
+      title: 'Denah siap disimpan',
       color: AppColors.success,
       icon: Iconsax.tick_circle_copy,
       messages: [

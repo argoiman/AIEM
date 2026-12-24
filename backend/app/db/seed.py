@@ -40,6 +40,7 @@ from app.modules.tasks.models import DivisionDeliverable, Task, TaskAssignment, 
 
 # Default password for all seeded accounts
 DEMO_PASSWORD = "aiem2026"
+ADMIN_PASSWORD = "adminaiem2026"
 
 # Deterministic UUID namespace so re-running the seeder is 100% idempotent
 NS = uuid.UUID("a1e02026-0000-4000-8000-000000000002")
@@ -90,8 +91,18 @@ async def seed_database(db: AsyncSession, *, force: bool = False) -> bool:
     pw_hash = hash_password(DEMO_PASSWORD)
 
     # ------------------------------------------------------------------
-    # 1. Core 4 Committee Accounts: Reynaldo, Argo, Bekhyun, Hafiz
+    # 1. Core 4 Committee Accounts + 1 Super Admin Account
     # ------------------------------------------------------------------
+    admin_user = User(
+        id=_uid("user:admin"),
+        email="admin@aiem.app",
+        full_name="Administrator AIEM",
+        username="admin",
+        password_hash=hash_password(ADMIN_PASSWORD),
+        is_active=True,
+    )
+    db.add(admin_user)
+
     user_specs = [
         ("reynaldo", "reynaldo@aiem.app", "Reynaldo", "reynaldo"),
         ("argo", "argo@aiem.app", "Muhamad Argo Iman", "argo"),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:aiem/config/app_theme.dart';
 import 'package:aiem/controllers/aiem_controllers.dart';
 import 'package:aiem/models/user_project_model.dart';
+import 'package:aiem/views/modules/admin_panel_page.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/taralogi_waves.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -463,6 +464,16 @@ class _ProfilePageState extends State<ProfilePage> {
                   children: [
                     Text('Akun & Sesi', style: AppText.title),
                     const SizedBox(height: 10),
+                    if (c.auth.isSuperAdmin) ...[
+                      PixelButton(
+                        label: 'Buka Panel Admin',
+                        icon: Iconsax.shield_tick_copy,
+                        expand: true,
+                        onPressed: () =>
+                            pushAiemPage(context, (_) => const AdminPanelPage()),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     if (project != null) ...[
                       PixelButton(
                         label: 'Ganti Proyek Aktif',

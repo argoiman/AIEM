@@ -75,6 +75,7 @@ class AppPreferencesController extends ChangeNotifier {
       if (rawAvatar != null && rawAvatar.isNotEmpty) {
         _avatarPath = rawAvatar;
       }
+      _syncDarkFlag();
       notifyListeners();
     } catch (_) {
       // Abaikan di lingkungan test tanpa plugin native.

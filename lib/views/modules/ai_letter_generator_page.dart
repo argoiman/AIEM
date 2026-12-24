@@ -95,7 +95,7 @@ class _AiLetterGeneratorPageState extends State<AiLetterGeneratorPage> {
       if (!mounted) return;
       showPixelSnack(
         context,
-        'Sesi login backend diperlukan untuk membuat surat AI.',
+        'Silakan masuk terlebih dahulu untuk membuat surat otomatis.',
         mascot: MascotPose.sedih,
       );
       return;
@@ -452,8 +452,8 @@ class _AiLetterGeneratorPageState extends State<AiLetterGeneratorPage> {
                             ),
                           ),
                           if (_providerUsed != null)
-                            PixelTag(
-                              label: 'AI · $_providerUsed',
+                            const PixelTag(
+                              label: 'SatarVen AI',
                               color: AppColors.primary,
                             ),
                         ],
@@ -581,7 +581,7 @@ class _AiLetterGeneratorPageState extends State<AiLetterGeneratorPage> {
                       const SizedBox(height: 14),
                       PixelButton(
                         label: _isSaving
-                            ? 'Menyimpan surat ke MySQL...'
+                            ? 'Menyimpan surat...'
                             : 'Simpan ke Persuratan & Brankas',
                         icon: Iconsax.document_upload_copy,
                         variant: PixelButtonVariant.success,

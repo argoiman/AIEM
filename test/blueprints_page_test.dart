@@ -49,7 +49,7 @@ void main() {
       expect(find.text('Panjang (m)'), findsOneWidget);
       expect(find.text('Lebar (m)'), findsNothing);
 
-      final previewButton = find.text('Buat Pratinjau Demo');
+      final previewButton = find.text('Buat Pratinjau Denah');
       await tester.scrollUntilVisible(
         previewButton,
         400,
@@ -64,7 +64,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(previewButton);
       await tester.pumpAndSettle();
-      expect(find.text('Blueprint valid untuk demo'), findsOneWidget);
+      expect(find.text('Denah siap disimpan'), findsOneWidget);
 
       final titleField = find.byKey(const ValueKey('blueprint-title'));
       await tester.scrollUntilVisible(

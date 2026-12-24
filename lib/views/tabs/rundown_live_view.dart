@@ -44,7 +44,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
     if (delta == null || !mounted) return;
     showPixelSnack(
       context,
-      'Sesi selesai • delta ${Fmt.delta(delta)}',
+      'Sesi selesai • selisih ${Fmt.delta(delta)}',
       mascot: MascotPose.merayakan,
     );
     if (delta.inMinutes.abs() >= 1) {
@@ -56,7 +56,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
             'Sesi "${session.title}" ${delta.isNegative ? "lebih cepat" : "terlambat"} '
             '${delta.inMinutes.abs()} menit. Geser jadwal sesi berikutnya sebesar '
             '${shift.isNegative ? "" : "+"}${shift.inMinutes} menit? '
-            'Perubahan tercatat di Schedule Change Log.',
+            'Perubahan tercatat di Riwayat Perubahan Jadwal.',
         confirmLabel: 'Geser',
         variant: PixelButtonVariant.warning,
       );
@@ -64,7 +64,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
         c.rundown.shiftFollowing(
           afterSessionId: session.id,
           shift: shift,
-          reason: 'Delta sesi "${session.title}"',
+          reason: 'Penyesuaian sesi "${session.title}"',
         );
       }
     }
@@ -341,7 +341,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 MonoKicker(
-                                  'Total event delta',
+                                  'Selisih waktu acara',
                                   color: Colors.white.withValues(alpha: 0.78),
                                 ),
                                 const SizedBox(height: 6),
@@ -548,7 +548,7 @@ class _RundownLiveViewState extends State<RundownLiveView> {
               const SizedBox(height: 12),
               const PixelSectionHeader(
                 kicker: 'Jejak perubahan',
-                title: 'Schedule Change Log',
+                title: 'Riwayat Perubahan Jadwal',
                 icon: Iconsax.clipboard_text_copy,
                 color: AppColors.ink,
               ),

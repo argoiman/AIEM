@@ -141,8 +141,8 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
-                                        'SatarVen AI terhubung langsung ke Backend AI Gateway '
-                                        'khusus untuk operasional proyek AIEM aktif Anda.',
+                                        'SatarVen AI siap membantu memantau progres, jadwal, '
+                                        'dan kebutuhan proyek aktif Anda.',
                                         style: TextStyle(
                                           fontFamily: AppFonts.body,
                                           color: Colors.white
@@ -169,10 +169,10 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                     children: [
                       PixelTag(
                         label: c.auth.isBackendConnected
-                            ? 'Backend AI Gateway terhubung${c.ai.lastProviderUsed != null ? " (${c.ai.lastProviderUsed})" : ""}'
+                            ? 'SatarVen AI aktif'
                             : (ApiConfig.isAiGatewayConfigured
-                                ? 'AI Gateway siap (menunggu sesi backend)'
-                                : 'Mode lokal • AI Gateway offline'),
+                                ? 'Menunggu koneksi sesi'
+                                : 'Sedang offline'),
                         color: c.auth.isBackendConnected
                             ? AppColors.teal
                             : AppColors.muted,

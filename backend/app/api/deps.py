@@ -89,12 +89,38 @@ async def get_current_principal(
     return AuthenticatedPrincipal(user=user, session_id=session_id)
 
 
+def is_super_admin(user: User) -> bool:
+    return (user.email or "").lower() == "admin@aiem.app" or (
+        user.username or ""
+    ).lower() == "admin"
+
+
+async def require_super_admin(
+    principal: AuthenticatedPrincipal = Depends(get_current_principal),
+) -> AuthenticatedPrincipal:
+    if not is_super_admin(principal.user):
+        raise AppError(
+            code=ErrorCode.PERMISSION_DENIED,
+            message="Halaman ini hanya dapat diakses oleh Administrator AIEM.",
+            status_code=403,
+        )
+    return principal
+
+
 async def get_project_context(
     project_id: uuid.UUID,
     principal: AuthenticatedPrincipal = Depends(get_current_principal),
     db: AsyncSession = Depends(get_db),
 ) -> ProjectContext:
     """Enforce strict project-level isolation on every project-scoped endpoint."""
+    project = await db.get(Project, project_id)
+    if project is None:
+        raise AppError(
+            code=ErrorCode.PROJECT_ACCESS_DENIED,
+            message="Anda tidak memiliki akses ke proyek ini.",
+            status_code=403,
+        )
+
     membership = await db.scalar(
         select(ProjectMember).where(
             ProjectMember.project_id == project_id,
@@ -103,15 +129,27 @@ async def get_project_context(
         )
     )
     if membership is None:
+        if is_super_admin(principal.user):
+            virtual_membership = ProjectMember(
+                id=uuid.uuid4(),
+                project_id=project_id,
+                user_id=principal.user.id,
+                role=ProjectRole.PROJECT_LEADER.value,
+                division_id=None,
+                status="active",
+            )
+            all_modules = set(ModuleKey)
+            return ProjectContext(
+                user=principal.user,
+                session_id=principal.session_id,
+                project=project,
+                membership=virtual_membership,
+                role=ProjectRole.PROJECT_LEADER,
+                division_id=None,
+                enabled_modules=all_modules,
+                permissions=resolve_permissions(ProjectRole.PROJECT_LEADER, all_modules),
+            )
         # Never reveal whether project_id exists to non-members (anti-IDOR/enumeration)
-        raise AppError(
-            code=ErrorCode.PROJECT_ACCESS_DENIED,
-            message="Anda tidak memiliki akses ke proyek ini.",
-            status_code=403,
-        )
-
-    project = await db.get(Project, project_id)
-    if project is None:
         raise AppError(
             code=ErrorCode.PROJECT_ACCESS_DENIED,
             message="Anda tidak memiliki akses ke proyek ini.",

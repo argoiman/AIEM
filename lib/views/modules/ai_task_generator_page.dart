@@ -740,7 +740,7 @@ class _AiTaskGeneratorPageState extends State<AiTaskGeneratorPage> {
       AiemMascotSpotlightCard(
         pose: MascotPose.merayakan,
         badge:
-            'Rekomendasi AI${_providerUsed != null ? " · $_providerUsed" : ""}',
+            'Rekomendasi SatarVen AI',
         title: '$acceptedCount dari ${_drafts.length} tugas siap disimpan',
         subtitle: _aiSummary ??
             'Tinjau tiap tugas: tekan ✓ untuk menerima, ✗ untuk menolak, atau tambah tugas manual.',

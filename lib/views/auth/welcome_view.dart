@@ -65,13 +65,13 @@ class _WelcomeViewState extends State<WelcomeView> {
     ),
     _OnboardingSlide(
       badge: 'Live Rundown · WIB',
-      title: 'Kendali Hari-H Presisi dengan Timer F1 Delta',
+      title: 'Kendali Hari-H Presisi dengan Pengatur Jadwal Live',
       subtitle:
           'Mulai dan selesaikan setiap sesi acara dalam Waktu Indonesia Barat (WIB), pantau selisih waktu, dan geser jadwal dalam satu ketukan.',
       pose: MascotPose.membawaJam,
       accent: AppColors.classicBlue,
       highlights: [
-        (Iconsax.timer_1_copy, 'Jam Live & Delta WIB'),
+        (Iconsax.timer_1_copy, 'Jadwal Live WIB'),
         (Iconsax.flash_1_copy, 'Geser Jadwal Otomatis'),
       ],
     ),
@@ -79,11 +79,11 @@ class _WelcomeViewState extends State<WelcomeView> {
       badge: 'Komunikasi, RAB & Brankas',
       title: 'Chat Real-Time, Keuangan & Dokumen Terpadu',
       subtitle:
-          '5 ruang chat WebSocket sesuai peran, kontrol RAB & reimbursement transparan, hingga Brankas Dokumen dengan hak akses ketat.',
+          '5 ruang chat langsung sesuai peran, kontrol RAB & reimbursement transparan, hingga Brankas Dokumen dengan hak akses ketat.',
       pose: MascotPose.megafon,
       accent: AppColors.teal,
       highlights: [
-        (Iconsax.messages_2_copy, 'Chat WebSocket Live'),
+        (Iconsax.messages_2_copy, 'Chat Langsung'),
         (Iconsax.wallet_3_copy, 'RAB & Brankas Aman'),
       ],
     ),
