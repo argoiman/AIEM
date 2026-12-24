@@ -35,6 +35,9 @@ class ApiClient {
   final http.Client _client;
   final Duration _timeout;
 
+  /// Callback otomatis untuk memperbarui access token via refresh token saat HTTP 401.
+  Future<String?> Function()? onTokenExpired;
+
   String get _baseUrl => ApiConfig.apiBaseUrl.replaceFirst(
         RegExp(r'/+$'),
         '',
@@ -58,6 +61,19 @@ class ApiClient {
   }) {
     return request(
       'POST',
+      path,
+      body: body,
+      accessToken: accessToken,
+    );
+  }
+
+  Future<dynamic> put(
+    String path, {
+    Map<String, dynamic>? body,
+    String? accessToken,
+  }) {
+    return request(
+      'PUT',
       path,
       body: body,
       accessToken: accessToken,
@@ -93,6 +109,7 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? body,
     String? accessToken,
+    bool allowRefreshRetry = true,
   }) async {
     if (!ApiConfig.isApiConfigured) {
       throw const ApiException(
@@ -105,27 +122,46 @@ class ApiClient {
     final normalizedPath = path.startsWith('/') ? path : '/$path';
     final uri = Uri.parse('$_baseUrl$normalizedPath');
 
-    final request = http.Request(method.toUpperCase(), uri);
+    final req = http.Request(method.toUpperCase(), uri);
 
-    request.headers.addAll({
+    req.headers.addAll({
       'Accept': 'application/json',
       'Content-Type': 'application/json',
     });
 
     if (accessToken != null && accessToken.isNotEmpty) {
-      request.headers['Authorization'] = 'Bearer $accessToken';
+      req.headers['Authorization'] = 'Bearer $accessToken';
     }
 
     if (body != null) {
-      request.body = jsonEncode(body);
+      req.body = jsonEncode(body);
     }
 
     try {
       final streamedResponse = await _client
-          .send(request)
+          .send(req)
           .timeout(_timeout);
 
       final response = await http.Response.fromStream(streamedResponse);
+
+      // Auto-refresh transparan saat access token kedaluwarsa (HTTP 401)
+      if (response.statusCode == 401 &&
+          allowRefreshRetry &&
+          accessToken != null &&
+          accessToken.isNotEmpty &&
+          !normalizedPath.startsWith('/auth/') &&
+          onTokenExpired != null) {
+        final refreshed = await onTokenExpired!.call();
+        if (refreshed != null && refreshed.isNotEmpty) {
+          return await request(
+            method,
+            path,
+            body: body,
+            accessToken: refreshed,
+            allowRefreshRetry: false,
+          );
+        }
+      }
 
       if (response.statusCode == 204 || response.bodyBytes.isEmpty) {
         if (response.statusCode >= 200 && response.statusCode < 300) {

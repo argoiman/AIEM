@@ -92,7 +92,7 @@ async def update_task(
 async def change_task_status(
     task_id: uuid.UUID,
     body: ChangeTaskStatusRequest,
-    ctx: ProjectContext = Depends(require_permission(Permission.TASK_CREATE)),
+    ctx: ProjectContext = Depends(require_permission(Permission.TASK_READ)),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, object]:
     updated = await service.change_task_status(
@@ -229,7 +229,7 @@ async def create_deliverable(
 async def update_deliverable(
     deliverable_id: uuid.UUID,
     body: UpdateDeliverableRequest,
-    ctx: ProjectContext = Depends(require_permission(Permission.TASK_CREATE)),
+    ctx: ProjectContext = Depends(require_permission(Permission.TASK_READ)),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, object]:
     item = await service.update_deliverable(
@@ -242,6 +242,18 @@ async def update_deliverable(
             "fulfilled_at": item.fulfilled_at.isoformat() if item.fulfilled_at else None,
         }
     )
+
+
+@router.delete("/deliverables/{deliverable_id}")
+async def delete_deliverable(
+    deliverable_id: uuid.UUID,
+    ctx: ProjectContext = Depends(require_permission(Permission.DIVISION_MANAGE)),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
+    await service.delete_deliverable(
+        db, ctx=ctx, deliverable_id=deliverable_id
+    )
+    return ok({"deleted": True, "id": str(deliverable_id)})
 
 
 class CreateReminderRequest(BaseModel):

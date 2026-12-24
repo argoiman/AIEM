@@ -4,7 +4,23 @@ from pathlib import Path
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError, ErrorCode
 
-ALLOWED_EXTENSIONS = frozenset({".pdf", ".png", ".jpg", ".jpeg", ".webp", ".xlsx", ".csv"})
+ALLOWED_EXTENSIONS = frozenset(
+    {
+        ".pdf",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".webp",
+        ".xlsx",
+        ".csv",
+        ".docx",
+        ".pptx",
+        ".zip",
+        ".svg",
+        ".txt",
+        ".doc",
+    }
+)
 
 
 def sniff_mime_type(ext: str, content: bytes) -> str:
@@ -19,6 +35,28 @@ def sniff_mime_type(ext: str, content: bytes) -> str:
         return "image/webp"
     if ext == ".xlsx" and content.startswith(b"PK"):
         return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    if ext == ".docx" and content.startswith(b"PK"):
+        return "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    if ext == ".pptx" and content.startswith(b"PK"):
+        return "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    if ext == ".zip" and content.startswith(b"PK"):
+        return "application/zip"
+    if ext == ".svg":
+        try:
+            text_head = content[:8192].decode("utf-8").lower()
+        except UnicodeDecodeError as exc:
+            raise AppError(
+                code=ErrorCode.UNSUPPORTED_FILE_TYPE,
+                message="File SVG tidak valid (harus UTF-8).",
+                status_code=400,
+            ) from exc
+        if "<svg" not in text_head or "<script" in text_head:
+            raise AppError(
+                code=ErrorCode.UNSUPPORTED_FILE_TYPE,
+                message="File SVG tidak valid atau mengandung skrip berbahaya.",
+                status_code=400,
+            )
+        return "image/svg+xml"
     if ext == ".csv":
         try:
             content[:1024].decode("utf-8")
@@ -29,6 +67,34 @@ def sniff_mime_type(ext: str, content: bytes) -> str:
                 status_code=400,
             ) from exc
         return "text/csv"
+    if ext == ".txt":
+        try:
+            content[:2048].decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise AppError(
+                code=ErrorCode.UNSUPPORTED_FILE_TYPE,
+                message="File TXT tidak valid (harus UTF-8).",
+                status_code=400,
+            ) from exc
+        return "text/plain; charset=utf-8"
+    if ext == ".doc":
+        if content.startswith(b"\xd0\xcf\x11\xe0"):
+            return "application/msword"
+        try:
+            head = content[:4096].decode("utf-8").lower()
+        except UnicodeDecodeError as exc:
+            raise AppError(
+                code=ErrorCode.UNSUPPORTED_FILE_TYPE,
+                message="File DOC tidak valid.",
+                status_code=400,
+            ) from exc
+        if "<script" in head:
+            raise AppError(
+                code=ErrorCode.UNSUPPORTED_FILE_TYPE,
+                message="File DOC mengandung skrip berbahaya.",
+                status_code=400,
+            )
+        return "application/msword"
 
     raise AppError(
         code=ErrorCode.UNSUPPORTED_FILE_TYPE,

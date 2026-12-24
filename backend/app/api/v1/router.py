@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.v1.ws import router as ws_router
 from app.core.config import get_settings
 from app.core.schemas import ok
+from app.modules.admin.router import router as admin_router
 from app.modules.ai.router import router as ai_router
 from app.modules.audit.router import router as audit_exports_router
 from app.modules.auth.router import router as auth_router
@@ -62,4 +63,5 @@ api_router.include_router(chat_router)
 api_router.include_router(files_router)
 api_router.include_router(audit_exports_router)
 api_router.include_router(ai_router)
+api_router.include_router(admin_router)
 api_router.include_router(ws_router)

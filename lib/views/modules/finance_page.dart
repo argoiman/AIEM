@@ -65,6 +65,16 @@ class _FinancePageState extends State<FinancePage> {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             children: [
+              const AiemMascotSpotlightCard(
+                pose: MascotPose.membawaKalkulator,
+                badge: 'SatarVen · Bendahara',
+                title: 'Kontrol RAB & Arus Kas',
+                subtitle:
+                    'Pantau pagu anggaran, verifikasi nota reimburse, dan buku kas real-time.',
+                accent: AppColors.success,
+                mascotHeight: 74,
+              ),
+              const SizedBox(height: 14),
               PixelSegmented<_FinanceTab>(
                 selected: _tab,
                 activeColor: AppColors.success,
@@ -262,7 +272,7 @@ class _FinancePageState extends State<FinancePage> {
               Expanded(
                 child: Text(
                   '$consolidated pos sudah dikonsolidasi Bendahara dan menunggu pengesahan Ketua.',
-                  style: AppText.caption.copyWith(color: AppColors.ink),
+                  style: AppText.caption.copyWith(color: AppColors.adaptiveInk),
                 ),
               ),
               const SizedBox(width: 8),
@@ -736,7 +746,7 @@ class _ImportFormState extends State<_ImportForm> {
                 const SizedBox(height: 6),
                 ...preview.rows.map(
                   (r) => Text('• ${r.title} — ${r.quantity} × ${Fmt.rupiah(r.unitPrice)}',
-                      style: AppText.caption.copyWith(color: AppColors.ink)),
+                      style: AppText.caption.copyWith(color: AppColors.adaptiveInk)),
                 ),
                 ...preview.errors.map(
                   (e) => Text('⚠ $e', style: AppText.caption.copyWith(color: AppColors.danger)),

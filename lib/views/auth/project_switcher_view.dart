@@ -4,6 +4,8 @@ import 'package:aiem/config/formatters.dart';
 import 'package:aiem/models/user_project_model.dart';
 import 'package:aiem/views/auth/create_project_wizard.dart';
 import 'package:aiem/views/auth/invite_confirm_dialog.dart';
+import 'package:aiem/views/modules/admin_panel_page.dart';
+import 'package:aiem/views/modules/profile_page.dart';
 import 'package:aiem/views/widgets/module_style.dart';
 import 'package:aiem/views/widgets/pixel_ui.dart';
 import 'package:aiem/views/widgets/taralogi_waves.dart';
@@ -35,6 +37,22 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
             toolbarHeight: 60,
             title: const AiemLogo(size: 24),
             actions: [
+              if (auth.isSuperAdmin) ...[
+                PixelIconButton(
+                  tooltip: 'Panel Admin',
+                  onPressed: () =>
+                      pushAiemPage(context, (_) => const AdminPanelPage()),
+                  icon: Iconsax.shield_tick_copy,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 8),
+              ],
+              PixelIconButton(
+                tooltip: 'Profil & Tampilan',
+                onPressed: () => pushAiemPage(context, (_) => const ProfilePage()),
+                icon: Iconsax.user_edit_copy,
+              ),
+              const SizedBox(width: 8),
               PixelIconButton(
                 tooltip: 'Terima Undangan Proyek',
                 onPressed: () => InviteConfirmDialog.show(context),
@@ -72,131 +90,124 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
                             child: CardWaveAccent(height: 92),
                           ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            padding: const EdgeInsets.fromLTRB(18, 18, 14, 18),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                Row(
-                                  children: [
-                                    PixelAvatar(
-                                      initials: user.initials,
-                                      color: PixelAvatar.colorFor(user.name),
-                                      size: 46,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
                                         children: [
-                                          Text(
-                                            'Halo, ${user.name.split(' ').first}',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: AppText.heading(
-                                              size: 19,
-                                              color: AppColors.white,
-                                              weight: FontWeight.w800,
+                                          PixelAvatar(
+                                            initials: user.initials,
+                                            color: PixelAvatar.colorFor(user.name),
+                                            size: 42,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  'Halo, ${user.name.split(' ').first}',
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: AppText.heading(
+                                                    size: 18,
+                                                    color: AppColors.white,
+                                                    weight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  user.email,
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: AppText.caption.copyWith(
+                                                    color: Colors.white
+                                                        .withValues(alpha: 0.82),
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ),
-                                          Text(
-                                            user.email,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: AppText.caption.copyWith(
+                                        ],
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: auth.isBackendConnected
+                                                  ? AppColors.teal
+                                                      .withValues(alpha: 0.35)
+                                                  : Colors.white
+                                                      .withValues(alpha: 0.2),
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  auth.isBackendConnected
+                                                      ? Iconsax.cloud_connection_copy
+                                                      : Iconsax.tick_circle_copy,
+                                                  size: 13,
+                                                  color: Colors.white,
+                                                ),
+                                                const SizedBox(width: 5),
+                                                Text(
+                                                  auth.isBackendConnected
+                                                      ? 'Terhubung'
+                                                      : 'Siap',
+                                                  style: AppText.caption.copyWith(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 5,
+                                            ),
+                                            decoration: BoxDecoration(
                                               color: Colors.white
-                                                  .withValues(alpha: 0.82),
+                                                  .withValues(alpha: 0.18),
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                            ),
+                                            child: Text(
+                                              '${auth.activeProjects.length} aktif • ${auth.archivedProjects.length} arsip',
+                                              style: AppText.caption.copyWith(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 11,
+                                              ),
                                             ),
                                           ),
                                         ],
                                       ),
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: auth.isBackendConnected
-                                            ? AppColors.teal
-                                                .withValues(alpha: 0.35)
-                                            : Colors.white
-                                                .withValues(alpha: 0.2),
-                                        borderRadius:
-                                            BorderRadius.circular(999),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            auth.isBackendConnected
-                                                ? Iconsax.cloud_connection_copy
-                                                : Iconsax.tick_circle_copy,
-                                            size: 13,
-                                            color: Colors.white,
-                                          ),
-                                          const SizedBox(width: 5),
-                                          Text(
-                                            auth.isBackendConnected
-                                                ? 'Backend Live'
-                                                : 'Mode Lokal',
-                                            style: AppText.caption.copyWith(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w700,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                                const SizedBox(height: 14),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 11,
-                                        vertical: 5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.18),
-                                        borderRadius:
-                                            BorderRadius.circular(999),
-                                      ),
-                                      child: Text(
-                                        '${auth.activeProjects.length} proyek aktif',
-                                        style: AppText.caption.copyWith(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 11.5,
-                                        ),
-                                      ),
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 11,
-                                        vertical: 5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.18),
-                                        borderRadius:
-                                            BorderRadius.circular(999),
-                                      ),
-                                      child: Text(
-                                        '${auth.archivedProjects.length} arsip',
-                                        style: AppText.caption.copyWith(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 11.5,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                                const SizedBox(width: 8),
+                                const AiemMascotFloating(
+                                  pose: MascotPose.menyapa,
+                                  height: 76,
+                                  floatDistance: 2.5,
                                 ),
                               ],
                             ),
@@ -256,16 +267,21 @@ class _ProjectSwitcherViewState extends State<ProjectSwitcherView> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(18, 12, 14, 10),
               decoration: BoxDecoration(
-                color: AppColors.white,
+                color: AppColors.adaptiveCard,
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(28)),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.ink.withValues(alpha: 0.08),
-                    blurRadius: 24,
-                    offset: const Offset(0, -6),
-                  ),
-                ],
+                border: AppColors.darkMode
+                    ? Border(top: BorderSide(color: AppColors.darkLine))
+                    : null,
+                boxShadow: AppColors.darkMode
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: AppColors.ink.withValues(alpha: 0.08),
+                          blurRadius: 24,
+                          offset: const Offset(0, -6),
+                        ),
+                      ],
               ),
               child: Row(
                 children: [

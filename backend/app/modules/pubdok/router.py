@@ -70,6 +70,7 @@ async def list_requests(
                 "id": str(r.id),
                 "asset_type": r.asset_type,
                 "title": r.title,
+                "description": r.description,
                 "status": r.status,
                 "result_url": r.result_url,
                 "due_at": r.due_at.isoformat() if r.due_at else None,
@@ -156,6 +157,33 @@ async def list_shot_list(
             }
             for s in rows
         ]
+    )
+
+
+@router.post("/shot-list", status_code=status.HTTP_201_CREATED)
+async def create_shot_item(
+    body: CreateShotItemRequest,
+    ctx: ProjectContext = Depends(get_project_context),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
+    item = ShotListItem(
+        project_id=ctx.project.id,
+        rundown_session_id=body.rundown_session_id,
+        moment_title=body.moment_title.strip(),
+        shot_type=body.shot_type,
+        is_captured=False,
+    )
+    db.add(item)
+    await db.commit()
+    await db.refresh(item)
+    return ok(
+        {
+            "id": str(item.id),
+            "rundown_session_id": str(item.rundown_session_id) if item.rundown_session_id else None,
+            "moment_title": item.moment_title,
+            "shot_type": item.shot_type,
+            "is_captured": item.is_captured,
+        }
     )
 
 
@@ -248,6 +276,7 @@ async def list_publications(
                 "id": str(p.id),
                 "title": p.title,
                 "platform": p.platform,
+                "scheduled_at": p.scheduled_at.isoformat() if p.scheduled_at else None,
                 "post_url": p.post_url,
                 "drive_folder_url": p.drive_folder_url,
                 "status": p.status,
@@ -283,3 +312,42 @@ async def create_publication(
     await db.commit()
     await db.refresh(row)
     return ok({"id": str(row.id), "title": row.title, "platform": row.platform})
+
+
+class UpdatePublicationLinkRequest(BaseModel):
+    post_url: str | None = Field(default=None, max_length=512)
+    status: str | None = Field(default=None, pattern="^(planned|published)$")
+
+
+@router.patch("/publications/{pub_id}")
+async def update_publication(
+    pub_id: uuid.UUID,
+    body: UpdatePublicationLinkRequest,
+    ctx: ProjectContext = Depends(get_project_context),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
+    if not _can_manage_pubdok(ctx):
+        raise AppError(
+            code=ErrorCode.PERMISSION_DENIED,
+            message="Hanya Pubdok atau Ketua yang dapat memperbarui publikasi.",
+            status_code=403,
+        )
+    row = await db.scalar(
+        select(PublicationLink).where(
+            PublicationLink.id == pub_id,
+            PublicationLink.project_id == ctx.project.id,
+        )
+    )
+    if row is None:
+        raise AppError(
+            code=ErrorCode.RESOURCE_NOT_FOUND,
+            message="Jadwal publikasi tidak ditemukan.",
+            status_code=404,
+        )
+    if body.post_url is not None:
+        row.post_url = body.post_url.strip()
+        row.status = "published"
+    if body.status is not None:
+        row.status = body.status
+    await db.commit()
+    return ok({"id": str(row.id), "post_url": row.post_url, "status": row.status})

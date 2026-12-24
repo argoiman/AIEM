@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     # JWT & Session
     JWT_SIGNING_KEY: str = Field(default="dev-jwt-insecure-change-me-32-chars-min")
     JWT_ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_TTL_MINUTES: int = 15
+    ACCESS_TOKEN_TTL_MINUTES: int = 480
     REFRESH_TOKEN_TTL_DAYS: int = 30
 
     # CORS
@@ -58,10 +58,13 @@ class Settings(BaseSettings):
     AI_MAX_RETRIES: int = 1
     AI_DAILY_QA_QUOTA_PER_USER: int = 20
     GROQ_API_KEY: str = ""
+    GROQ_MODEL: str = "openai/gpt-oss-20b"
     GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.5-flash"
     JEV_AI_API_KEY: str = ""
     JEV_AI_BASE_URL: str = ""
     OPENROUTER_API_KEY: str = ""
+    OPENROUTER_MODEL: str = "openai/gpt-4o-mini"
 
     # Google Identity Verification
     GOOGLE_OAUTH_CLIENT_ID: str = ""

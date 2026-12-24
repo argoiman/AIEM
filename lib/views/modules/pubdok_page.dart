@@ -46,6 +46,16 @@ class _PubdokPageState extends State<PubdokPage> {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             children: [
+              const AiemMascotSpotlightCard(
+                pose: MascotPose.membawaKamera,
+                badge: 'SatarVen · Pubdok',
+                title: 'Studio Kreatif & Dokumentasi',
+                subtitle:
+                    'Kelola antrean desain, shot-list hari-H, kalender konten, dan caption AI.',
+                accent: AppColors.danger,
+                mascotHeight: 74,
+              ),
+              const SizedBox(height: 14),
               PixelSegmented<_PubdokTab>(
                 selected: _tab,
                 activeColor: AppColors.danger,
@@ -333,7 +343,7 @@ class _PubdokPageState extends State<PubdokPage> {
                 if (canManage && !p.isPublished)
                   IconButton(
                     tooltip: 'Catat tautan publikasi',
-                    icon: const Icon(Iconsax.link_21_copy, color: AppColors.ink),
+                    icon: Icon(Iconsax.link_21_copy, color: AppColors.adaptiveInk),
                     onPressed: () async {
                       final link = await showPixelInputDialog(
                         context,

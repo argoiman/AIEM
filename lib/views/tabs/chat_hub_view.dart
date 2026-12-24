@@ -37,7 +37,7 @@ class ChatHubView extends StatelessWidget {
       case ChatRoomType.divisionInternal:
         return AppColors.teal;
       case ChatRoomType.coordinatorDirect:
-        return const Color(0xFFB36A45);
+        return AppColors.royalBlue;
       case ChatRoomType.emergency:
         return AppColors.danger;
     }
@@ -131,7 +131,7 @@ class ChatHubView extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: AppColors.adaptiveSurface,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
@@ -215,26 +215,13 @@ class ChatHubView extends StatelessWidget {
                       child: CardWaveAccent(height: 92),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                      padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.18),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: const Icon(
-                                  Iconsax.messages_2_copy,
-                                  color: Colors.white,
-                                  size: 22,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,15 +234,22 @@ class ChatHubView extends StatelessWidget {
                                         weight: FontWeight.w800,
                                       ),
                                     ),
+                                    const SizedBox(height: 3),
                                     Text(
-                                      'Komunikasi terpadu sesuai peran panitia',
+                                      'Komunikasi real-time sesuai peran panitia',
                                       style: AppText.caption.copyWith(
                                         color: Colors.white
-                                            .withValues(alpha: 0.85),
+                                            .withValues(alpha: 0.86),
                                       ),
                                     ),
                                   ],
                                 ),
+                              ),
+                              const SizedBox(width: 8),
+                              const AiemMascotFloating(
+                                pose: MascotPose.megafon,
+                                height: 72,
+                                floatDistance: 2.5,
                               ),
                             ],
                           ),
@@ -499,14 +493,36 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                 ),
               Expanded(
                 child: messages.isEmpty
-                    ? const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(24),
-                          child: EmptyStateBox(
-                            mascot: MascotPose.megafon,
-                            icon: Iconsax.message_copy,
-                            title: 'Belum ada pesan',
-                            message: 'Mulai percakapan resmi di ruang ini.',
+                    ? Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 32,
+                            vertical: 24,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const AiemMascotFloating(
+                                pose: MascotPose.megafon,
+                                height: 132,
+                                glowColor: AppColors.royalBlue,
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'Belum ada pesan',
+                                style: AppText.heading(size: 18),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Mulai percakapan resmi di ruang ini. Pesan tersinkronisasi secara real-time.',
+                                style: AppText.body.copyWith(
+                                  fontSize: 13.5,
+                                  color: AppColors.muted,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
                           ),
                         ),
                       )
@@ -534,10 +550,10 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
                     decoration: BoxDecoration(
-                      color: AppColors.white,
+                      color: AppColors.adaptiveCard,
                       borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: AppColors.line),
-                      boxShadow: AppTheme.flatShadow,
+                      border: Border.all(color: AppColors.adaptiveLine),
+                      boxShadow: AppColors.darkMode ? null : AppTheme.flatShadow,
                     ),
                     child: Row(
                       children: [
@@ -610,13 +626,23 @@ class _Bubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final emergency = message.isEmergency;
     final bg = emergency
-        ? (message.isResolved ? AppColors.paperDeep : AppColors.dangerSoft)
-        : (mine ? AppColors.primary : AppColors.white);
-    final onBubble = (mine && !emergency) ? AppColors.white : AppColors.ink;
-    final metaColor =
-        (mine && !emergency) ? const Color(0xCCFFFFFF) : AppColors.muted;
+        ? (message.isResolved
+            ? (isDark ? AppColors.darkSurface : AppColors.paperDeep)
+            : (isDark
+                ? AppColors.danger.withValues(alpha: 0.22)
+                : AppColors.dangerSoft))
+        : (mine
+            ? AppColors.primary
+            : (isDark ? AppColors.darkCard : AppColors.white));
+    final onBubble = (mine && !emergency)
+        ? AppColors.white
+        : (isDark ? AppColors.darkInk : AppColors.ink);
+    final metaColor = (mine && !emergency)
+        ? const Color(0xCCFFFFFF)
+        : (isDark ? AppColors.darkMuted : AppColors.muted);
     const r = Radius.circular(20);
     const tail = Radius.circular(6);
     final personColor = PixelAvatar.colorFor(message.senderName);
@@ -648,9 +674,11 @@ class _Bubble extends StatelessWidget {
             border: (mine && !emergency)
                 ? null
                 : Border.all(
-                    color: emergency ? AppColors.danger.withValues(alpha: 0.4) : AppColors.line,
+                    color: emergency
+                        ? AppColors.danger.withValues(alpha: 0.4)
+                        : (isDark ? AppColors.darkLine : AppColors.line),
                   ),
-            boxShadow: AppTheme.flatShadow,
+            boxShadow: isDark ? null : AppTheme.flatShadow,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -679,7 +707,7 @@ class _Bubble extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: AppColors.adaptiveSurface,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(

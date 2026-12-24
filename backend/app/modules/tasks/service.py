@@ -371,6 +371,38 @@ async def add_checklist_item(
     return item
 
 
+
+async def delete_deliverable(
+    db: AsyncSession,
+    *,
+    ctx: ProjectContext,
+    deliverable_id: uuid.UUID,
+) -> None:
+    item = await db.scalar(
+        select(DivisionDeliverable).where(
+            DivisionDeliverable.id == deliverable_id,
+            DivisionDeliverable.project_id == ctx.project.id,
+        )
+    )
+    if item is None:
+        raise AppError(
+            code=ErrorCode.RESOURCE_NOT_FOUND,
+            message="Deliverable tidak ditemukan.",
+            status_code=404,
+        )
+    if (
+        ctx.role == ProjectRole.DIVISION_COORDINATOR
+        and (ctx.division_id is None or item.division_id != ctx.division_id)
+    ):
+        raise AppError(
+            code=ErrorCode.PERMISSION_DENIED,
+            message="Anda tidak dapat menghapus deliverable divisi lain.",
+            status_code=403,
+        )
+    await db.delete(item)
+    await db.commit()
+
+
 async def update_checklist_item(
     db: AsyncSession,
     *,
@@ -403,6 +435,38 @@ async def update_checklist_item(
     await db.commit()
     await db.refresh(item)
     return item
+
+
+async def delete_deliverable(
+    db: AsyncSession,
+    *,
+    ctx: ProjectContext,
+    deliverable_id: uuid.UUID,
+) -> None:
+    item = await db.scalar(
+        select(DivisionDeliverable).where(
+            DivisionDeliverable.id == deliverable_id,
+            DivisionDeliverable.project_id == ctx.project.id,
+        )
+    )
+    if item is None:
+        raise AppError(
+            code=ErrorCode.RESOURCE_NOT_FOUND,
+            message="Deliverable tidak ditemukan.",
+            status_code=404,
+        )
+    if (
+        ctx.role == ProjectRole.DIVISION_COORDINATOR
+        and (ctx.division_id is None or item.division_id != ctx.division_id)
+    ):
+        raise AppError(
+            code=ErrorCode.PERMISSION_DENIED,
+            message="Anda tidak dapat menghapus deliverable divisi lain.",
+            status_code=403,
+        )
+    await db.delete(item)
+    await db.commit()
+
 
 
 
@@ -680,6 +744,38 @@ async def create_deliverable(
     return item
 
 
+
+async def delete_deliverable(
+    db: AsyncSession,
+    *,
+    ctx: ProjectContext,
+    deliverable_id: uuid.UUID,
+) -> None:
+    item = await db.scalar(
+        select(DivisionDeliverable).where(
+            DivisionDeliverable.id == deliverable_id,
+            DivisionDeliverable.project_id == ctx.project.id,
+        )
+    )
+    if item is None:
+        raise AppError(
+            code=ErrorCode.RESOURCE_NOT_FOUND,
+            message="Deliverable tidak ditemukan.",
+            status_code=404,
+        )
+    if (
+        ctx.role == ProjectRole.DIVISION_COORDINATOR
+        and (ctx.division_id is None or item.division_id != ctx.division_id)
+    ):
+        raise AppError(
+            code=ErrorCode.PERMISSION_DENIED,
+            message="Anda tidak dapat menghapus deliverable divisi lain.",
+            status_code=403,
+        )
+    await db.delete(item)
+    await db.commit()
+
+
 async def update_deliverable(
     db: AsyncSession,
     *,
@@ -724,6 +820,37 @@ async def update_deliverable(
     await db.commit()
     await db.refresh(item)
     return item
+
+
+async def delete_deliverable(
+    db: AsyncSession,
+    *,
+    ctx: ProjectContext,
+    deliverable_id: uuid.UUID,
+) -> None:
+    item = await db.scalar(
+        select(DivisionDeliverable).where(
+            DivisionDeliverable.id == deliverable_id,
+            DivisionDeliverable.project_id == ctx.project.id,
+        )
+    )
+    if item is None:
+        raise AppError(
+            code=ErrorCode.RESOURCE_NOT_FOUND,
+            message="Deliverable tidak ditemukan.",
+            status_code=404,
+        )
+    if (
+        ctx.role == ProjectRole.DIVISION_COORDINATOR
+        and (ctx.division_id is None or item.division_id != ctx.division_id)
+    ):
+        raise AppError(
+            code=ErrorCode.PERMISSION_DENIED,
+            message="Anda tidak dapat menghapus deliverable divisi lain.",
+            status_code=403,
+        )
+    await db.delete(item)
+    await db.commit()
 
 
 async def compute_project_progress(
